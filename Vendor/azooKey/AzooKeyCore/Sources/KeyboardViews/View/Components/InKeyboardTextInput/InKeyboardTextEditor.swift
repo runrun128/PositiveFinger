@@ -152,5 +152,10 @@ private struct TextViewWrapper: UIViewRepresentable {
             }
             self.notifyDidChange(textInput)
         }
+
+        @available(iOS 18.4, *)
+        func conversationContext(_ context: UIConversationContext?, didChange textInput: (any UITextInput)?) {
+            // This input delegate does not manage conversation context changes.
+        }
     }
 }
