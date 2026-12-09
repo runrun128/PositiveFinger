@@ -31,6 +31,17 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
     }
 
     var body: some View {
+        if #available(iOS 26.0, *) {
+            // Automatic scroll edge effects can cover the entire short bar in a
+            // keyboard extension, blurring candidates and unpinned tab labels.
+            barContent.scrollEdgeEffectHidden()
+        } else {
+            barContent
+        }
+    }
+
+    @ViewBuilder
+    private var barContent: some View {
         switch variableStates.barState {
         case .cursor:
             Group {
@@ -44,12 +55,17 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                 // 表示したタイミングでdismissTaskを開始
                 self.restartCursorBarDismissTask()
             }
-            .onChange(of: variableStates.textChangedCount) { _ in
+            .onChange(of: variableStates.textChangedCount) { (_, _) in
                 // カーソルが動くたびにrestart
                 self.restartCursorBarDismissTask()
             }
         case .tab:
-            let tabBarData = (try? variableStates.tabManager.config.custardManager.tabbar(identifier: 0)) ?? .default
+            let tabBarData = if let data = try? variableStates.tabManager.config.custardManager.tabbar(identifier: 0),
+                                data.items.count > 0 {
+                data
+            } else {
+                TabBarData.default
+            }
             TabBarView<Extension>(data: tabBarData)
         case .none:
             switch variableStates.tabManager.tab {
@@ -95,19 +111,25 @@ struct KeyboardBarButton<Extension: ApplicationSpecificKeyboardViewExtension>: V
     }
 
     private var buttonBackgroundColor: Color {
-        Design.colors.prominentBackgroundColor(theme)
+        theme.tabBarButtonBackgroundColor
     }
 
     private var buttonLabelColor: Color {
-        theme.resultTextColor.color
+        theme.tabBarButtonForegroundColor
     }
 
     private var circleSize: CGFloat {
-        Design.keyboardBarHeight(interfaceHeight: variableStates.interfaceSize.height, orientation: variableStates.keyboardOrientation) * 0.8
+        Design.keyboardBarHeight(
+            interfaceHeight: variableStates.interfaceSize.height,
+            context: variableStates.layoutContext
+        ) * 0.8
     }
 
     private var iconSize: CGFloat {
-        Design.keyboardBarHeight(interfaceHeight: variableStates.interfaceSize.height, orientation: variableStates.keyboardOrientation) * 0.6
+        Design.keyboardBarHeight(
+            interfaceHeight: variableStates.interfaceSize.height,
+            context: variableStates.layoutContext
+        ) * 0.6
     }
 
     var body: some View {

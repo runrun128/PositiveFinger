@@ -18,10 +18,16 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
         Self.registerResults(results: variableStates.resultModel.results, interfaceWidth: variableStates.interfaceSize.width)
     }
     private var buttonWidth: CGFloat {
-        Design.keyboardBarHeight(interfaceHeight: variableStates.interfaceSize.height, orientation: variableStates.keyboardOrientation) * 0.5
+        Design.keyboardBarHeight(
+            interfaceHeight: variableStates.interfaceSize.height,
+            context: variableStates.layoutContext
+        ) * 0.5
     }
     private var buttonHeight: CGFloat {
-        Design.keyboardBarHeight(interfaceHeight: variableStates.interfaceSize.height, orientation: variableStates.keyboardOrientation) * 0.6
+        Design.keyboardBarHeight(
+            interfaceHeight: variableStates.interfaceSize.height,
+            context: variableStates.layoutContext
+        ) * 0.6
     }
 
     @Environment(Extension.Theme.self) private var theme
@@ -37,9 +43,9 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
                 Spacer()
                     .frame(height: 18)
                 // 候補をしまうボタン
-                Button(action: {
+                Button {
                     self.collapse()
-                }) {
+                } label: {
                     ZStack {
                         Color(white: 1, opacity: 0.001)
                             .frame(width: buttonWidth)
@@ -58,10 +64,16 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
                         Divider()
                         HStack {
                             ForEach(results.results, id: \.id) {datum in
-                                Button(action: {
+                                Button {
                                     self.pressed(data: datum)
-                                }) {
-                                    Text(datum.candidate.text)
+                                } label: {
+                                    switch datum.candidate.label {
+                                    case .text(let value):
+                                        Text(Design.fonts.forceJapaneseFont(text: value))
+                                    case .systemImage(let name, let accessibilityLabel):
+                                        Image(systemName: name)
+                                            .accessibilityLabel(accessibilityLabel ?? name)
+                                    }
                                 }
                                 .buttonStyle(ResultButtonStyle<Extension>(height: 18))
                                 .contextMenu {
@@ -79,6 +91,7 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
     }
 
     private func pressed(data: ResultData) {
+        self.action.prepareReportSuggestion(candidate: data.candidate, index: data.id, variableStates: variableStates)
         self.action.notifyComplete(data.candidate, variableStates: variableStates)
         self.collapse()
     }
@@ -93,7 +106,13 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
         var curResult: [ResultData] = []
         let font = UIFont.systemFont(ofSize: Design.fonts.resultViewFontSize(userPrefrerence: Extension.SettingProvider.resultViewFontSize) + 1)
         results.forEach {[unowned font] datum in
-            let width = datum.candidate.text.size(withAttributes: [.font: font]).width + 20
+            let width: CGFloat
+            switch datum.candidate.label {
+            case .text(let value):
+                width = value.size(withAttributes: [.font: font]).width + 20
+            case .systemImage:
+                width = 44
+            }
             if (curSum + width) < interfaceWidth {
                 curResult.append(datum)
                 curSum += width

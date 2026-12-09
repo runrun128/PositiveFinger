@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy */; };
+		D1A000000000000000000002 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000002 /* InfoPlist.xcstrings */; };
+		B1A000000000000000000001 /* KeyboardExtensionUtils in Frameworks */ = {isa = PBXBuildFile; productRef = A1A000000000000000000001 /* KeyboardExtensionUtils */; };
+		B1A000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary in Frameworks */ = {isa = PBXBuildFile; productRef = A1A000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary */; };
+		B1A000000000000000000003 /* CustardKit in Frameworks */ = {isa = PBXBuildFile; productRef = A1A000000000000000000003 /* CustardKit */; };
+		D1A000000000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000001 /* PrivacyInfo.xcprivacy */; };
         AAF030000000000000000003 /* StartupStill.png in Resources */ = {isa = PBXBuildFile; fileRef = AAF030000000000000000013; };
         AAF030000000000000000002 /* StartupPoster.png in Resources */ = {isa = PBXBuildFile; fileRef = AAF030000000000000000012; };
         AAF030000000000000000001 /* Startup.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = AAF030000000000000000011; };
@@ -27,14 +33,12 @@
 		7FAD8C608BE49E96DD4600D5 /* KeyboardViews in Frameworks */ = {isa = PBXBuildFile; productRef = 174E21BC2B0DC7D0E5EEA5E7 /* KeyboardViews */; };
 		8DC7B8C54662FFDACCAA72F0 /* PositiveFinger/PositiveEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F8DA798C598A959F2DC4D01 /* PositiveFinger/PositiveEngine.swift */; };
 		A8D8946AC8C9596E5735BF0C /* PositiveFingerKeyboard/LiveConversionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 772A4DEA947CB4A3257DFF9C /* PositiveFingerKeyboard/LiveConversionManager.swift */; };
-		AC028522D4687ED1344E8046 /* PositiveFingerKeyboard/Resources/Dictionary in Resources */ = {isa = PBXBuildFile; fileRef = B2DDC23BEA6E7D83137DD545 /* PositiveFingerKeyboard/Resources/Dictionary */; };
 		B44969A50FC4B41699CEBFD3 /* PositiveFingerKeyboard/Resources/Designs.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EF863153531E264049CC64A0 /* PositiveFingerKeyboard/Resources/Designs.xcassets */; };
 		B4F18D9CD0BACB844B79B122 /* PositiveFinger/PositiveKeyboardTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDCD7EF80C4B420DC0B918E8 /* PositiveFinger/PositiveKeyboardTracker.swift */; };
 		B600C384C218211C628CF0D2 /* PositiveFinger/PositiveActivityStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ED4F18FDE652473BCB52288 /* PositiveFinger/PositiveActivityStore.swift */; };
 		BCD405450273FB3A4F706637 /* KeyboardThemes in Frameworks */ = {isa = PBXBuildFile; productRef = 0CB8DA6ED811DCD88065BCB9 /* KeyboardThemes */; };
 		C71BD386AE4C2B131DE2CAB9 /* OrderedCollections in Frameworks */ = {isa = PBXBuildFile; productRef = 1F7DF6F13C9888E313FCD990 /* OrderedCollections */; };
 		D0D2D0D4C6F1CAAC192DBE10 /* PositiveFinger/PositiveActivityStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ED4F18FDE652473BCB52288 /* PositiveFinger/PositiveActivityStore.swift */; };
-		E47864DE6B510701479793D2 /* PositiveFingerKeyboard/DisplayedTextManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55C5005B9ACF1CA16C3057A0 /* PositiveFingerKeyboard/DisplayedTextManager.swift */; };
 		E524E01A3086FC5700C523C9 /* PositiveFingerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E524E0193086FC5700C523C9 /* PositiveFingerApp.swift */; };
 		E524E01C3086FC5700C523C9 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E524E01B3086FC5700C523C9 /* ContentView.swift */; };
 		E524E01E3086FC5900C523C9 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E524E01D3086FC5900C523C9 /* Assets.xcassets */; };
@@ -71,6 +75,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PositiveFinger/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
+		C1A000000000000000000002 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = PositiveFingerKeyboard/Resources/InfoPlist.xcstrings; sourceTree = SOURCE_ROOT; };
+		C1A000000000000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PositiveFingerKeyboard/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
         AAF030000000000000000013 /* StartupStill.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "PositiveFinger/Resources/Startup/StartupStill.png"; sourceTree = SOURCE_ROOT; };
         AAF030000000000000000012 /* StartupPoster.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "PositiveFinger/Resources/Startup/StartupPoster.png"; sourceTree = SOURCE_ROOT; };
         AAF030000000000000000011 /* Startup.mp4 */ = {isa = PBXFileReference; lastKnownFileType = video.mp4; path = "PositiveFinger/Resources/Startup/Startup.mp4"; sourceTree = SOURCE_ROOT; };
@@ -79,14 +86,12 @@
         AAF010000000000000000004 = {isa = PBXFileReference; lastKnownFileType = image.png; path = "PositiveFinger/AppIcon60x60@3x.png"; sourceTree = SOURCE_ROOT; };
 		0F8DA798C598A959F2DC4D01 /* PositiveFinger/PositiveEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PositiveEngine.swift; sourceTree = SOURCE_ROOT; };
 		2ED4F18FDE652473BCB52288 /* PositiveFinger/PositiveActivityStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PositiveActivityStore.swift; sourceTree = SOURCE_ROOT; };
-		55C5005B9ACF1CA16C3057A0 /* PositiveFingerKeyboard/DisplayedTextManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFingerKeyboard/DisplayedTextManager.swift; sourceTree = SOURCE_ROOT; };
 		683785AD9EB77354F8B2917A /* PositiveFingerKeyboard/Resources/AzooKeyIcon-Regular.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "PositiveFingerKeyboard/Resources/AzooKeyIcon-Regular.otf"; sourceTree = SOURCE_ROOT; };
 		772A4DEA947CB4A3257DFF9C /* PositiveFingerKeyboard/LiveConversionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFingerKeyboard/LiveConversionManager.swift; sourceTree = SOURCE_ROOT; };
 		8DAAADB3A44857C23016754D /* PositiveFingerKeyboard/Resources/Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = PositiveFingerKeyboard/Resources/Localizable.xcstrings; sourceTree = SOURCE_ROOT; };
 		909A086F133CF057B3355E82 /* PositiveFingerKeyboard/KeyboardActionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFingerKeyboard/KeyboardActionManager.swift; sourceTree = SOURCE_ROOT; };
 		970C2D0F14946CFC32C63747 /* Acknowledgements.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = Acknowledgements.txt; sourceTree = SOURCE_ROOT; };
 		A978215765866F59871CF712 /* PositiveFinger/PositiveFingerHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PositiveFingerHomeView.swift; sourceTree = SOURCE_ROOT; };
-		B2DDC23BEA6E7D83137DD545 /* PositiveFingerKeyboard/Resources/Dictionary */ = {isa = PBXFileReference; lastKnownFileType = folder; path = PositiveFingerKeyboard/Resources/Dictionary; sourceTree = SOURCE_ROOT; };
 		C89633B553B55EEF6080CC73 /* PositiveFingerKeyboard/InputManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFingerKeyboard/InputManager.swift; sourceTree = SOURCE_ROOT; };
 		CDCD7EF80C4B420DC0B918E8 /* PositiveFinger/PositiveKeyboardTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PositiveKeyboardTracker.swift; sourceTree = SOURCE_ROOT; };
 		E524E0163086FC5700C523C9 /* PositiveFinger.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PositiveFinger.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -120,6 +125,9 @@
 				0B0F7C567551A129BCBD4CCC /* KanaKanjiConverterModule in Frameworks */,
 				F70C74A821074415D55E572D /* SwiftUtils in Frameworks */,
 				C71BD386AE4C2B131DE2CAB9 /* OrderedCollections in Frameworks */,
+				B1A000000000000000000001 /* KeyboardExtensionUtils in Frameworks */,
+				B1A000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary in Frameworks */,
+				B1A000000000000000000003 /* CustardKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -136,14 +144,15 @@
 				0F8DA798C598A959F2DC4D01 /* PositiveFinger/PositiveEngine.swift */,
 				2ED4F18FDE652473BCB52288 /* PositiveFinger/PositiveActivityStore.swift */,
 				CDCD7EF80C4B420DC0B918E8 /* PositiveFinger/PositiveKeyboardTracker.swift */,
+				C1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy */,
 				A978215765866F59871CF712 /* PositiveFinger/PositiveFingerHomeView.swift */,
 				909A086F133CF057B3355E82 /* PositiveFingerKeyboard/KeyboardActionManager.swift */,
 				772A4DEA947CB4A3257DFF9C /* PositiveFingerKeyboard/LiveConversionManager.swift */,
 				E92B8D5ABF4685097D406E76 /* PositiveFingerKeyboard/PredictionManager.swift */,
-				55C5005B9ACF1CA16C3057A0 /* PositiveFingerKeyboard/DisplayedTextManager.swift */,
 				C89633B553B55EEF6080CC73 /* PositiveFingerKeyboard/InputManager.swift */,
-				B2DDC23BEA6E7D83137DD545 /* PositiveFingerKeyboard/Resources/Dictionary */,
 				EF863153531E264049CC64A0 /* PositiveFingerKeyboard/Resources/Designs.xcassets */,
+				C1A000000000000000000001 /* PrivacyInfo.xcprivacy */,
+				C1A000000000000000000002 /* InfoPlist.xcstrings */,
 				8DAAADB3A44857C23016754D /* PositiveFingerKeyboard/Resources/Localizable.xcstrings */,
 				683785AD9EB77354F8B2917A /* PositiveFingerKeyboard/Resources/AzooKeyIcon-Regular.otf */,
 				E524E02C3086FCDE00C523C9 /* PositiveFingerKeyboard */,
@@ -240,6 +249,9 @@
 				A464198881A77929632836B6 /* KanaKanjiConverterModule */,
 				C26805B88A94465A663FED64 /* SwiftUtils */,
 				1F7DF6F13C9888E313FCD990 /* OrderedCollections */,
+				A1A000000000000000000001 /* KeyboardExtensionUtils */,
+				A1A000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary */,
+				A1A000000000000000000003 /* CustardKit */,
 			);
 			productName = PositiveFingerKeyboard;
 			productReference = E524E02B3086FCDE00C523C9 /* PositiveFingerKeyboard.appex */;
@@ -300,6 +312,7 @@
                 4B51BCB2A95DA7FA37CCC004 /* Acknowledgements.txt in Resources */,
 				E524E0213086FC5900C523C9 /* Preview Assets.xcassets in Resources */,
 				E524E01E3086FC5900C523C9 /* Assets.xcassets in Resources */,
+				D1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -308,10 +321,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				F7FDB74D48D70C2FBC10166E /* Acknowledgements.txt in Resources */,
-				AC028522D4687ED1344E8046 /* PositiveFingerKeyboard/Resources/Dictionary in Resources */,
 				B44969A50FC4B41699CEBFD3 /* PositiveFingerKeyboard/Resources/Designs.xcassets in Resources */,
 				303DBC451EE2B4FE680791A6 /* PositiveFingerKeyboard/Resources/Localizable.xcstrings in Resources */,
 				F44E9217E33673DD1BA1F95E /* PositiveFingerKeyboard/Resources/AzooKeyIcon-Regular.otf in Resources */,
+				D1A000000000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
+				D1A000000000000000000002 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -342,7 +356,6 @@
 				10A658B50B8BE316E8D55FA5 /* PositiveFingerKeyboard/KeyboardActionManager.swift in Sources */,
 				A8D8946AC8C9596E5735BF0C /* PositiveFingerKeyboard/LiveConversionManager.swift in Sources */,
 				28AF96C2AEF50B22D0940699 /* PositiveFingerKeyboard/PredictionManager.swift in Sources */,
-				E47864DE6B510701479793D2 /* PositiveFingerKeyboard/DisplayedTextManager.swift in Sources */,
 				5BB5178944016E617AC89076 /* PositiveFingerKeyboard/InputManager.swift in Sources */,
 				E524E02E3086FCDE00C523C9 /* KeyboardViewController.swift in Sources */,
 			);
@@ -411,7 +424,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -468,7 +481,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -498,7 +511,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = NO;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -532,7 +545,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = NO;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -549,7 +562,6 @@
 		E524E0343086FCDE00C523C9 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = PositiveFingerKeyboard/PositiveFingerKeyboard.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -558,7 +570,7 @@
 				INFOPLIST_FILE = PositiveFingerKeyboard/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Positive Finger";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -577,7 +589,6 @@
 		E524E0353086FCDE00C523C9 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = PositiveFingerKeyboard/PositiveFingerKeyboard.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -586,7 +597,7 @@
 				INFOPLIST_FILE = PositiveFingerKeyboard/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Positive Finger";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -657,6 +668,21 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		A1A000000000000000000001 /* KeyboardExtensionUtils */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0E56DB52AB139D6D5B66362 /* XCLocalSwiftPackageReference "Vendor/azooKey/AzooKeyCore" */;
+			productName = KeyboardExtensionUtils;
+		};
+		A1A000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2C3199988097E4BB3103E8C3 /* XCLocalSwiftPackageReference "Vendor/azooKey/AzooKeyKanaKanjiConverter" */;
+			productName = KanaKanjiConverterModuleWithDefaultDictionary;
+		};
+		A1A000000000000000000003 /* CustardKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0E56DB52AB139D6D5B66362 /* XCLocalSwiftPackageReference "Vendor/azooKey/AzooKeyCore" */;
+			productName = CustardKit;
+		};
 		0CB8DA6ED811DCD88065BCB9 /* KeyboardThemes */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = C0E56DB52AB139D6D5B66362 /* XCLocalSwiftPackageReference "Vendor/azooKey/AzooKeyCore" */;

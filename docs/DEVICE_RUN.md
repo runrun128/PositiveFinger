@@ -1,5 +1,7 @@
 # シミュレータを追加せずiPhone 8へ入れる
 
+> 注意: 以下はazooKey 2.2.3時代（Xcode 15.3 / iOS 16）の記録です。azooKey v3.1.1への移行後はXcode 26以降とiOS 17以降の端末が必要になります。
+
 2026-10-22、Xcode 15.3 / iPhone 8（iOS 16.7.8）で署名付きビルド、端末へのインストール、信頼設定後の実機起動に成功。App Launch計測がエラーなく完了したことを確認。
 
 ## 分かった原因と対処
@@ -20,7 +22,9 @@ Xcode内の診断用設定 `-IDEPlatformCoordinatorIgnoreSimulatorStatus=YES` �
 bash scripts/build-iphone.sh
 ```
 
-複数端末が接続されている場合はUDIDを第1引数に指定する。スクリプトは既存の署名アカウントで必要な端末登録・プロファイル更新を行う。iOSランタイムのダウンロードや有料登録は行わない。Swift Packageの依存関係は既存キャッシュを優先する。
+複数端末が接続されている場合はUDIDを第1引数に指定する。スクリプトは既存の署名アカウントで必要な端末登録・プロファイル更新を行う。iOSランタイムのダウンロードや有料登録は行わない。Swift Packageの依存関係は `PF_PACKAGE_CACHE`（既定: `/private/tmp/pf-packages`）に取得し、初回は解決のためにネットワーク接続が必要になる。
+
+azooKey v3.1.1の採用後は、この手順にもXcode 26以降とiOS 17以降の端末が必要になる。上記のXcode 15.3向け回避策は現在のスクリプトからは削除している。
 
 生成先：`.build/device-run/Build/Products/Debug-iphoneos/PositiveFinger.app`
 

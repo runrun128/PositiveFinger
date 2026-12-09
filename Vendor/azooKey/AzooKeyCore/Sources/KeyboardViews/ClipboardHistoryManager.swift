@@ -6,9 +6,9 @@
 //  Copyright © 2023 ensan. All rights reserved.
 //
 
-import class UIKit.UIPasteboard
 import Foundation
 import SwiftUtils
+import class UIKit.UIPasteboard
 
 struct ClipboardHistoryItem: Equatable, Comparable, Hashable, Codable, Identifiable {
     var content: Content
@@ -51,6 +51,7 @@ public struct ClipboardHistoryManager {
             self.items = try Self.load(config: config)
             self.collapsed = false
         } catch {
+            debug("ClipboardHistoryManager.init: load failed", error)
             self.items = []
             self.collapsed = true
         }
@@ -63,6 +64,7 @@ public struct ClipboardHistoryManager {
             self.items = newItems
             self.collapsed = false
         } catch {
+            debug("ClipboardHistoryManager.reload: load failed", error)
             self.collapsed = true
         }
     }
@@ -79,6 +81,7 @@ public struct ClipboardHistoryManager {
         do {
             try Self.save(self.items, config: config)
         } catch {
+            debug("ClipboardHistoryManager.init: save failed", error)
         }
     }
 
@@ -108,8 +111,10 @@ public struct ClipboardHistoryManager {
             }
             if self.items.isEmpty {
                 self.items.append(item)
-            } else if let index = self.items.firstIndex(where: {item > $0}) {
+            } else if let index = self.items.firstIndex(where: { item > $0 }) {
                 self.items.insert(item, at: index)
+            } else {
+                self.items.append(item)
             }
         }
         // 増えすぎないように削除する

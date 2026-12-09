@@ -6,38 +6,43 @@
 //  Copyright © 2021 ensan. All rights reserved.
 //
 
-import enum UIKit.UIReturnKeyType
 import enum KanaKanjiConverterModule.KeyboardLanguage
-
-public enum KeyboardLayout: String, CaseIterable, Equatable, Sendable {
-    /// フリック入力式のレイアウトで表示するスタイル
-    case flick = "flick"
-    /// qwerty入力式のレイアウトで表示するスタイル
-    case qwerty = "roman"
-}
+import enum UIKit.UIReturnKeyType
 
 extension KeyboardLanguage {
+    var shortSymbol: String {
+        switch self {
+        case .en_US:
+            "A"
+        case .el_GR:
+            "Ω"
+        case .ja_JP:
+            "あ"
+        case .none:
+            ""
+        }
+    }
     var symbol: String {
         switch self {
         case .en_US:
-            return "A"
+            "ABC"
         case .el_GR:
-            return "Ω"
+            "ΑΒΓ"
         case .ja_JP:
-            return "あ"
+            "あいう"
         case .none:
-            return ""
+            ""
         }
     }
 }
 
 public enum ResizingState: Sendable {
-    case fullwidth // 両手モードの利用
+    case fullwidth // 両手モードの利用（高さ変更は有効の場合がある）
     case onehanded // 片手モードの利用
     case resizing  // 編集モード
 }
 
-public enum KeyboardOrientation: Sendable {
+public enum KeyboardOrientation: Equatable, Sendable {
     case vertical       // width<height
     case horizontal     // height<width
 }

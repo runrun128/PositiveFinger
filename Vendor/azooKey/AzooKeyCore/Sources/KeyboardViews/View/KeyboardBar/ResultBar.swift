@@ -23,7 +23,6 @@ private extension Equatable {
 
 @MainActor
 struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    @Namespace private var namespace
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
     @EnvironmentObject private var variableStates: VariableStates
@@ -34,10 +33,16 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 
     private var buttonWidth: CGFloat {
-        Design.keyboardBarHeight(interfaceHeight: variableStates.interfaceSize.height, orientation: variableStates.keyboardOrientation) * 0.5
+        Design.keyboardBarHeight(
+            interfaceHeight: variableStates.interfaceSize.height,
+            context: variableStates.layoutContext
+        ) * 0.5
     }
     private var buttonHeight: CGFloat {
-        Design.keyboardBarHeight(interfaceHeight: variableStates.interfaceSize.height, orientation: variableStates.keyboardOrientation) * 0.6
+        Design.keyboardBarHeight(
+            interfaceHeight: variableStates.interfaceSize.height,
+            context: variableStates.layoutContext
+        ) * 0.6
     }
 
     init(isResultViewExpanded: Binding<Bool>) {
@@ -47,16 +52,20 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     private var tabBarButton: some View {
         TabBarButton<Extension>()
             .zIndex(10)
-            .matchedGeometryEffect(id: "KeyboardBarButton", in: namespace)
     }
 
     var body: some View {
         Group {
             if variableStates.resultModel.displayState == .nothing {
-                CenterAlignedView {
+                HStack {
                     if displayTabBarButton {
                         tabBarButton
+                        if undoButtonAction != nil {
+                            Spacer()
+                        }
                     }
+                }
+                .overlay {
                     if let undoButtonAction {
                         Button("取り消す", systemImage: "arrow.uturn.backward") {
                             KeyboardFeedback<Extension>.click()
@@ -72,8 +81,8 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                         self.undoButtonAction = nil
                     }
                 }
-                .onChange(of: variableStates.undoAction.and(variableStates.textChangedCount)) {newValue in
-                    withAnimation(.easeIn(duration: 0.2)) {
+                .onChange(of: variableStates.undoAction.and(variableStates.textChangedCount)) { (_, newValue) in
+                    withAnimation(.easeInOut(duration: 0.2)) {
                         if newValue.first?.textChangedCount == newValue.second {
                             self.undoButtonAction = newValue.first
                         } else {
@@ -96,30 +105,51 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                         ScrollViewReader {scrollViewProxy in
                             LazyHStack(spacing: 10) {
                                 ForEach(variableStates.resultModel.resultData, id: \.id) {(data: ResultData) in
-                                    if data.candidate.inputable {
-                                        Button(data.candidate.text) {
+                                    switch data.candidate.label {
+                                    case .text(let value):
+                                        if data.candidate.inputable {
+                                            Button(action: {
+                                                KeyboardFeedback<Extension>.click()
+                                                self.pressed(data)
+                                            }, label: {
+                                                Text(
+                                                    Design.fonts.forceJapaneseFont(
+                                                        text: value,
+                                                        theme: theme,
+                                                        userSizePrefrerence: Extension.SettingProvider.resultViewFontSize
+                                                    )
+                                                )
+                                            })
+                                            .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, selected: .init(selection: variableStates.resultModel.selection, index: data.id)))
+                                            .contextMenu {
+                                                ResultContextMenuView(candidate: data.candidate, displayResetLearningButton: Extension.SettingProvider.canResetLearningForCandidate, index: data.id)
+                                            }
+                                            .id(data.id)
+                                        } else {
+                                            Text(Design.fonts.forceJapaneseFont(text: value, theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
+                                                .underline(true, color: .accentColor)
+                                        }
+                                    case .systemImage(let name, let accessibilityLabel):
+                                        Button {
                                             KeyboardFeedback<Extension>.click()
-                                            self.pressed(candidate: data.candidate)
+                                            self.pressed(data)
+                                        } label: {
+                                            Image(systemName: name)
+                                                .accessibilityLabel(accessibilityLabel ?? name)
+                                                .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
                                         }
                                         .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, selected: .init(selection: variableStates.resultModel.selection, index: data.id)))
-                                        .contextMenu {
-                                            ResultContextMenuView(candidate: data.candidate, displayResetLearningButton: Extension.SettingProvider.canResetLearningForCandidate, index: data.id)
-                                        }
                                         .id(data.id)
-                                    } else {
-                                        Text(data.candidate.text)
-                                            .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
-                                            .underline(true, color: .accentColor)
                                     }
                                 }
                             }
-                            .onChange(of: variableStates.resultModel.updateResult) { _ in
+                            .onChange(of: variableStates.resultModel.updateResult) { (_, _) in
                                 scrollViewProxy.scrollTo(0, anchor: .trailing)
                             }
-                            .onChange(of: variableStates.resultModel.selection) { value in
-                                if let value {
+                            .onChange(of: variableStates.resultModel.selection) { (_, newValue) in
+                                if let newValue {
                                     withAnimation(.easeIn(duration: 0.05)) {
-                                        scrollViewProxy.scrollTo(value, anchor: .center)
+                                        scrollViewProxy.scrollTo(newValue, anchor: .center)
                                     }
                                 }
                             }
@@ -129,7 +159,9 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                     .zIndex(0)
                     if variableStates.resultModel.displayState == .results {
                         // 候補を展開するボタン
-                        Button(action: {self.expand()}) {
+                        Button {
+                            self.expand()
+                        } label: {
                             ZStack {
                                 Color(white: 1, opacity: 0.001)
                                     .frame(width: buttonWidth)
@@ -147,8 +179,9 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         .animation(.easeIn(duration: 0.2), value: variableStates.resultModel.displayState == .nothing)
     }
 
-    private func pressed(candidate: any ResultViewItemData) {
-        self.action.notifyComplete(candidate, variableStates: variableStates)
+    private func pressed(_ data: ResultData) {
+        self.action.prepareReportSuggestion(candidate: data.candidate, index: data.id, variableStates: variableStates)
+        self.action.notifyComplete(data.candidate, variableStates: variableStates)
     }
 
     private func expand() {
@@ -171,15 +204,16 @@ struct ResultContextMenuView: View {
 
     var body: some View {
         Button("大きな文字で表示", systemImage: "plus.magnifyingglass") {
-            variableStates.magnifyingText = candidate.text
-            variableStates.boolStates.isTextMagnifying = true
+            if let labelText = candidate.textualRepresentation {
+                variableStates.magnifyingText = labelText
+                variableStates.boolStates.isTextMagnifying = true
+            }
         }
         if displayResetLearningButton {
             Button("この候補の学習をリセットする", systemImage: "clear") {
                 action.notifyForgetCandidate(candidate, variableStates: variableStates)
             }
         }
-
     }
 }
 

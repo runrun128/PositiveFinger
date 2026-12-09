@@ -154,7 +154,12 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
 
     /// 参考用
     private var keysHeight: CGFloat {
-        TabDependentDesign(width: 1, height: 1, interfaceSize: variableStates.interfaceSize, orientation: variableStates.keyboardOrientation).keysHeight
+        TabDependentDesign(
+            width: 1,
+            height: 1,
+            interfaceSize: variableStates.interfaceSize,
+            layoutContext: variableStates.layoutContext
+        ).keysHeight
     }
 
     private var scrollViewHeight: CGFloat {
@@ -208,14 +213,13 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     private static func getEmojis(keyboardInternalSettingManager: KeyboardInternalSettingManager) -> [Genre: [EmojiData]] {
         let fileURL: URL
         // 読み込むファイルはバージョンごとに変更する必要がある
-        if #available(iOS 17.4, *) {
-            fileURL = Bundle.main.bundleURL.appendingPathComponent("emoji_genre_E15.1.txt.gen", isDirectory: false)
-        } else if #available(iOS 16.4, *) {
-            fileURL = Bundle.main.bundleURL.appendingPathComponent("emoji_genre_E15.0.txt.gen", isDirectory: false)
-        } else if #available(iOS 15.4, *) {
-            fileURL = Bundle.main.bundleURL.appendingPathComponent("emoji_genre_E14.0.txt.gen", isDirectory: false)
+        if #available(iOS 26.4, *) {
+            fileURL = Bundle.main.bundleURL.appendingPathComponent("emoji_genre_E17.0.txt", isDirectory: false)
+        } else if #available(iOS 18.4, *) {
+            fileURL = Bundle.main.bundleURL.appendingPathComponent("emoji_genre_E16.0.txt", isDirectory: false)
         } else {
-            fileURL = Bundle.main.bundleURL.appendingPathComponent("emoji_genre_E13.1.txt.gen", isDirectory: false)
+            // in this case, always satisfies #available(iOS 17.4, *)
+            fileURL = Bundle.main.bundleURL.appendingPathComponent("emoji_genre_E15.1.txt", isDirectory: false)
         }
         let genres: [String: Genre] = [
             "Symbols": .symbols,
@@ -225,7 +229,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             "Activities": .activities,
             "Animals & Nature": .natures,
             "Travel & Places": .trips,
-            "Objects": .items
+            "Objects": .items,
         ]
         let ignoredGenre = ["Component"]
         var emojis: [Genre: [String]] = [:]
@@ -235,22 +239,25 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             for line in lines {
                 let splited = line.split(separator: "\t", omittingEmptySubsequences: false)
                 guard splited.count == 2 else {
+                    debug("error", line)
                     return [:]
                 }
                 if ignoredGenre.contains(String(splited[0])) {
                     continue
                 }
                 guard let genre = genres[String(splited[0])] else {
+                    debug("unknown genre", line)
                     return [:]
                 }
                 emojis[genre, default: []].append(contentsOf: splited[1].split(separator: ",").map(String.init))
             }
         } catch {
+            debug(error)
             return [:]
         }
         let preference = keyboardInternalSettingManager.tabCharacterPreference
-        let recentlyUseed = preference.getRecentlyUsed(for: .system(.emoji), count: 49)
-        emojis[.recent] = recentlyUseed
+        let recentlyUsed = preference.getRecentlyUsed(for: .system(.emoji), count: 49)
+        emojis[.recent] = recentlyUsed
 
         let replacements = preference.getPreferences(for: .system(.emoji))
         return emojis.mapValues {
@@ -318,7 +325,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                 }
                             }
                         }
-                        .onChange(of: selectedGenre) { _ in
+                        .onChange(of: selectedGenre) { (_, _) in
                             reader.scrollTo(0)
                         }
                         .padding(.vertical, 0)
@@ -345,11 +352,11 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             .frame(height: footerHeight)
         }
         .frame(width: variableStates.interfaceSize.width)
-        .onChange(of: variableStates.lastTabCharacterPreferenceUpdate) { _ in
-            self.emojis = Self.getEmojis(keyboardInternalSettingManager: variableStates.keyboardInternalSettingManager)
+        .onChange(of: self.selectedGenre) { (_, _) in
+            self.updateEmojiData()
         }
         .onAppear {
-            self.emojis = Self.getEmojis(keyboardInternalSettingManager: variableStates.keyboardInternalSettingManager)
+            self.updateEmojiData()
             self.expandLevel = variableStates.keyboardInternalSettingManager.emojiTabExpandModePreference.level
             if !self.emojis[.recent, default: []].isEmpty {
                 self.selectedGenre = .recent
@@ -361,12 +368,18 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             variableStates.resultModel.setResults([])
         }
     }
+
+    /// Recently Usedなどは更新される
+    /// - note: 更新頻度が高すぎると使い辛いので、あまり頻繁に呼ばない方がよい。表示を切り替えた場面などに限るとよい
+    private func updateEmojiData() {
+        self.emojis = Self.getEmojis(keyboardInternalSettingManager: variableStates.keyboardInternalSettingManager)
+    }
 }
 
 private struct ExpandKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: SimpleKeyModelProtocol {
     private var currentLevel: EmojiTabExpandModePreference.Level
     private var action: () -> Void
-    func label<E: ApplicationSpecificKeyboardViewExtension>(width: CGFloat, states: VariableStates, theme: ThemeData<some ApplicationSpecificTheme>) -> KeyLabel<E> {
+    func label(width: CGFloat, states: VariableStates) -> KeyLabel<Extension> {
         KeyLabel(.image(self.currentLevel.icon), width: width, textSize: .max)
     }
 
@@ -393,7 +406,7 @@ private struct ExpandKeyModel<Extension: ApplicationSpecificKeyboardViewExtensio
 private struct GenreKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: SimpleKeyModelProtocol {
     private var action: () -> Void
     private var systemImage: String
-    func label<E: ApplicationSpecificKeyboardViewExtension>(width: CGFloat, states: VariableStates, theme: ThemeData<some ApplicationSpecificTheme>) -> KeyLabel<E> {
+    func label(width: CGFloat, states: VariableStates) -> KeyLabel<Extension> {
         KeyLabel(.image(systemImage), width: width, textSize: .max)
     }
 
@@ -432,14 +445,13 @@ private struct EmojiKeyModel<Extension: ApplicationSpecificKeyboardViewExtension
     var longPressActions: LongpressActionType {
         .none
     }
-    func label<E: ApplicationSpecificKeyboardViewExtension>(width: CGFloat, states _: VariableStates, theme _: ThemeData<some ApplicationSpecificTheme>) -> KeyLabel<E> {
+    func label(width: CGFloat, states _: VariableStates) -> KeyLabel<Extension> {
         KeyLabel(.text(emoji), width: width, textSize: .max)
     }
 
     func additionalOnPress(variableStates: VariableStates) {
         variableStates.keyboardInternalSettingManager.update(\.tabCharacterPreference) { value in
             value.setUsed(base: self.base, for: .system(.emoji))
-            variableStates.lastTabCharacterPreferenceUpdate = Date()
         }
     }
     func pressActions(variableStates: VariableStates) -> [ActionType] {

@@ -1,22 +1,16 @@
-// swift-tools-version: 5.9
+// swift-tools-version: 6.2
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
 
 let swiftSettings: [SwiftSetting] = [
-    .enableUpcomingFeature("BareSlashRegexLiterals"),
-    .enableUpcomingFeature("ConciseMagicFile"),
     .enableUpcomingFeature("ExistentialAny"),
-    .enableUpcomingFeature("ForwardTrailingClosures"),
-    .enableUpcomingFeature("ImplicitOpenExistentials"),
-    .enableUpcomingFeature("StrictConcurrency"),
-    .enableUpcomingFeature("DisableOutwardActorInference"),
-    .enableUpcomingFeature("ImportObjcForwardDeclarations"),
-    .unsafeFlags(["-strict-concurrency=complete"])
+    .interoperabilityMode(.Cxx),
 ]
+
 let package = Package(
     name: "AzooKeyCore",
-    platforms: [.iOS(.v15), .macOS(.v12)],
+    platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         // Products define the executables and libraries a package produces, and make them visible to other packages.
         .library(
@@ -34,7 +28,15 @@ let package = Package(
         .library(
             name: "AzooKeyUtils",
             targets: ["AzooKeyUtils"]
-        )
+        ),
+        .library(
+            name: "KeyboardExtensionUtils",
+            targets: ["KeyboardExtensionUtils"]
+        ),
+        .library(
+            name: "CustardKit",
+            targets: ["CustardKit"]
+        ),
     ],
     dependencies: [
         // Dependencies declare other packages that this package depends on.
@@ -43,13 +45,14 @@ let package = Package(
         // MARK: For develop branch, you can use `revision:` specification.
         // MARK: For main branch, you must use `upToNextMinor` specification.
         .package(path: "../AzooKeyKanaKanjiConverter"),
-        .package(url: "https://github.com/ensan-hcl/CustardKit", exact: "1.4.0"),
-        .package(url: "https://github.com/ensan-hcl/BoolExpressionEvaluator", exact: "0.0.1"),
-        .package(url: "https://github.com/apple/swift-collections.git", exact: "1.1.0")
     ],
     targets: [
-        // Targets are the basic building blocks of a package. A target can define a module or a test suite.
-        // Targets can depend on other targets in this package, and on products in packages this package depends on.
+        .target(
+            name: "CustardKit",
+            dependencies: [],
+            exclude: ["README.md"],
+            swiftSettings: swiftSettings
+        ),
         .target(
             name: "SwiftUIUtils",
             dependencies: [
@@ -61,7 +64,8 @@ let package = Package(
         .target(
             name: "KeyboardThemes",
             dependencies: [
-                .product(name: "SwiftUtils", package: "AzooKeyKanaKanjiConverter")
+                "SwiftUIUtils",
+                .product(name: "SwiftUtils", package: "AzooKeyKanaKanjiConverter"),
             ],
             resources: [],
             swiftSettings: swiftSettings
@@ -69,13 +73,11 @@ let package = Package(
         .target(
             name: "KeyboardViews",
             dependencies: [
-                "KeyboardThemes",
                 "SwiftUIUtils",
-                .product(name: "CustardKit", package: "CustardKit"),
-                .product(name: "CustardExpressionEvaluator", package: "BoolExpressionEvaluator"),
-                .product(name: "OrderedCollections", package: "swift-collections"),
-                .product(name: "DequeModule", package: "swift-collections"),
-                .product(name: "KanaKanjiConverterModule", package: "AzooKeyKanaKanjiConverter")
+                "KeyboardThemes",
+                "KeyboardExtensionUtils",
+                "CustardKit",
+                .product(name: "KanaKanjiConverterModule", package: "AzooKeyKanaKanjiConverter"),
             ],
             resources: [],
             swiftSettings: swiftSettings
@@ -83,12 +85,51 @@ let package = Package(
         .target(
             name: "AzooKeyUtils",
             dependencies: [
+                "CustardKit",
                 "KeyboardThemes",
                 "KeyboardViews",
-                .product(name: "CustardKit", package: "CustardKit")
             ],
             resources: [],
             swiftSettings: swiftSettings
-        )
+        ),
+        .target(
+            name: "KeyboardExtensionUtils",
+            dependencies: [
+                "CustardKit",
+                .product(name: "KanaKanjiConverterModule", package: "AzooKeyKanaKanjiConverter"),
+            ],
+            resources: [],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "CustardKitTests",
+            dependencies: [
+                "CustardKit",
+            ],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "KeyboardExtensionUtilsTests",
+            dependencies: [
+                "KeyboardExtensionUtils",
+            ],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "AzooKeyUtilsTests",
+            dependencies: [
+                "AzooKeyUtils",
+                "CustardKit",
+                "KeyboardViews",
+            ],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "KeyboardViewsTests",
+            dependencies: [
+                "KeyboardViews",
+            ],
+            swiftSettings: swiftSettings
+        ),
     ]
 )

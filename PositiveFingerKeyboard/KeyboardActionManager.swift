@@ -7,25 +7,28 @@
 //
 
 import AzooKeyUtils
+import Foundation
 import KanaKanjiConverterModule
+import enum KeyboardExtensionUtils.AnyTextDocumentProxy
 import KeyboardViews
 import SwiftUI
 import SwiftUtils
 
 /// キーボードへのアクション部門の動作を担う。
-@MainActor final class KeyboardActionManager: UserActionManager {
+final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     override init() {}
 
-    private var inputManager = InputManager()
-    private unowned var delegate: KeyboardViewController!
+    var inputManager = InputManager()
+    private weak var delegate: KeyboardViewController?
 
     // 即時変数
     private var tasks: [(type: LongpressActionType, task: Task<Void, any Error>)] = []
     private var tempTextData: (left: String, center: String, right: String)?
+    private var pendingReportDismissTask: Task<Void, Never>?
 
     // キーボードを閉じる際に呼び出す
     // inputManagerはキーボードを閉じる際にある種の操作を行う
-    func closeKeyboard() {
+    @MainActor func closeKeyboard() {
         self.inputManager.closeKeyboard()
         for (_, task) in self.tasks {
             task.cancel()
@@ -34,19 +37,20 @@ import SwiftUtils
         self.tempTextData = nil
     }
 
-    func sendToDicdataStore(_ data: DicdataStore.Notification) {
-        self.inputManager.sendToDicdataStore(data)
+    @MainActor func importDynamicUserDictionary(_ userDictionary: [DicdataElement]) {
+        self.inputManager.importDynamicUserDictionary(userDictionary)
     }
 
-    func setDelegateViewController(_ controller: KeyboardViewController) {
+    @MainActor  func setDelegateViewController(_ controller: KeyboardViewController) {
         self.delegate = controller
         self.inputManager.setTextDocumentProxy(.mainProxy(controller.textDocumentProxy))
     }
 
-    func setResultViewUpdateCallback(_ variableStates: VariableStates) {
-        self.inputManager.setUpdateResult { [weak variableStates] in
+    @MainActor func setResultViewUpdateCallback(_ variableStates: VariableStates) {
+        self.inputManager.setUpdateResult { [weak variableStates, weak self] update in
             if let variableStates {
-                $0(&variableStates.resultModel)
+                update(&variableStates.resultModel)
+                self?.refreshUpsideComponent(for: variableStates)
             }
         }
     }
@@ -56,7 +60,7 @@ import SwiftUtils
     }
 
     override func makeChangeKeyboardButtonView<Extension: ApplicationSpecificKeyboardViewExtension>() -> ChangeKeyboardButtonView<Extension> {
-        delegate.makeChangeKeyboardButtonView(size: Design.fonts.iconFontSize(keyViewFontSizePreference: Extension.SettingProvider.keyViewFontSize))
+        delegate?.makeChangeKeyboardButtonView(size: Design.fonts.iconFontSize(keyViewFontSizePreference: Extension.SettingProvider.keyViewFontSize)) ?? ChangeKeyboardButtonView(selector: nil, size: Design.fonts.iconFontSize(keyViewFontSizePreference: Extension.SettingProvider.keyViewFontSize))
     }
 
     /// 変換を確定した場合に呼ばれる。
@@ -75,7 +79,6 @@ import SwiftUtils
                     item.setPreference(base: candidate.base, replace: candidate.replace, for: .system(.emoji))
                 }
             }
-            variableStates.lastTabCharacterPreferenceUpdate = .now
         } else if let candidate = candidate as? PostCompositionPredictionCandidate {
             self.inputManager.input(text: candidate.text, simpleInsert: true, inputStyle: .direct)
             if !candidate.isTerminal {
@@ -83,7 +86,14 @@ import SwiftUtils
             } else {
                 self.inputManager.resetPostCompositionPredictionCandidates()
             }
+        } else if candidate is EmojiTabShortcutCandidate {
+            // 入力を削除して絵文字タブに移動する
+            self.inputManager.deleteBackward(convertTargetCount: self.inputManager.composingText.convertTargetCursorPosition)
+            self.inputManager.stopComposition()
+            self.setTextDocumentProxy(.preference(.main))
+            self.registerActions([.setUpsideComponent(nil), .moveTab(.system(.emoji_tab))], variableStates: variableStates)
         } else {
+            debug("notifyComplete: 確定できません")
         }
         // 左右の文字列
         let (left, center, right) = self.inputManager.getSurroundingText()
@@ -98,48 +108,89 @@ import SwiftUtils
 
     override func notifyForgetCandidate(_ candidate: any ResultViewItemData, variableStates: VariableStates) {
         if let candidate = candidate as? Candidate {
-            self.sendToDicdataStore(.forgetMemory(candidate))
+            self.inputManager.forgetMemory(candidate)
             variableStates.temporalMessage = .doneForgetCandidate
         }
     }
+
+    @MainActor override func notifyReportWrongConversion(_ candidate: any ResultViewItemData, index: Int?, variableStates: VariableStates) async {
+        // Conversion reporting is intentionally unavailable: never transmit entered text.
+        variableStates.temporalMessage = .failedReportWrongConversion
+    }
+
+    @MainActor override func prepareReportSuggestion(candidate: any ResultViewItemData, index: Int, variableStates: VariableStates) {}
+
+    @MainActor override func reportSuggestion(_ content: ReportContent, variableStates: VariableStates) async -> Bool {
+        false
+    }
+
+    @MainActor override func presentReportDetail(_ content: ReportContent, variableStates: VariableStates) {}
+
+    @MainActor override func dismissReportDetail(variableStates: VariableStates) {}
 
     private func showResultView(variableStates: VariableStates) {
         variableStates.barState = .none
     }
 
-    private func shiftStateOff(variableStates: VariableStates) {
+    @MainActor
+    private func textEditingActionDidBegin(variableStates: VariableStates) {
+        self.showResultView(variableStates: variableStates)
+        self.dismissReportInterfacesIfNeeded(variableStates: variableStates)
+    }
+
+    @MainActor private func shiftStateOff(variableStates: VariableStates) {
         variableStates.boolStates[VariableStates.BoolStates.isShiftedKey] = false
     }
 
-    private func doAction(_ action: ActionType, requireSetResult: Bool = true, variableStates: VariableStates) {
+    @MainActor private func doAction(_ action: ActionType, requireSetResult: Bool = true, variableStates: VariableStates) {
+        debug("doAction", action)
         var undoAction: ActionType?
         switch action {
         case let .input(text, simpleInsert):
-            self.showResultView(variableStates: variableStates)
+            self.textEditingActionDidBegin(variableStates: variableStates)
+            let input: String
             if (variableStates.boolStates.isCapsLocked || variableStates.boolStates.isShifted) && [.en_US, .el_GR].contains(variableStates.keyboardLanguage) {
-                let input = text.uppercased()
-                self.inputManager.input(text: input, requireSetResult: requireSetResult, simpleInsert: simpleInsert, inputStyle: variableStates.inputStyle)
+                input = text.uppercased()
             } else {
-                self.inputManager.input(text: text, requireSetResult: requireSetResult, simpleInsert: simpleInsert, inputStyle: variableStates.inputStyle)
+                input = text
+            }
+
+            if let candidate = variableStates.resultModel.getSelectedCandidate() {
+                if let candidate = candidate as? Candidate,
+                   requireSetResult,
+                   self.inputManager.completeAndStartNewComposition(candidate: candidate, with: input, simpleInsert: simpleInsert, inputStyle: variableStates.inputStyle) {
+                    self.registerActions(candidate.actions.map(\.action), variableStates: variableStates)
+                    let (left, center, right) = self.inputManager.getSurroundingText()
+                    let target = variableStates.tabManager.existentialTab().replacementTarget
+                    if !target.isEmpty {
+                        self.inputManager.updateTextReplacementCandidates(left: left, center: center, right: right, target: target)
+                    }
+                    variableStates.setEnterKeyState(self.inputManager.getEnterKeyState())
+                } else {
+                    self.notifyComplete(candidate, variableStates: variableStates)
+                    self.inputManager.input(text: input, requireSetResult: requireSetResult, simpleInsert: simpleInsert, inputStyle: variableStates.inputStyle)
+                }
+            } else {
+                self.inputManager.input(text: input, requireSetResult: requireSetResult, simpleInsert: simpleInsert, inputStyle: variableStates.inputStyle)
             }
             self.shiftStateOff(variableStates: variableStates)
         case let .insertMainDisplay(text):
             self.inputManager.insertMainDisplayText(text)
             self.shiftStateOff(variableStates: variableStates)
         case let .delete(count):
-            self.showResultView(variableStates: variableStates)
+            self.textEditingActionDidBegin(variableStates: variableStates)
             self.shiftStateOff(variableStates: variableStates)
             self.inputManager.deleteBackward(convertTargetCount: count, requireSetResult: requireSetResult)
         case .smoothDelete:
             KeyboardFeedback<AzooKeyKeyboardViewExtension>.smoothDelete()
-            self.showResultView(variableStates: variableStates)
+            self.textEditingActionDidBegin(variableStates: variableStates)
             self.shiftStateOff(variableStates: variableStates)
             let deletedText = self.inputManager.smoothDelete(requireSetResult: requireSetResult)
             if !deletedText.isEmpty {
                 undoAction = .input(deletedText, simplyInsert: true)
             }
         case let .smartDelete(item):
-            self.showResultView(variableStates: variableStates)
+            self.textEditingActionDidBegin(variableStates: variableStates)
             self.shiftStateOff(variableStates: variableStates)
             let deletedText: String
             switch item.direction {
@@ -170,6 +221,7 @@ import SwiftUtils
             }
 
         case let .setCursorBar(operation):
+            self.dismissReportInterfacesIfNeeded(variableStates: variableStates)
             let (left, center, right) = self.inputManager.getSurroundingText()
             variableStates.setSurroundingText(leftSide: left, center: center, rightSide: right)
             switch operation {
@@ -186,7 +238,7 @@ import SwiftUtils
             }
 
         case .enter:
-            self.showResultView(variableStates: variableStates)
+            self.textEditingActionDidBegin(variableStates: variableStates)
             self.shiftStateOff(variableStates: variableStates)
             if let candidate = variableStates.resultModel.getSelectedCandidate() {
                 self.notifyComplete(candidate, variableStates: variableStates)
@@ -194,14 +246,18 @@ import SwiftUtils
                 let actions = self.inputManager.enter(requireSetResult: requireSetResult)
                 self.registerActions(actions, variableStates: variableStates)
             }
-
-        case .changeCharacterType:
-            self.showResultView(variableStates: variableStates)
+        case .completeCharacterForm(let forms):
+            self.textEditingActionDidBegin(variableStates: variableStates)
             self.shiftStateOff(variableStates: variableStates)
-            self.inputManager.changeCharacter(requireSetResult: requireSetResult, inputStyle: variableStates.inputStyle)
+            self.notifyComplete(self.inputManager.getCandidate(for: forms), variableStates: variableStates)
+
+        case let .changeCharacterType(behavior):
+            self.textEditingActionDidBegin(variableStates: variableStates)
+            self.shiftStateOff(variableStates: variableStates)
+            self.inputManager.changeCharacter(behavior: behavior, requireSetResult: requireSetResult, inputStyle: variableStates.inputStyle)
 
         case let .replaceLastCharacters(table):
-            self.showResultView(variableStates: variableStates)
+            self.textEditingActionDidBegin(variableStates: variableStates)
             self.shiftStateOff(variableStates: variableStates)
             self.inputManager.replaceLastCharacters(table: table, requireSetResult: requireSetResult, inputStyle: variableStates.inputStyle)
 
@@ -209,23 +265,14 @@ import SwiftUtils
             variableStates.resultModel.setSelectionRequest(selection)
         case let .moveTab(type):
             // タブ移動ではシフトを解除しない
+            self.dismissReportInterfacesIfNeeded(variableStates: variableStates)
             variableStates.setTab(type)
 
         case let .setUpsideComponent(type):
-            switch type {
-            case nil:
-                if variableStates.upsideComponent != nil {
-                    variableStates.upsideComponent = nil
-                    self.delegate.reloadAllView()
-                } else {
-                    variableStates.upsideComponent = nil
-                }
-            case .some:
-                variableStates.upsideComponent = type
-                self.delegate.reloadAllView()
-            }
+            self.applyUpsideComponent(type, variableStates: variableStates)
 
         case let .setTabBar(operation):
+            self.dismissReportInterfacesIfNeeded(variableStates: variableStates)
             switch operation {
             case .on:
                 variableStates.barState = .tab
@@ -246,10 +293,10 @@ import SwiftUtils
             self.hideLearningMemory()
 
         case .dismissKeyboard:
-            self.delegate.dismissKeyboard()
+            self.delegate?.dismissKeyboard()
 
         case let .openApp(scheme):
-            delegate.openApp(scheme: scheme)
+            delegate?.openApp(scheme: scheme)
 
         case let .setBoolState(key, operation):
             switch operation {
@@ -260,12 +307,6 @@ import SwiftUtils
             case .toggle:
                 variableStates.boolStates[key]?.toggle()
             }
-
-        //        case let ._setBoolState(key, compiledExpression):
-        //            if let value = variableStates.boolStates.evaluateExpression(compiledExpression) {
-        //                variableStates.boolStates[key] = value
-        //            }
-        //
         case let .boolSwitch(compiledExpression, trueAction, falseAction):
             if let condition = variableStates.boolStates.evaluateExpression(compiledExpression) {
                 if condition {
@@ -277,6 +318,7 @@ import SwiftUtils
         case let .setSearchQuery(query, target):
             let results = self.inputManager.getSearchResult(query: query, target: target)
             variableStates.resultModel.setSearchResults(results)
+            self.refreshUpsideComponent(for: variableStates)
         }
 
         if requireSetResult {
@@ -302,6 +344,54 @@ import SwiftUtils
             if !variableStates.tabManager.existentialTab().replacementTarget.isEmpty {
                 self.inputManager.updateTextReplacementCandidates(left: left, center: center, right: right, target: variableStates.tabManager.existentialTab().replacementTarget)
             }
+        }
+    }
+
+    @MainActor
+    private func refreshUpsideComponent(for variableStates: VariableStates) {
+        let current = variableStates.upsideComponent
+        let hasSupplementary = variableStates.resultModel.hasSupplementaryCandidates
+
+        var nextComponent = current
+        if hasSupplementary {
+            if current == nil || current == .supplementaryCandidates {
+                nextComponent = .supplementaryCandidates
+            }
+        } else if current == .supplementaryCandidates {
+            nextComponent = nil
+        }
+
+        if nextComponent != current {
+            self.applyUpsideComponent(nextComponent, variableStates: variableStates)
+        } else {
+            variableStates.setHasUpsideComponent(variableStates.upsideComponent != nil)
+        }
+    }
+
+    @MainActor
+    func applyUpsideComponent(_ component: UpsideComponent?, variableStates: VariableStates) {
+        if variableStates.upsideComponent == component {
+            variableStates.setHasUpsideComponent(variableStates.upsideComponent != nil)
+            return
+        }
+
+        self.delegate?.prepareScreenHeight(for: component)
+
+        DispatchQueue.main.async { [weak variableStates, weak self] in
+            guard let variableStates else {
+                return
+            }
+            if component == nil {
+                variableStates.reportSuggestionState?.clearTimestamp()
+                self?.pendingReportDismissTask?.cancel()
+                self?.pendingReportDismissTask = nil
+            } else if case .reportSuggestion = component {
+                self?.pendingReportDismissTask?.cancel()
+                self?.pendingReportDismissTask = nil
+            }
+            variableStates.upsideComponent = component
+            variableStates.setHasUpsideComponent(variableStates.upsideComponent != nil)
+            self?.delegate?.updateScreenHeight()
         }
     }
 
@@ -335,7 +425,7 @@ import SwiftUtils
     /// actionの塊を実行する
     ///  - parameters:
     ///    - actionBlock: アクションの一連の列。1つのブロックの中には任意個の集約対象のアクションと集約対象でないアクションが含まれ、先頭にのみ集約できないアクションが出現できる
-    private func runActionBlock(actionBlock: some BidirectionalCollection<ActionType>, variableStates: VariableStates) {
+    @MainActor private func runActionBlock(actionBlock: some BidirectionalCollection<ActionType>, variableStates: VariableStates) {
         // setResult可能な最後の
         if let lastIndex = actionBlock.lastIndex(where: { actionTriggerStyle($0) != .irrelevant }) {
             for (i, action) in zip(actionBlock.indices, actionBlock) {
@@ -366,22 +456,62 @@ import SwiftUtils
         self.runActionBlock(actionBlock: actions, variableStates: variableStates)
     }
 
+    @MainActor
+    private func dismissReportInterfacesIfNeeded(variableStates: VariableStates) {
+        if case .reportSuggestion = variableStates.upsideComponent, let reportSuggestionState = variableStates.reportSuggestionState {
+            let minimumDisplayInterval: TimeInterval = 3  // 3秒
+            let presentedAt = reportSuggestionState.presentedAt ?? Date()
+            let elapsed = Date().timeIntervalSince(presentedAt)
+            if elapsed >= minimumDisplayInterval {
+                self.performReportDismiss(variableStates: variableStates)
+            } else {
+                pendingReportDismissTask?.cancel()
+                pendingReportDismissTask = Task { @MainActor [weak self, weak variableStates] in
+                    // 3秒程度表示しておく
+                    try? await Task.sleep(for: .seconds(3))
+                    guard let self, let variableStates else {
+                        return
+                    }
+                    self.performReportDismiss(variableStates: variableStates)
+                }
+            }
+        } else {
+            pendingReportDismissTask?.cancel()
+            pendingReportDismissTask = nil
+            if variableStates.reportDetailState != nil {
+                variableStates.reportDetailState = nil
+            }
+        }
+    }
+
+    @MainActor
+    private func performReportDismiss(variableStates: VariableStates) {
+        pendingReportDismissTask?.cancel()
+        pendingReportDismissTask = nil
+        self.applyUpsideComponent(nil, variableStates: variableStates)
+        if variableStates.reportDetailState != nil {
+            variableStates.reportDetailState = nil
+        }
+    }
+
+    @MainActor
     /// 長押しを予約する関数。
     /// - Parameters:
     ///   - action: 長押しで起こる動作のタイプ。
-    override func reserveLongPressAction(_ action: LongpressActionType, variableStates: VariableStates) {
+    override func reserveLongPressAction(_ action: LongpressActionType, taskStartDuration: Double, variableStates: VariableStates) {
         if tasks.contains(where: {$0.type == action}) {
             return
         }
+        let nanoseconds = UInt64(taskStartDuration * 1_000_000_000)
         let startTask = Task {
-            try await Task.sleep(nanoseconds: 0_400_000_000)
+            try await Task.sleep(nanoseconds: nanoseconds)
             action.start.first?.feedback(variableStates: variableStates, extension: AzooKeyKeyboardViewExtension.self)
             self.registerActions(action.start, variableStates: variableStates)
         }
         self.tasks.append((type: action, task: startTask))
 
         let repeatTask = Task {
-            try await Task.sleep(nanoseconds: 0_400_000_000)
+            try await Task.sleep(nanoseconds: nanoseconds)
             while !Task.isCancelled {
                 action.repeat.first?.feedback(variableStates: variableStates, extension: AzooKeyKeyboardViewExtension.self)
                 self.registerActions(action.repeat, variableStates: variableStates)
@@ -404,17 +534,11 @@ import SwiftUtils
         }
     }
 
-    override func notifyReportWrongConversion(_ candidate: any ResultViewItemData, index: Int?, variableStates: VariableStates) async {
-        // Conversion reporting is intentionally unavailable: never transmit entered text.
-        await MainActor.run {
-            variableStates.temporalMessage = .failedReportWrongConversion
-        }
-    }
-
     /// 何かが変化する前に状態の保存を行う関数。
     override func notifySomethingWillChange(left: String, center: String, right: String) {
         // self.tempTextDataが`nil`でない場合、上書きせず終了する
         guard self.tempTextData == nil else {
+            debug("notifySomethingWillChange: There is already `tempTextData`: \(tempTextData!)")
             return
         }
         self.tempTextData = (left: left, center: center, right: right)
@@ -477,17 +601,6 @@ import SwiftUtils
      ---------------------
      */
 
-    private func adjustLeftString(_ left: String) -> String {
-        if #available(iOS 16, *) {
-            var newLeft = left.components(separatedBy: "\n").last ?? ""
-            if left.contains("\n") && newLeft.isEmpty {
-                newLeft = "\n"
-            }
-            return newLeft
-        }
-        return left
-    }
-
     /// 何かが変化した後に状態を比較し、どのような変化が起こったのか判断する関数。
     override func notifySomethingDidChange(a_left: String, a_center: String, a_right: String, variableStates: VariableStates) {
         defer {
@@ -501,37 +614,61 @@ import SwiftUtils
         }
         // 前のデータが保存されていない場合は操作しない
         guard let (tempLeft, b_center, b_right) = self.tempTextData else {
+            debug("notifySomethingDidChange: Could not found `tempTextData`")
             return
         }
+        let expectedEditConsumption = self.inputManager.consumeExpectedEdit(
+            beforeLeft: tempLeft,
+            beforeCenter: b_center,
+            beforeRight: b_right,
+            afterLeft: a_left,
+            afterCenter: a_center,
+            afterRight: a_right
+        )
+        switch expectedEditConsumption {
+        case .matched(let hasMoreEdits):
+            self.tempTextData = hasMoreEdits ? (left: a_left, center: a_center, right: a_right) : nil
+            return
+        case .noMatch:
+            break
+        }
+
         // 終了時に必ずtempTextDataを`nil`にする
         defer {
             self.tempTextData = nil
         }
 
         // iOS16以降左側の文字列の設計が変わったので、adjustする
-        let a_left = adjustLeftString(a_left)
-        let b_left = adjustLeftString(tempLeft)
-
-        // システムによる操作でこの関数が呼ばれた場合はスルーする
-        if let operation = self.inputManager.getPreviousSystemOperation() {
-            return
-        }
+        let a_left = self.inputManager.adjustLeftString(a_left)
+        let b_left = self.inputManager.adjustLeftString(tempLeft)
 
         let hasSomethingChanged = a_left != b_left || a_center != b_center || a_right != b_right
+        if hasSomethingChanged {
+            dismissReportInterfacesIfNeeded(variableStates: variableStates)
+        }
+        let a_wholeText = a_left + a_center + a_right
         // ライブ変換を行っていて入力中の場合、まずは確定してから話を進める
         if !self.inputManager.composingText.isEmpty && !self.inputManager.isSelected && self.inputManager.liveConversionManager.enabled && hasSomethingChanged {
+            debug("in live conversion, user did change something: \((a_left, a_center, a_right)) \((b_left, b_center, b_right))")
+            if a_wholeText.isEmpty {
+                debug("it seems that the action is submission. just ignore it.")
+                // 何もしない方が良い
+                self.inputManager.stopComposition()
+                return
+            }
             _ = self.inputManager.enter(shouldModifyDisplayedText: false)
         }
 
         // この場合はユーザによる操作であると考えられる
+        debug("user operation happend: \((a_left, a_center, a_right)), \((b_left, b_center, b_right))")
 
-        let a_wholeText = a_left + a_center + a_right
         let b_wholeText = b_left + b_center + b_right
         let isWholeTextChanged = a_wholeText != b_wholeText
         let wasSelected = !b_center.isEmpty
         let isSelected = !a_center.isEmpty
 
         if isSelected {
+            debug("user operation id: 0", a_center)
             // 検索フィールドなどでは再変換を抑制する
             let lengthLimit: Int = switch variableStates.keyboardType {
             case .default, .twitter:
@@ -561,11 +698,13 @@ import SwiftUtils
             // 全体としてテキストが変化せず、選択範囲が無くなっている場合→選択を解除した
             if wasSelected && !isSelected {
                 self.inputManager.userDeselectedText()
+                debug("user operation id: 1")
                 return
             }
 
             // 全体としてテキストが変化せず、選択範囲は前後ともになく、左側(右側)の文字列だけが変わっていた場合→カーソルを移動した
             if !wasSelected && !isSelected && b_left != a_left {
+                debug("user operation id: 2", b_left, a_left)
                 let offset = a_left.count - b_left.count
                 let actions = self.inputManager.userMovedCursor(count: offset)
                 self.registerActions(actions, variableStates: variableStates)
@@ -575,12 +714,16 @@ import SwiftUtils
                 return
             }
 
-            // MarkedTextを有効化している場合、テキストの送信等でここに来ることがある
-            if self.inputManager.displayedTextManager.isMarkedTextEnabled {
+            // MarkedTextを利用する設定では、ホスト側の送信や確定が起きても UITextDocumentProxy からは before/after の差分が見えず、no-op callback としてここに到達することがある。
+            // このとき composition が残っているなら、外部要因で入力が閉じられたとみなして stopComposition し、内部状態をホスト側に合わせる。
+            @KeyboardSetting(.markedTextSetting) var markedTextSetting
+            if markedTextSetting != .disabled, !self.inputManager.composingText.isEmpty {
+                debug("user operation id: 2.5")
                 self.inputManager.stopComposition()
                 return
             }
             // ただタップしただけ、などの場合ここにくる事がある。
+            debug("user operation id: 3")
 
             return
         }
@@ -595,33 +738,39 @@ import SwiftUtils
         }
 
         if b_left == "\n" && b_center == a_wholeText {
+            debug("user operation id: 5")
             self.inputManager.userDeselectedText()
             return
         }
 
         // 全体としてテキストが変化しており、左右の文字列を合わせたものが不変である場合→カットしたのではないか？
         if b_left + b_right == a_left + a_right {
+            debug("user operation id: 6")
             self.inputManager.userCutText(text: b_center)
             return
         }
 
         // 全体としてテキストが変化しており、右側の文字列が不変であった場合→Undoしたと推測できる
         if b_left.hasPrefix(a_left) && b_right == a_right {
+            debug("user operation id: 7")
             self.inputManager.stopComposition()
             return
         }
 
         if b_right == a_right {
+            debug("user operation id: 8")
             self.inputManager.stopComposition()
             return
         }
 
         if a_left == "\n" && b_left.isEmpty && a_right == b_right {
+            debug("user operation id: 9")
             self.inputManager.stopComposition()
             return
         }
 
         // 上記のどれにも引っかからず、なおかつテキスト全体が変更された場合→ユーザがカーソルをジャンプした
+        debug("user operation id: 10, \((a_left, a_center, a_right)), \((b_left, b_center, b_right))")
         let actions = self.inputManager.userJumpedCursor()
         self.registerActions(actions, variableStates: variableStates)
     }

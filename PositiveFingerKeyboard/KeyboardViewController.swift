@@ -7,6 +7,7 @@
 //
 
 import AzooKeyUtils
+import Combine
 import Contacts
 import KanaKanjiConverterModule
 import KeyboardViews
@@ -20,13 +21,13 @@ final private class KeyboardHostingController<Content: View>: UIHostingControlle
     }
 }
 
-extension UIInputView: UIInputViewAudioFeedback {
+extension UIInputView: @retroactive UIInputViewAudioFeedback {
     open var enableInputClicksWhenVisible: Bool {
         true
     }
 }
 
-extension UIKeyboardType: CustomDebugStringConvertible {
+extension UIKeyboardType: @retroactive CustomDebugStringConvertible {
     public var debugDescription: String {
         switch self {
         case .URL: return ".URL"
@@ -47,15 +48,6 @@ extension UIKeyboardType: CustomDebugStringConvertible {
     }
 }
 
-extension UIView {
-    func clearAllView() {
-        self.subviews.forEach {
-            $0.clearAllView()
-        }
-        self.removeFromSuperview()
-    }
-}
-
 final class KeyboardViewController: UIInputViewController {
     private static var keyboardViewHost: KeyboardHostingController<Keyboard>?
     private static var loadedInstanceCount: Int = 0
@@ -63,12 +55,13 @@ final class KeyboardViewController: UIInputViewController {
     private static let variableStates = VariableStates(
         clipboardHistoryManagerConfig: ClipboardHistoryManagerConfig(),
         tabManagerConfig: TabManagerConfig(),
-        userDefaults: UserDefaults.standard
+        userDefaults: UserDefaults.standard,
+        // Conversion-report prompts are disabled: Positive Finger never uploads input.
+        sharedUserDefaults: nil
     )
-    private static let notificationCenter = NotificationCenter.default
 
     struct Keyboard: View {
-        let theme: AzooKeyTheme
+        var theme: AzooKeyTheme
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @State private var feedbackID: UUID?
         @State private var storageWarning = false
@@ -117,23 +110,135 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        // 初回のみscreenWidthに初期値を与える
-        // FIXME: アドホックな対処であり、例えば初期状態でiPhoneを横持ちしている場合には不正な挙動が発生する
-        if SemiStaticStates.shared.screenWidth == 0 {
-            SemiStaticStates.shared.setScreenWidth(UIScreen.main.bounds.width)
+    private var keyboardHeightConstraint: NSLayoutConstraint?
+    private var hostViewWidthConstraint: NSLayoutConstraint?
+    private var hostViewHeightConstraint: NSLayoutConstraint?
+    private var hostViewBottomConstraint: NSLayoutConstraint?
+    private var cancellables = Set<AnyCancellable>()
+    private var lastKnownContainerSize: CGSize = .zero
+
+    // 現在のデバイス向きをWindowSceneから判定（取得不能時はUIDeviceでフォールバック）
+    private func currentKeyboardOrientation() -> KeyboardOrientation {
+        if let orientation = self.view.window?.windowScene?.interfaceOrientation {
+            if orientation.isPortrait {
+                return .vertical
+            }
+            if orientation.isLandscape {
+                return .horizontal
+            }
         }
+        // Fallback: UIDeviceの向き
+        switch UIDevice.current.orientation {
+        case .landscapeLeft, .landscapeRight:
+            return .horizontal
+        case .portrait, .portraitUpsideDown:
+            return .vertical
+        default:
+            // 不明時は現在値を維持
+            return KeyboardViewController.variableStates.keyboardOrientation
+        }
+    }
 
+    private func currentKeyboardViewSize() -> CGSize {
+        let viewSize = self.view.bounds.size
+        if viewSize != .zero {
+            return viewSize
+        }
+        if let superviewSize = self.view.superview?.bounds.size, superviewSize != .zero {
+            return superviewSize
+        }
+        return self.rootParentViewController.view.bounds.size
+    }
+
+    private func applySizeUpdate(size: CGSize, orientation overrideOrientation: KeyboardOrientation? = nil, shouldUpdateHeight: Bool = false) {
+        guard size.width > 0 else {
+            return
+        }
+        let baseOrientation = overrideOrientation ?? currentKeyboardOrientation()
+        let orientation: KeyboardOrientation
+        if UIDevice.current.userInterfaceIdiom == .pad, size.width < 400 {
+            orientation = .vertical
+        } else {
+            orientation = baseOrientation
+        }
+        SemiStaticStates.shared.setScreenWidth(size.width)
+        KeyboardViewController.variableStates.setContainerWidth(size.width, orientation: orientation)
+        if shouldUpdateHeight {
+            self.updateScreenHeight()
+        }
+    }
+
+    override func loadView() {
+        super.loadView()
+        // これをやることで背景が透け透けになり、OSネイティブに近い表示になる
+        self.view.backgroundColor = .clear
+    }
+
+    override func viewDidLoad() {
+        debug(#function, "loadedInstanceCount:", KeyboardViewController.loadedInstanceCount)
+        super.viewDidLoad()
+        SemiStaticStates.shared.setup()
         KeyboardViewController.loadedInstanceCount += 1
-
         // 初期化の順序としてこの位置に置くこと
         KeyboardViewController.variableStates.initialize()
 
-        // 高さの設定を反映する
-        @KeyboardSetting(.keyboardHeightScale) var keyboardHeightScale: Double
-        SemiStaticStates.shared.setKeyboardHeightScale(keyboardHeightScale)
-        self.setupKeyboardView()
+        self.setupInitialKeyboardHeight()
+
+        KeyboardViewController.variableStates
+            .$interfaceSize
+            .combineLatest(
+                KeyboardViewController.variableStates.$resizingState,
+                KeyboardViewController.variableStates.$maximumHeight,
+                KeyboardViewController.variableStates.$upsideComponent
+            )
+            .combineLatest(
+                KeyboardViewController.variableStates.$boolStates
+                    .map { $0["isTextMagnifying"] ?? false }
+                    .removeDuplicates()
+            )
+            .combineLatest(KeyboardViewController.variableStates.$interfaceBottomOffset)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] combinedValues, bottomOffset in
+                guard let self = self else { return }
+                let (values, isTextMagnifying) = combinedValues
+                let (interfaceSize, state, maxH, upsideComponent) = values
+                // In resizing mode use the dynamic maxH; otherwise default to interfaceSize.height
+                // 1. upsideComponentの高さを計算する（存在しない場合は0）
+                let upsideComponentHeight = upsideComponent.map { component in
+                    Design.upsideComponentHeight(
+                        component,
+                        context: KeyboardViewController.variableStates.layoutContext
+                    )
+                } ?? 0
+
+                let currentBodyHeight = (state == .resizing)
+                    ? maxH
+                    : interfaceSize.height + bottomOffset
+                let bodyHeight = if isTextMagnifying {
+                    max(
+                        currentBodyHeight,
+                        Design.keyboardHeight(
+                            context: KeyboardViewController.variableStates.layoutContext
+                        )
+                    )
+                } else {
+                    currentBodyHeight
+                }
+
+                // 3. 全体の高さを「本体の高さ + upsideComponentの高さ」として計算する
+                let totalHeight = bodyHeight + upsideComponentHeight + Design.keyboardScreenBottomPadding
+                SharedStore.setResolvedKeyboardSize(
+                    CGSize(
+                        width: KeyboardViewController.variableStates.containerWidth,
+                        height: interfaceSize.height + bottomOffset + Design.keyboardScreenBottomPadding
+                    ),
+                    orientation: KeyboardViewController.variableStates.keyboardOrientation
+                )
+
+                // 4. 計算した全体の高さを制約に設定する
+                self.setKeyboardHeight(to: totalHeight)
+            }
+            .store(in: &cancellables)
     }
 
     private func setupKeyboardView() {
@@ -144,20 +249,32 @@ final class KeyboardViewController: UIInputViewController {
                 || type == .password || type == .newPassword
                 || type == .oneTimeCode || type == .creditCardNumber
         }
-        let host = KeyboardViewController.keyboardViewHost ?? KeyboardHostingController(rootView: Keyboard(theme: getCurrentTheme()))
+        let theme = self.getCurrentTheme()
+        let host = KeyboardViewController.keyboardViewHost ?? KeyboardHostingController(rootView: Keyboard(theme: theme))
+        host.rootView.theme = theme
+
         // コントロールセンターを出しにくくする。
         host.setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
 
         host.view.translatesAutoresizingMaskIntoConstraints = false
+        self.view.translatesAutoresizingMaskIntoConstraints = true
+        // 背景をOSネイティブにするのに必要
+        host.view.backgroundColor = .clear
+
         self.addChild(host)
         self.view.addSubview(host.view)
         host.didMove(toParent: self)
 
-        self.view.leftAnchor.constraint(equalTo: host.view.leftAnchor).isActive = true
-        self.view.rightAnchor.constraint(equalTo: host.view.rightAnchor).isActive = true
-        self.view.bottomAnchor.constraint(equalTo: host.view.bottomAnchor).isActive = true
-        self.view.heightAnchor.constraint(equalTo: host.view.heightAnchor).isActive = true
+        // 初期値に対してはゼロを指定しておく
+        self.keyboardHeightConstraint = self.keyboardHeightConstraint ?? self.view.heightAnchor.constraint(equalToConstant: 0)
+        self.keyboardHeightConstraint?.isActive = false
 
+        self.hostViewWidthConstraint = self.hostViewWidthConstraint ?? host.view.widthAnchor.constraint(equalTo: self.view.widthAnchor)
+        self.hostViewHeightConstraint = self.hostViewHeightConstraint ?? host.view.heightAnchor.constraint(equalTo: self.view.heightAnchor)
+        self.hostViewBottomConstraint = self.hostViewBottomConstraint ?? host.view.bottomAnchor.constraint(equalTo: self.view.bottomAnchor)
+        NSLayoutConstraint.activate([
+            self.hostViewWidthConstraint!, self.hostViewHeightConstraint!, self.hostViewBottomConstraint!
+        ])
         KeyboardViewController.keyboardViewHost = host
         KeyboardViewController.action.setDelegateViewController(self)
         KeyboardViewController.action.setResultViewUpdateCallback(Self.variableStates)
@@ -165,7 +282,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private func getCurrentTheme() -> AzooKeyTheme {
         let indexManager = ThemeIndexManager.load()
-        let defaultTheme = AzooKeySpecificTheme.default(layout: KeyboardViewController.variableStates.tabManager.existentialTab().layout)
+        let defaultTheme = AzooKeySpecificTheme.default
         switch traitCollection.userInterfaceStyle {
         case .unspecified, .light:
             return (try? indexManager.theme(at: indexManager.selectedIndex)) ?? defaultTheme
@@ -176,22 +293,81 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
+    private func setupInitialKeyboardHeight() {
+        @KeyboardSetting(.keyboardHeightScale) var keyboardHeightScale: Double
+
+        guard keyboardHeightScale != 1 else { return }
+
+        let hasOverwritten = Self.variableStates.keyboardInternalSettingManager.oneHandedModeSetting.heightItem(orientation: Self.variableStates.keyboardOrientation).userHasOverwrittenKeyboardHeightSetting
+
+        let heightScaleToApply = hasOverwritten ? 1.0 : keyboardHeightScale
+        KeyboardViewController.variableStates.heightScaleFromKeyboardHeightSetting = heightScaleToApply
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // サイズに関する情報はこのタイミングで設定する
+        if #available(iOS 26, *) {
+            let size = self.currentKeyboardViewSize()
+            self.applySizeUpdate(size: size)
+        } else {
+            let size = self.rootParentViewController.view.bounds.size
+            SemiStaticStates.shared.setScreenWidth(size.width)
+            KeyboardViewController.variableStates.setContainerWidth(
+                size.width,
+                orientation: UIScreen.main.bounds.width < UIScreen.main.bounds.height ? .vertical : .horizontal
+            )
+        }
+        // キーボードのセットアップはこの段階で行う
+        self.setupKeyboardView()
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         self.updateStates()
-        self.registerScreenActualSize()
 
+        // Floating Keyboardなどの一部の処理に限り、このタイミングにならないとウィンドウ幅が不明なケースが存在する
+        if #available(iOS 26, *) {
+            let size = self.currentKeyboardViewSize()
+            self.applySizeUpdate(size: size, shouldUpdateHeight: true)
+            debug(#function, size)
+        } else {
+            let size = self.rootParentViewController.view.bounds.size
+            if size.width < SemiStaticStates.shared.screenWidth {
+                SemiStaticStates.shared.setScreenWidth(size.width)
+                KeyboardViewController.variableStates.setContainerWidth(
+                    size.width,
+                    orientation: UIScreen.main.bounds.size.width < UIScreen.main.bounds.size.height ? .vertical : .horizontal
+                )
+                self.updateScreenHeight()
+                debug(#function, size)
+            }
+        }
+
+        // viewDidAppearで実施する
         for gesture in view.window?.gestureRecognizers ?? [] {
             gesture.delaysTouchesBegan = false
         }
+    }
 
-        self.view.becomeFirstResponder()
-        self.updateViewConstraints()
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // iOS 26以上で、レイアウト確定後に向き・サイズを反映
+        if #available(iOS 26, *) {
+            let size = self.currentKeyboardViewSize()
+            guard size != .zero, size != lastKnownContainerSize else {
+                return
+            }
+            lastKnownContainerSize = size
+            self.applySizeUpdate(size: size, shouldUpdateHeight: true)
+            debug(#function, "size updated:", size, "orientation:", currentKeyboardOrientation())
+        }
     }
 
     func updateStates() {
         // キーボードタイプはviewDidAppearのタイミングで取得できる
         KeyboardViewController.variableStates.setKeyboardType(self.textDocumentProxy.keyboardType)
+        KeyboardViewController.variableStates.setTextContentType(self.textDocumentProxy.textContentType)
 
         // クリップボード履歴を更新する
         KeyboardViewController.variableStates.clipboardHistoryManager.reload()
@@ -202,13 +378,12 @@ final class KeyboardViewController: UIInputViewController {
             fatalError("Too many instance of KeyboardViewController was created")
         }
 
-        KeyboardViewController.action.setDelegateViewController(self)
-        KeyboardViewController.action.setResultViewUpdateCallback(Self.variableStates)
         SemiStaticStates.shared.setNeedsInputModeSwitchKey(self.needsInputModeSwitchKey)
         SemiStaticStates.shared.setHapticsAvailable()
         SemiStaticStates.shared.setHasFullAccess(self.hasFullAccess)
 
-        Task {
+        Task { [weak self] in
+            guard let self else { return }
             @KeyboardSetting(.useOSUserDict) var useOSUserDict
             var dict: [DicdataElement] = []
             if useOSUserDict {
@@ -226,7 +401,7 @@ final class KeyboardViewController: UIInputViewController {
                     CNContactGivenNameKey,
                     CNContactPhoneticGivenNameKey,
                     CNContactOrganizationNameKey,
-                    CNContactPhoneticOrganizationNameKey
+                    CNContactPhoneticOrganizationNameKey,
                 ] as [NSString]
 
                 struct NamePair: Hashable {
@@ -269,14 +444,7 @@ final class KeyboardViewController: UIInputViewController {
                     dict.append(DicdataElement(word: item.name, ruby: item.phoneticName, cid: CIDData.固有名詞組織.cid, mid: MIDData.組織.mid, value: -7))
                 }
             }
-            KeyboardViewController.action.sendToDicdataStore(.importOSUserDict(dict))
-        }
-    }
-
-    func registerScreenActualSize() {
-        if let bounds = KeyboardViewController.keyboardViewHost?.view.safeAreaLayoutGuide.owningView?.bounds {
-            SemiStaticStates.shared.setScreenWidth(bounds.width)
-            KeyboardViewController.variableStates.setInterfaceSize(orientation: UIScreen.main.bounds.size.width < UIScreen.main.bounds.size.height ? .vertical : .horizontal, screenWidth: bounds.width)
+            KeyboardViewController.action.importDynamicUserDictionary(dict)
         }
     }
 
@@ -290,53 +458,95 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     override func viewWillDisappear(_ animated: Bool) {
+        debug("KeyboardViewController.viewWillDisappear: キーボードが閉じられます")
         KeyboardViewController.action.closeKeyboard()
         KeyboardViewController.variableStates.closeKeyboard()
-        KeyboardViewController.keyboardViewHost = nil
         KeyboardViewController.loadedInstanceCount -= 1
         super.viewWillDisappear(animated)
-        self.view.clearAllView()
-        self.removeFromParent()
     }
 
     override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
         super.viewWillTransition(to: size, with: coordinator)
-        // この関数は「これから」向きが変わる場合に呼ばれるので、デバイスの向きによってwidthとheightが逆転するUIScreen.main.bounds.sizeを用いて向きを確かめることができる。
-        // ただしこの時点でのUIScreen.mainの値はOSバージョンで変わる
-        if #available(iOS 16, *) {
-            SemiStaticStates.shared.setScreenWidth(size.width)
-            KeyboardViewController.variableStates.setInterfaceSize(orientation: UIScreen.main.bounds.width < UIScreen.main.bounds.height ? .horizontal : .vertical, screenWidth: size.width)
-        } else {
-            SemiStaticStates.shared.setScreenWidth(size.width)
-            KeyboardViewController.variableStates.setInterfaceSize(orientation: UIScreen.main.bounds.width < UIScreen.main.bounds.height ? .vertical : .horizontal, screenWidth: size.width)
+        if #available(iOS 26, *) {
+            // 幅は即時反映しておき、向きは完了時のWindowSceneから決定する
+            coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+                guard let self else { return }
+                let updatedSize = self.currentKeyboardViewSize()
+                let orientation = self.currentKeyboardOrientation()
+                self.applySizeUpdate(size: updatedSize, orientation: orientation, shouldUpdateHeight: true)
+                debug(#function, "completed with size:", updatedSize, "orientation:", orientation)
+            }
+            return
         }
+        // 旧OS向けの従来の判定・更新ロジック
+        SemiStaticStates.shared.setScreenWidth(size.width)
+        if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
+            KeyboardViewController.variableStates.setContainerWidth(
+                size.width,
+                orientation: UIScreen.main.bounds.width < UIScreen.main.bounds.height ? .vertical : .horizontal
+            )
+        } else {
+            KeyboardViewController.variableStates.setContainerWidth(
+                size.width,
+                orientation: UIScreen.main.bounds.width < UIScreen.main.bounds.height ? .horizontal : .vertical
+            )
+        }
+        self.updateScreenHeight()
     }
 
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        if #available(iOS 16, *) {
-            self.view.frame.size.height = 26 + Design.keyboardScreenHeight(upsideComponent: KeyboardViewController.variableStates.upsideComponent, orientation: KeyboardViewController.variableStates.keyboardOrientation)
-        } else {
-            self.view.frame.size.height = 26 + Design.keyboardScreenHeight(upsideComponent: KeyboardViewController.variableStates.upsideComponent, orientation: KeyboardViewController.variableStates.keyboardOrientation)
-            self.updateViewConstraints()
+    var rootParentViewController: UIViewController {
+        var viewController: UIViewController = self
+        while let p = viewController.parent {
+            viewController = p
         }
+        return viewController
     }
 
-    func reloadAllView() {
-        // subviewsを一度完全に削除する
-        self.view.subviews.forEach {$0.clearAllView()}
-        self.children.forEach {$0.removeFromParent()}
-        KeyboardViewController.keyboardViewHost = nil
-        self.setupKeyboardView()
+    func prepareScreenHeight(for component: UpsideComponent?) {
+        let variableStates = KeyboardViewController.variableStates
+        let componentHeight = component.map {
+            Design.upsideComponentHeight($0, context: variableStates.layoutContext)
+        } ?? 0
+        let bodyHeight: CGFloat
+        if variableStates.resizingState == .resizing {
+            bodyHeight = variableStates.maximumHeight
+        } else {
+            bodyHeight = variableStates.interfaceSize.height + variableStates.interfaceBottomOffset
+        }
+        let totalHeight = bodyHeight + componentHeight + Design.keyboardScreenBottomPadding
+        KeyboardViewController.variableStates.maximumHeight = max(variableStates.maximumHeight, bodyHeight)
+        debug(#function, "keyboardHeight prepared as", totalHeight)
+        setKeyboardHeight(to: totalHeight)
+    }
+
+    func updateScreenHeight() {
+        let component = KeyboardViewController.variableStates.upsideComponent
+        prepareScreenHeight(for: component)
+    }
+
+    private func setKeyboardHeight(to height: CGFloat) {
+        self.keyboardHeightConstraint?.isActive = true
+        self.keyboardHeightConstraint?.constant = height
+        if self.view.window != nil {
+            UIView.performWithoutAnimation {
+                self.view.layoutIfNeeded()
+                self.view.superview?.layoutIfNeeded()
+            }
+        } else {
+            self.view.setNeedsLayout()
+            self.view.superview?.layoutIfNeeded()
+        }
     }
 
     /*
      override func selectionWillChange(_ textInput: UITextInput?) {
      super.selectionWillChange(textInput)
+     debug("selectionWillChange")
      }
 
      override func selectionDidChange(_ textInput: UITextInput?) {
      super.selectionDidChange(textInput)
+     debug("selectionDidChange")
      }
      */
     /// 引数の`textInput`は常に`nil`
@@ -346,6 +556,7 @@ final class KeyboardViewController: UIInputViewController {
         let left = self.textDocumentProxy.documentContextBeforeInput ?? ""
         let center = self.textDocumentProxy.selectedText ?? ""
         let right = self.textDocumentProxy.documentContextAfterInput ?? ""
+        debug("KeyboardViewController.textWillChange", left, center, right)
 
         Self.action.notifySomethingWillChange(left: left, center: center, right: right)
     }
@@ -357,31 +568,40 @@ final class KeyboardViewController: UIInputViewController {
         let left = self.textDocumentProxy.documentContextBeforeInput ?? ""
         let center = self.textDocumentProxy.selectedText ?? ""
         let right = self.textDocumentProxy.documentContextAfterInput ?? ""
+        debug("KeyboardViewController.textDidChange", left, center, right)
 
         Self.action.notifySomethingDidChange(a_left: left, a_center: center, a_right: right, variableStates: KeyboardViewController.variableStates)
         Self.action.setTextDocumentProxy(.preference(.main))
         // このタイミングでクリップボードを確認する
         KeyboardViewController.variableStates.clipboardHistoryManager.checkUpdate()
         KeyboardViewController.variableStates.setUIReturnKeyType(type: self.textDocumentProxy.returnKeyType ?? .default)
+        KeyboardViewController.variableStates.setTextContentType(self.textDocumentProxy.textContentType)
     }
 
-    @objc func openURL(_ url: URL) {}
-    // https://stackoverflow.com/questions/40019521/open-my-application-from-my-keyboard-extension-in-swift-3-0より
-    func openUrl(url: URL?) {
-        let selector = #selector(openURL(_:))
-        var responder = (self as UIResponder).next
-        while let r = responder, !r.responds(to: selector) {
+    /// Reference: https://stackoverflow.com/questions/79077018/unable-to-open-main-app-from-action-extension-in-ios-18-previously-working-met
+    @objc @discardableResult func openURL(_ url: URL) -> Bool {
+        var responder: UIResponder? = self
+        while let r = responder {
+            if let application = r as? UIApplication {
+                if #available(iOS 18.0, *) {
+                    application.open(url, options: [:], completionHandler: nil)
+                    return true
+                } else {
+                    return application.perform(#selector(openURL(_:)), with: url) != nil
+                }
+            }
             responder = r.next
         }
-        _ = responder?.perform(selector, with: url)
+        return false
     }
 
     func openApp(scheme: String) {
         // 日本語のURLは使えないので、パーセントエンコーディングを適用する
         guard let encoded = scheme.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
               let url = URL(string: encoded) else {
+            debug("無効なschemeです", scheme, scheme.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? scheme)
             return
         }
-        self.openUrl(url: url)
+        self.openURL(url)
     }
 }

@@ -17,6 +17,22 @@
         }
       }
     },
+    "・'year='yyyy → year=1234（固定文字は'で囲みます）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "・'year='yyyy → year=1234 (wrap fixed text in single quotes)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
     "・%@" : {
       "localizations" : {
         "en" : {
@@ -33,12 +49,12 @@
         }
       }
     },
-    "・カスタム書式に「yyyy/MM/dd hh:mm」と入力" : {
+    "・EEE a HH:mm → 木 午前 01:23" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Input custom format as 'yyyy/MM/dd hh:mm'."
+            "value" : "・EEE a HH:mm → Thu AM 01:23"
           }
         },
         "ja" : {
@@ -49,108 +65,12 @@
         }
       }
     },
-    "・名前を「タイムスタンプ」に設定" : {
+    "・yyyy/MM/dd HH:mm → 1234/01/23 01:23" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set 'Name' as 'TimeStamp'."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "・書式で「カスタム」を選択" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select 'カスタム' for 'Format'."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "{{%@}}というテンプレートが見つかりません。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Template {{%@}} is not found"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "{{%@}}を新規作成" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create {{%@}}"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "{{%@}}を編集できます" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can edit {{%@}}"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "{{タイムスタンプ}}" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{{TimeStamp}}"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "{{テンプレート名}}" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{{TemplateName}}"
+            "value" : "・yyyy/MM/dd HH:mm → 1234/01/23 01:23"
           }
         },
         "ja" : {
@@ -182,7 +102,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Successfuly imported '%1$@'(%2$@)"
+            "value" : "Successfully imported “%1$@ (%2$@)”"
           }
         },
         "ja" : {
@@ -205,6 +125,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "「%@」を直接入力" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input '%@' directly"
           }
         }
       }
@@ -232,7 +162,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Convert Gregorian year and Japanese year mutually and display candidates like 「2020ねん→令和2年」「れいわ2ねん→2020年」."
+            "value" : "Convert between Western and Japanese calendar years and display candidates such as '2020ねん → 令和2年' and 'れいわ2ねん → 2020年'."
           }
         },
         "ja" : {
@@ -249,7 +179,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Convert Unicode order to letter and display candidates like 「u3042→あ」"
+            "value" : "Converts an entered Unicode code point to the corresponding character, e.g., 'u3042' → 'あ'. Prefixes u, u+, U, and U+ are supported."
           }
         },
         "ja" : {
@@ -260,18 +190,22 @@
         }
       }
     },
-    "「yyyy/MM/dd hh:mm」というのは日付の書式の書き方で、「yyyy」が4桁の年、「MM」が2桁の月、「dd」は2桁の日付を指しています。「hh」と「mm」も同様に時間と分です。" : {
+    "「Zenzai」はazooKeyの新しいかな漢字変換システムです。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "'yyyy/MM/dd hh:mm' is the format of dates. 'yyyy' represents the current year in 4 digits, 'MM' represents the current month in 2 digits, 'dd' represents the current date in 2 digits. 'hh' and 'mm' represent the current hour and minute."
+            "value" : "Zenzai is azooKey’s new kana-kanji conversion system."
           }
-        },
-        "ja" : {
+        }
+      }
+    },
+    "「Zenzaiを有効化」をONにしてお試しください" : {
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : ""
+            "value" : "Turn on 'Enable Zenzai' to try it."
           }
         }
       }
@@ -282,7 +216,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Display English word candidates during qwerty Japanese inputting like 「いんてれsちんg」→「interesting」."
+            "value" : "Shows English candidates while typing Japanese with romaji (QWERTY), e.g., 'いんてれsちんg' → 'interesting'."
           }
         },
         "ja" : {
@@ -293,12 +227,32 @@
         }
       }
     },
+    "「エフォート」について" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About 'Effort'"
+          }
+        }
+      }
+    },
+    "「カスタムキー」機能の一部として利用できます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This feature is available as part of the Custom Key settings."
+          }
+        }
+      }
+    },
     "「キーボード」を押して" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Push 'Keyboard'"
+            "value" : "Tap “Keyboards”"
           }
         },
         "ja" : {
@@ -314,13 +268,33 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When using features like 'clipboard history' or 'paste button,' you may see frequent dialogues requesting permission to paste."
+            "value" : "When using features like Clipboard History or the Paste button, you may frequently see a dialog asking to allow paste."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "「ニューラルかな漢字変換システム Zenzai」がiOSでも使えるようになりました。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The neural kana-kanji conversion system 'Zenzai' is now available on iOS."
+          }
+        }
+      }
+    },
+    "「ニューラルかな漢字変換システム Zenzai」を導入しました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduced the neural kana-kanji conversion system 'Zenzai'."
           }
         }
       }
@@ -372,7 +346,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn on the setting to 'Protect composing text' may resolve the issue."
+            "value" : "Turning on the 'Protect Composing Text' setting may resolve the issue."
           }
         },
         "ja" : {
@@ -388,7 +362,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can register at most three letters on both keys 「小ﾞﾟ」 and 「､｡?!」."
+            "value" : "You can customize which characters are input by the '小ﾞﾟ' and '､｡?!' keys."
           }
         },
         "ja" : {
@@ -399,12 +373,22 @@
         }
       }
     },
+    "「小ﾞﾟ」キーのカスタマイズでAndroid風の「濁点化」ができるようになりました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can now configure the “小ﾞﾟ” key on the Japanese Flick tab to add dakuten, as on Android."
+          }
+        }
+      }
+    },
     "「片手」をタップします。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap '片手'."
+            "value" : "Tap “One-Handed.”"
           }
         },
         "ja" : {
@@ -421,7 +405,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap and hold \"空白\" key, the cursor bar appears. If your device doesn't have the home button, you can push %@ and then the button appears."
+            "value" : "Press and hold the Space key to show the cursor bar. On devices without a Home button when using flick input, you can also show it by tapping %@ at the lower left."
           }
         },
         "ja" : {
@@ -454,7 +438,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use names in 'Contacts.app' in conversion to enable more accurate conversion."
+            "value" : "Use names saved in the Contacts app to improve conversion accuracy."
           }
         }
       }
@@ -474,7 +458,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You need to grant access to \"contacts\""
+            "value" : "You need to allow access to Contacts."
           }
         },
         "ja" : {
@@ -501,7 +485,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "By putting your finger on the %1$@ %2$@ and tracing it, the cursor moves smoothly as you move your finger."
+            "value" : "Place your finger on the %1$@ %2$@ and slide left or right to move the cursor smoothly."
           }
         },
         "ja" : {
@@ -635,7 +619,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After tap %@ and resizing has finished, you can use the keyboard in the same way as the normal mode."
+            "value" : "After tapping %@ to finish, you can use the keyboard as normal."
           }
         },
         "ja" : {
@@ -652,7 +636,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To resize the keyboard, tap %@."
+            "value" : "You can edit again by tapping %@."
           }
         },
         "ja" : {
@@ -669,7 +653,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To escape one-handed mode, tap %@."
+            "value" : "Tap %@ to return to the standard two-handed mode."
           }
         },
         "ja" : {
@@ -703,7 +687,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longpress %@ to paste"
+            "value" : "Press and hold %@ to paste"
           }
         },
         "ja" : {
@@ -714,13 +698,23 @@
         }
       }
     },
+    "%@を開くアクションを含むアイテム全てが削除されます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This will delete all items which open %@."
+          }
+        }
+      }
+    },
     "%@文字ずつカーソルを移動" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Move cursor for %@ characters repeatedly"
+            "value" : "Move the cursor %@ characters at a time"
           }
         },
         "ja" : {
@@ -737,7 +731,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete %@ character repeatedly"
+            "value" : "Delete %@ characters at a time"
           }
         },
         "ja" : {
@@ -753,7 +747,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Move cursor for %@ characters"
+            "value" : "Move the cursor by %@ characters"
           }
         },
         "ja" : {
@@ -769,7 +763,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete %@ character"
+            "value" : "Delete %@ characters"
           }
         },
         "ja" : {
@@ -819,7 +813,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@配信"
+            "value" : "Released on %@"
           }
         },
         "ja" : {
@@ -845,7 +839,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select %lldth candidate"
+            "value" : "Select candidate number %lld"
           }
         }
       }
@@ -883,13 +877,97 @@
         }
       }
     },
+    "0" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0"
+          }
+        }
+      }
+    },
+    "0.1刻みで微調整" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fine-tune in 0.1 increments"
+          }
+        }
+      }
+    },
+    "1. 設定 → ユーザ辞書 → azooKeyユーザ辞書 を開く" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Open Settings → User Dictionary → azooKey User Dictionary"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
     "1文字ずつ移動したい場合は%@の%@部分または%@部分をタップすることでそれぞれの方向に1文字ずつ移動します。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When you'd like to move by one character, tap the %1$@ %2$@ or %3$@ and the cursor moves each direction for one character."
+            "value" : "To move one character at a time, tap the %1$@’s %2$@ section or the %3$@ section; the cursor moves one character in each direction."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "2. 右上の「追加する」を押す" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Tap Add in the top right"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "3. 編集画面で「時刻・ランダム変換」をオンにする" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Turn on 'Time/Random Conversion' in the editor"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "4. 「時刻」を選び、プリセット（yyyy/MM/dd, HH:mm など）かカスタム書式を入力する" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4. Choose 'Time' and select a preset (e.g. yyyy/MM/dd, HH:mm) or enter a custom format"
           }
         },
         "ja" : {
@@ -916,6 +994,16 @@
         }
       }
     },
+    "Android風" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Android Style"
+          }
+        }
+      }
+    },
     "azooKeyが使えます！" : {
       "localizations" : {
         "en" : {
@@ -937,23 +1025,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You enabled azooKey!"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "azooKeyでは「テンプレート」という機能を使うことで、時刻や乱数などを用いた高度な変換を定義することが可能です。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Using the 'Template' feature, you can define special conversions relating to dates and random values."
+            "value" : "azooKey is now enabled!"
           }
         },
         "ja" : {
@@ -969,23 +1041,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On azooKey, you can zoom letters and check them."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "azooKeyではこの他にも、「ズレ」を設定することで昨日や明日の日付を表示したり、乱数を用いるテンプレートを設定したりすることができます。お試しください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In azooKey, you can also set yesterday or tomorrow's date using 'delta' and templates that use random values. Let's try!"
+            "value" : "azooKey can display enlarged text directly on the keyboard."
           }
         },
         "ja" : {
@@ -1033,7 +1089,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There are some cases where input fails in certain application, because they are incompatible."
+            "value" : "In some apps, input may fail due to compatibility issues."
           }
         },
         "ja" : {
@@ -1049,7 +1105,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Review the implementation of azooKey"
+            "value" : "View azooKey’s source code"
           }
         },
         "ja" : {
@@ -1065,7 +1121,23 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "logo of azooKey"
+            "value" : "azooKey logo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "azooKeyの開発に協力" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support azooKey development"
           }
         },
         "ja" : {
@@ -1145,7 +1217,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "azooKey's Text replacement"
+            "value" : "azooKey User Dictionary"
           }
         },
         "ja" : {
@@ -1210,7 +1282,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Before using azooKey, you need to add azooKey into the list of device keyboards"
+            "value" : "Before using azooKey, add it to your iPhone’s list of keyboards."
           }
         },
         "ja" : {
@@ -1249,6 +1321,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "azooKeyを開く" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open azooKey"
           }
         }
       }
@@ -1333,34 +1415,42 @@
         }
       }
     },
-    "iOS15のサポートを終了します" : {
+    "ID" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Support for iOS15 is ending"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
+            "value" : "ID"
           }
         }
       }
     },
-    "iOS16以降では引き続き最新バージョンのazooKeyをご利用いただけます。" : {
+    "iOS 17のサポートを終了します" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can continue using the latest version of azooKey on iOS 16 and later."
+            "value" : "Support for iOS 17 is ending"
           }
-        },
-        "ja" : {
+        }
+      }
+    },
+    "iOS 18を最新の状態にアップデートすることで、引き続き最新バージョンのazooKeyをご利用いただけます。" : {
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : ""
+            "value" : "Update iOS 18 to the latest version to continue using the latest version of azooKey."
+          }
+        }
+      }
+    },
+    "iPhone 15 Proより上位の端末では「中」「高」程度のエフォートでも快適に利用できます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On devices more powerful than iPhone 15 Pro, even 'Medium' or 'High' Effort works comfortably."
           }
         }
       }
@@ -1393,6 +1483,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "macOS版azooKeyで好評な高精度な変換システム「Zenzai」がついにiOS版でも利用できます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The highly accurate conversion system 'Zenzai', popular on macOS azooKey, is now available on iOS."
           }
         }
       }
@@ -1447,23 +1547,73 @@
         }
       }
     },
+    "QWERTY" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QWERTY"
+          }
+        }
+      }
+    },
     "QwertyキーボードでAaキーの代わりにシフトキーを利用します。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use shift key instead of Aa key in qwerty keyboards."
+            "value" : "Use a Shift key instead of the Aa key on QWERTY keyboards."
           }
         }
       }
     },
-    "Qwerty英語キーボードでシフトキーを使いたい場合、次の設定をオンにしてください" : {
+    "QWERTYシフトキー" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If you want to use the Shift key on the Qwerty English keyboard, please turn on the following setting."
+            "value" : "QWERTY Shift Key"
+          }
+        }
+      }
+    },
+    "QWERTY動的切り替えキー" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QWERTY Dynamic Switch Key"
+          }
+        }
+      }
+    },
+    "QWERTY空白・次候補キー" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QWERTY Space / Next Candidate Key"
+          }
+        }
+      }
+    },
+    "QWERTY言語切り替えキー" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QWERTY Language Switch Key"
+          }
+        }
+      }
+    },
+    "SF SymbolsのIDを指定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specify SF Symbols ID"
           }
         }
       }
@@ -1474,7 +1624,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unicode letters conversion"
+            "value" : "Unicode Conversion"
           }
         },
         "ja" : {
@@ -1522,7 +1672,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wrong URL"
+            "value" : "The URL may be incorrect."
           }
         },
         "ja" : {
@@ -1570,7 +1720,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Getting URL"
+            "value" : "Fetching URL"
           }
         },
         "ja" : {
@@ -1629,18 +1779,103 @@
         }
       }
     },
-    "アイコンの名前" : {
+    "X座標" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Name of icon"
+            "value" : "X Coordinate"
           }
-        },
-        "ja" : {
+        }
+      }
+    },
+    "Y座標" : {
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : ""
+            "value" : "Y Coordinate"
+          }
+        }
+      }
+    },
+    "Zenzai（高性能端末向けの高精度なニューラルかな漢字変換システム）を使用しますか？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Would you like to use Zenzai (a high-accuracy neural kana-kanji conversion system for high-performance devices)?"
+          }
+        }
+      }
+    },
+    "Zenzaiについて" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About Zenzai"
+          }
+        }
+      }
+    },
+    "Zenzaiの安全性について" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About Zenzai’s security"
+          }
+        }
+      }
+    },
+    "Zenzaiの機能的制約について" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About Zenzai’s functional limitations"
+          }
+        }
+      }
+    },
+    "Zenzaiはインターネット接続を一切要さず、デバイスの中だけで使用できます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zenzai does not require any internet connection and works entirely on-device."
+          }
+        }
+      }
+    },
+    "Zenzaiを有効化" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable Zenzai"
+          }
+        }
+      }
+    },
+    "Zenzaiを設定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure Zenzai"
+          }
+        }
+      }
+    },
+    "アイコン" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icon"
           }
         }
       }
@@ -1650,7 +1885,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Items"
+            "value" : "Item"
           }
         },
         "ja" : {
@@ -1666,7 +1901,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add new item"
+            "value" : "Add Item"
           }
         },
         "ja" : {
@@ -1698,7 +1933,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edit press action"
+            "value" : "Edit Action"
           }
         },
         "ja" : {
@@ -1714,7 +1949,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add new action"
+            "value" : "Add Action"
           }
         },
         "ja" : {
@@ -1790,12 +2025,22 @@
         }
       }
     },
+    "エフォート" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort"
+          }
+        }
+      }
+    },
     "オープンソースソフトウェア" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open source softwares (Japanese)"
+            "value" : "Open Source Software"
           }
         },
         "ja" : {
@@ -1806,18 +2051,12 @@
         }
       }
     },
-    "おすすめ" : {
+    "おすすめから読み込む" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suggestion"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
+            "value" : "Load from Recommendations"
           }
         }
       }
@@ -1850,6 +2089,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "オリジナル" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original"
           }
         }
       }
@@ -1893,12 +2142,6 @@
             "state" : "translated",
             "value" : "News"
           }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
         }
       }
     },
@@ -1907,7 +2150,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toggle show or not show cursor bar"
+            "value" : "Toggle Cursor Bar"
           }
         },
         "ja" : {
@@ -1939,7 +2182,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To hide the bar, you can simply input or delete letters, or tap and hold \"空白\" key again."
+            "value" : "To hide the cursor bar, enter or delete text, or press and hold the Space key again."
           }
         },
         "ja" : {
@@ -2029,7 +2272,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Custom actions doesn't work as expected"
+            "value" : "Custom Actions Don’t Work as Expected"
           }
         }
       }
@@ -2143,7 +2386,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Custom tabs have yet created"
+            "value" : "No Custom Tabs Yet"
           }
         },
         "ja" : {
@@ -2154,12 +2397,22 @@
         }
       }
     },
+    "カスタムタブの作成" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Custom Tab"
+          }
+        }
+      }
+    },
     "カスタムタブの情報" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Information of custom tab"
+            "value" : "Custom Tab Information"
           }
         },
         "ja" : {
@@ -2218,6 +2471,16 @@
         }
       }
     },
+    "カスタムタブファイルのURLを入力してください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the URL of the custom tab file."
+          }
+        }
+      }
+    },
     "カスタムタブファイルの作り方" : {
       "localizations" : {
         "en" : {
@@ -2239,7 +2502,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can create custom tabs as files outside of this app and import them. You can create more high-functional tabs. For detail please check below."
+            "value" : "You can create custom tabs as files outside this app and import them. You can create more advanced tabs. For details, see below."
           }
         },
         "ja" : {
@@ -2255,7 +2518,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Make custom tab"
+            "value" : "Create Custom Tab"
           }
         },
         "ja" : {
@@ -2271,7 +2534,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can use Tab Bar to move custom tabs."
+            "value" : "Use the tab bar to switch between custom tabs."
           }
         },
         "ja" : {
@@ -2314,12 +2577,22 @@
         }
       }
     },
+    "カタカナ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katakana"
+          }
+        }
+      }
+    },
     "から" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "starts"
+            "value" : "From"
           }
         },
         "ja" : {
@@ -2335,7 +2608,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keys"
+            "value" : "Key"
           }
         },
         "ja" : {
@@ -2367,7 +2640,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Size of this key"
+            "value" : "Key Size"
           }
         },
         "ja" : {
@@ -2384,7 +2657,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can set the font size of keys. If the size is too large, the appearance can get collapsed."
+            "value" : "You can set the font size of keys. If the size is too large, the layout may break."
           }
         },
         "ja" : {
@@ -2400,7 +2673,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Color of key labels"
+            "value" : "Key Label Color"
           }
         },
         "ja" : {
@@ -2416,7 +2689,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Type of this key"
+            "value" : "Key Type"
           }
         },
         "ja" : {
@@ -2448,23 +2721,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Color of this key"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "キーの色を設定します。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set the color of this key."
+            "value" : "Key Color"
           }
         },
         "ja" : {
@@ -2481,7 +2738,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Font size of key labels"
+            "value" : "Key Label Font Size"
           }
         },
         "ja" : {
@@ -2505,6 +2762,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "キーの配置" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key Placement"
           }
         }
       }
@@ -2673,7 +2940,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Make keyboard able to use"
+            "value" : "Set Up the Keyboard"
           }
         },
         "ja" : {
@@ -2786,7 +3053,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enable haptics feedback when you press keys."
+            "value" : "Provide haptic feedback when a key is pressed."
           }
         },
         "ja" : {
@@ -2803,7 +3070,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Make sounds when you press keys♪"
+            "value" : "Play a sound when a key is pressed ♪"
           }
         },
         "ja" : {
@@ -2819,7 +3086,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set letters inputted when you press this key."
+            "value" : "Set the text entered when this key is pressed."
           }
         },
         "ja" : {
@@ -2835,13 +3102,23 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set the destination tab when you press this key."
+            "value" : "Set the tab to open when this key is pressed."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "キーを追加" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Key"
           }
         }
       }
@@ -2867,7 +3144,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set actions when you longpress this key in detail."
+            "value" : "Configure what happens when this key is pressed and held."
           }
         },
         "ja" : {
@@ -2915,7 +3192,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Forbid spider emojis"
+            "value" : "Hide Spider Emoji"
           }
         },
         "ja" : {
@@ -2947,7 +3224,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clipboard histories"
+            "value" : "Clipboard History"
           }
         },
         "ja" : {
@@ -2964,7 +3241,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keep clipboard histories"
+            "value" : "Save Clipboard History"
           }
         },
         "ja" : {
@@ -2980,7 +3257,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Forbid cockroach emojis"
+            "value" : "Hide Cockroach Emoji"
           }
         },
         "ja" : {
@@ -2991,18 +3268,22 @@
         }
       }
     },
-    "ここでは「2020/01/23 01:23」という形式のタイムスタンプを作ってみます。" : {
+    "ここでは「1234/01/23 01:23」という形式のタイムスタンプを作ってみます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Here we make '2020/01/23 01:23' style time stamp."
+            "value" : "Here, we'll create a timestamp in the 1234/01/23 01:23 format."
           }
-        },
-        "ja" : {
+        }
+      }
+    },
+    "このアイテムをピン留め" : {
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : ""
+            "value" : "Pin this item"
           }
         }
       }
@@ -3013,7 +3294,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This action could be invalid in future iOS versions"
+            "value" : "This action may become unavailable after a future major iOS update."
           }
         },
         "ja" : {
@@ -3029,7 +3310,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An action which cannot be edited in this app"
+            "value" : "This action cannot be edited in this app."
           }
         },
         "ja" : {
@@ -3094,7 +3375,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This key doesn't have a moving tab action."
+            "value" : "This key has an action other than tab navigation assigned to it."
           }
         },
         "ja" : {
@@ -3127,7 +3408,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This key doesn't have input action."
+            "value" : "This key has a non-input action assigned to it."
           }
         },
         "ja" : {
@@ -3143,7 +3424,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This key has a non-input action assigned to it. To clear the current action and set it to input a character, press 'Set inputted letters'."
+            "value" : "This key has a non-input action assigned to it. To clear the current action and set the text to enter, tap “Set Input Text.”"
           }
         },
         "ja" : {
@@ -3159,7 +3440,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add a new alternative key which appears when longpressed"
+            "value" : "Add a Long-Press Variation"
           }
         },
         "ja" : {
@@ -3202,6 +3483,56 @@
         }
       }
     },
+    "このタブを日本語のデフォルトに設定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set this as a Japanese default tab"
+          }
+        }
+      }
+    },
+    "このタブを英語のデフォルトに設定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set as the Default English Tab"
+          }
+        }
+      }
+    },
+    "このタブを開くタブバーアイテムも削除しますか？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do you want to delete the tab bar items which open this tab?"
+          }
+        }
+      }
+    },
+    "このため、フルアクセスは不要で、プライバシーは完全に守られます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Therefore, Full Access is not required and your privacy is fully protected."
+          }
+        }
+      }
+    },
+    "このテンプレートのサポートは廃止されました。エントリを削除してください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This template is no longer supported. Please delete the entry."
+          }
+        }
+      }
+    },
     "このとき、実際のキーボードでは「(」を入力し、「)」を入力し、ついで「確定」を押します。azooKeyは自動でカーソルを移動するので、これで実現したい操作が完了します。" : {
       "localizations" : {
         "en" : {
@@ -3212,28 +3543,22 @@
         }
       }
     },
+    "このバリエーションを削除" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete This Variation"
+          }
+        }
+      }
+    },
     "この列を削除" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete this column"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "この単語をazooKeyの本体辞書に追加することを申請します。\n個人情報を含む単語は申請しないでください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This word is requested to be added to the main dictionary of azooKey. \nPlease do not submit words that contain personal information."
           }
         },
         "ja" : {
@@ -3260,28 +3585,22 @@
         }
       }
     },
+    "この単語を他のユーザにも共有することを申請します。\n個人情報を含む単語は申請しないでください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When this toggle is turned on, the application will request permission to share this word with other users. Please do not submit any words that contain personal information."
+          }
+        }
+      }
+    },
     "この操作は取り消せません。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This operation cannot be canceled."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "この書式を使って他にもカスタマイズが可能です。「hh」ではなく「HH」を使うことで24時間表記にすることができます。また「M」一文字を使った場合は「01」月ではなく「1」月と表示されます。「ss」で秒を、「EEE」で曜日を、「a」で午前/午後を表示することもできます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Using this format, you can define other styles. Using 'HH' instead of 'hh', you can get 24-hour notation. Using only 'M', it displays '1月', not '01月'. 'ss' represents the current second, 'EEE' represents the current day, 'a' represents AM or PM."
+            "value" : "This action cannot be undone."
           }
         },
         "ja" : {
@@ -3298,6 +3617,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This feature requires full access. To use this feature, please enable full access at 'Settings' > 'Keyboard'."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "この機能をONにすると、キーボードの利用中に以下のような送信の提案が表示されるようになります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When this feature is on, suggestions to send the following information will appear while you use the keyboard."
           }
         },
         "ja" : {
@@ -3328,6 +3663,22 @@
         }
       }
     },
+    "この機能を利用するにはフルアクセスを有効にしてください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable Full Access to use this feature."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
     "この行を削除" : {
       "localizations" : {
         "en" : {
@@ -3349,7 +3700,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Without this operation you cannot use azooKey"
+            "value" : "You cannot use azooKey until you complete this setup."
           }
         },
         "ja" : {
@@ -3366,7 +3717,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keeping histories of copied text, and make it possible to input them from clipboard history tab."
+            "value" : "Save a history of copied text and enter it from the dedicated Clipboard History tab."
           }
         },
         "ja" : {
@@ -3415,7 +3766,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ignore memories"
+            "value" : "Ignore Learning History"
           }
         },
         "ja" : {
@@ -3432,6 +3783,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To prevent this, you can input one character at a time and confirm. In other words, executing the sequence: input 'あ' -> confirm -> input 'さ' -> confirm allows you to input the hiragana 'あさ'."
+          }
+        }
+      }
+    },
+    "コンマとピリオド" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comma and Period"
+          }
+        }
+      }
+    },
+    "サイズ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
           }
         }
       }
@@ -3473,7 +3844,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keyboard Feedbacks"
+            "value" : "Keyboard Feedback"
           }
         },
         "ja" : {
@@ -3484,18 +3855,12 @@
         }
       }
     },
-    "サブのラベル" : {
+    "サブ" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sub label"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
+            "value" : "Sub"
           }
         }
       }
@@ -3516,6 +3881,16 @@
         }
       }
     },
+    "シェアして保存" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save and Share"
+          }
+        }
+      }
+    },
     "シェアする" : {
       "localizations" : {
         "en" : {
@@ -3528,6 +3903,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "シェアすると、不特定多数のユーザがこの単語を閲覧できます。個人情報を含む単語を絶対にシェアしないでください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you share this word, it will be visible to the public. Never share words that contain personal information."
+          }
+        }
+      }
+    },
+    "シェアせずに保存" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Without Sharing"
           }
         }
       }
@@ -3560,16 +3955,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
-          }
-        }
-      }
-    },
-    "シフトキーが使えるようになりました！" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shift key is now available!"
           }
         }
       }
@@ -3617,22 +4002,6 @@
         }
       }
     },
-    "スクロール式のカスタムタブを作る" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Make scroll style custom tabs"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
     "スクロール方向" : {
       "localizations" : {
         "en" : {
@@ -3665,12 +4034,32 @@
         }
       }
     },
+    "セクション" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section"
+          }
+        }
+      }
+    },
     "ぜひiOSをアップデートしてazooKeyをご利用ください。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Please update iOS and continue using azooKey."
+            "value" : "Please update iOS to continue using azooKey."
+          }
+        }
+      }
+    },
+    "そのまま入力" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct Input"
           }
         },
         "ja" : {
@@ -3681,18 +4070,12 @@
         }
       }
     },
-    "そのまま入力" : {
+    "その他" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Direct input style"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
+            "value" : "Other"
           }
         }
       }
@@ -3725,6 +4108,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "それ以前の端末では、「低」などの設定を推奨します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On earlier devices, settings like 'Low' are recommended."
           }
         }
       }
@@ -3877,19 +4270,49 @@
         }
       }
     },
+    "タブバーでアイコンを使う" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Icons for Tab Bar"
+          }
+        }
+      }
+    },
+    "タブバーでアイコンを使えるようになりました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can now use icons for Tab Bar"
+          }
+        }
+      }
+    },
     "タブバーに「コピー履歴」ボタンを追加しました。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "'コピー履歴' button is added into tab bar."
+            "value" : "Added a Clipboard History button to the tab bar."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "タブバーにアイコンを使えるようになりました！" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can now use icons for Tab Bar!"
           }
         }
       }
@@ -3948,7 +4371,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toggle show or not show tab bar"
+            "value" : "Toggle Tab Bar"
           }
         },
         "ja" : {
@@ -4029,7 +4452,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can edit the tab bar. You can rearrange, delete, append tabs and also add features like inputting, moving the cursor, and so on."
+            "value" : "Edit the tab bar to reorder, remove, or add tabs and actions such as entering text or moving the cursor."
           }
         },
         "ja" : {
@@ -4089,6 +4512,23 @@
         }
       }
     },
+    "たまに" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sometimes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
     "データが取得できませんでした" : {
       "localizations" : {
         "en" : {
@@ -4137,108 +4577,22 @@
         }
       }
     },
+    "デフォルト" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default"
+          }
+        }
+      }
+    },
     "デフォルトに戻す" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reset"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "テンプレート" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Templates"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "テンプレートの管理" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manage templates"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "テンプレートを編集" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit template"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "テンプレートを編集する" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit template"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "テンプレートを選ぶ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select template"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "テンプレート名" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name of template"
           }
         },
         "ja" : {
@@ -4288,6 +4642,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Very sensitive"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "とても頻繁" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Very frequently"
           }
         },
         "ja" : {
@@ -4352,7 +4723,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In another case, the application may be set to prohibit the use of the custom keyboard. If this is not fixed by restarting the application, please check there as well."
+            "value" : "Some apps may be configured to disallow custom keyboards. If restarting does not resolve the issue, check the app’s settings as well."
           }
         },
         "ja" : {
@@ -4375,6 +4746,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "ニックネーム" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nickname"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "ニューラル言語モデルを用いることで、高精度な変換と文脈の理解を実現しました。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By using a neural language model, it achieves high-accuracy conversion and contextual understanding."
           }
         }
       }
@@ -4405,18 +4802,12 @@
         }
       }
     },
-    "バージョン2.3(公開時期未定)以降のazooKeyではiOS15のサポートを終了する予定です。" : {
+    "バージョン3.2以降のazooKeyではiOS 17のサポートを終了する予定です。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Support for iOS 15 will be discontinued in azooKey version 2.3 (release date TBD) and beyond."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
+            "value" : "azooKey 3.2 and later will no longer support iOS 17."
           }
         }
       }
@@ -4433,6 +4824,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "バリエーションはキーを長押しすると選択できます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press and hold the key to select a variation."
+          }
+        }
+      }
+    },
+    "ひらがな" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiragana"
+          }
+        }
+      }
+    },
+    "ヒント: 「M」を1文字にすると先頭ゼロなし（1月→1）になります。「HH」は24時間表記、「ss」は秒、「EEE」は曜日、「a」は午前/午後を表します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tip: A single 'M' removes the leading zero (Jan → 1). 'HH' is 24-hour, 'ss' seconds, 'EEE' weekday, and 'a' AM/PM."
+          }
+        }
+      }
+    },
+    "ピン留め済み" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned"
+          }
+        }
+      }
+    },
+    "ファイルを共有" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share File"
           }
         }
       }
@@ -4469,6 +4910,22 @@
         }
       }
     },
+    "フィードバック" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
     "フィードバックを送信" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4480,12 +4937,32 @@
         }
       }
     },
+    "フォールバック" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fallback"
+          }
+        }
+      }
+    },
+    "フォールバックなし" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Fallback"
+          }
+        }
+      }
+    },
     "フォントはiOSで標準的に利用される「ヒラギノ明朝」を用いています。明朝体の字形は手書きする際の規範的な字形と必ずしも一致しません。ご了承ください。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The font is 'Hiragino Mincho' which is commonly used in iOS. Please note that the glyphs of Mincho style are not always consistent with normative glyphs in handwriting."
+            "value" : "The font is Hiragino Mincho, which is commonly used on iOS. Please note that Mincho glyphs may differ from standard handwritten forms."
           }
         },
         "ja" : {
@@ -4533,7 +5010,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Browser could not launched"
+            "value" : "Could not open browser"
           }
         },
         "ja" : {
@@ -4544,13 +5021,33 @@
         }
       }
     },
+    "プリセットから選ぶ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select Preset"
+          }
+        }
+      }
+    },
+    "フリック" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick"
+          }
+        }
+      }
+    },
     "フリックのキーボードでは削除%@キーを左にフリックすると、文頭まで削除することができます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If you are using flick input style, by flicking delete key %@ left, you can delete to the beginning of the sentence."
+            "value" : "In flick input, flick the delete key %@ to the left to delete up to the beginning of the sentence."
           }
         },
         "ja" : {
@@ -4567,7 +5064,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flicking sensitivity"
+            "value" : "Flick Sensitivity"
           }
         },
         "ja" : {
@@ -4583,7 +5080,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flick"
+            "value" : "Flick Input"
           }
         },
         "ja" : {
@@ -4599,7 +5096,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Using flick input style, you can register at most three letters on the key 「小ﾞﾟ」 and 「､｡?!」."
+            "value" : "With flick input, you can assign up to three characters to the '小ﾞﾟ' and '､｡?!' keys for flick directions."
           }
         },
         "ja" : {
@@ -4615,7 +5112,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Using flick style, to flick \"a/A\" key, you can turn on caps lock."
+            "value" : "In Flick Input, flick up on the “a/A” key."
           }
         },
         "ja" : {
@@ -4631,13 +5128,23 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Using flick input style, you can also show it by longpressing ☆123 key at the left top edge of the keyboard. Using qwerty input style, you can show it by longpressing #+= key or 123 key at the left bottom edge of the keyboard."
+            "value" : "You can also display it by pressing and holding “☆123” at the top left in Flick Input, or “123” or “#+=” at the bottom left in QWERTY Input."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "フリック式のカスタムタブが簡単に作れるようになりました！" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can now easily edit flick-style custom tabs!"
           }
         }
       }
@@ -4658,18 +5165,22 @@
         }
       }
     },
-    "フリック式のカスタムタブを作成することができます。" : {
+    "フリック式のカスタムタブを作るのが簡単になりました！" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can make tenkey style custom tabs."
+            "value" : "You can now easily edit flick-style custom tabs!"
           }
-        },
-        "ja" : {
+        }
+      }
+    },
+    "フリック式のカスタムタブを作る際、「ベース」タブを選べるようになりました" : {
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : ""
+            "value" : "You can now select ‘base’ tab for custom flick tabs."
           }
         }
       }
@@ -4813,6 +5324,16 @@
         }
       }
     },
+    "プレビューを閉じる" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Preview"
+          }
+        }
+      }
+    },
     "ペースト" : {
       "localizations" : {
         "en" : {
@@ -4834,7 +5355,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paste copied text"
+            "value" : "Paste"
           }
         },
         "ja" : {
@@ -4851,7 +5372,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enable paste button"
+            "value" : "Paste Button"
           }
         },
         "ja" : {
@@ -4862,13 +5383,33 @@
         }
       }
     },
+    "ベースを選ぶ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select Base Tab"
+          }
+        }
+      }
+    },
+    "ベース無しで始める" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start without Base Tab"
+          }
+        }
+      }
+    },
     "まず「テンプレートの管理」から新しいテンプレートを作成します。画面右上の%@を押して、テンプレートを追加しましょう。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To begin with, let's make a new template on 'Manage templates'. Push the button %@ and add a new template."
+            "value" : "First, create a template from Manage Templates. Tap %@ at the top right to add one."
           }
         },
         "ja" : {
@@ -4884,7 +5425,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "First, display the tab bar. You can display the tab bar by longpressing empty candidates space or longpressing symbols tab key."
+            "value" : "First, display the tab bar by pressing and holding the candidate area or the Symbols tab key."
           }
         },
         "ja" : {
@@ -4911,18 +5452,75 @@
         }
       }
     },
+    "また、よく使うアイテムは「ピン留め」できるようになりました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In addition, you can now pin frequently-used items."
+          }
+        }
+      }
+    },
     "まで" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ends"
+            "value" : "To"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "まれに" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rarely"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "ミミズの絵文字を非表示" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Earthworm Emoji"
+          }
+        }
+      }
+    },
+    "メイン" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main"
+          }
+        }
+      }
+    },
+    "メインと4方向" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Center and Four Directions"
           }
         }
       }
@@ -4943,29 +5541,13 @@
         }
       }
     },
-    "メインのラベル" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Main label"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
     "もっと便利にする" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "More useful"
+            "value" : "Make It More Convenient"
           }
         },
         "ja" : {
@@ -4981,7 +5563,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Text replacement"
+            "value" : "User Dictionary"
           }
         },
         "ja" : {
@@ -5005,6 +5587,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "ユーザ辞書の編集画面で「時刻・ランダム変換」を使うと、現在の日時やランダム値を自動生成できます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Using 'Time/Random Conversion' in the user dictionary editor automatically generates the current date/time or a random value."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "ユーザ辞書や学習については十分に動作しない場合があります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user dictionary and learning features may not work correctly."
+          }
+        }
+      }
+    },
+    "ユーザ辞書を編集" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit User Dictionary"
           }
         }
       }
@@ -5092,7 +5710,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings for Live Conversion"
+            "value" : "Live Conversion Settings"
           }
         },
         "ja" : {
@@ -5124,7 +5742,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Labels"
+            "value" : "Label"
           }
         },
         "ja" : {
@@ -5140,7 +5758,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Type of label"
+            "value" : "Label Type"
           }
         },
         "ja" : {
@@ -5156,7 +5774,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set labels"
+            "value" : "Set Label"
           }
         },
         "ja" : {
@@ -5179,6 +5797,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "ランダム値を使う場合は「ランダム」を選んで、整数/小数/文字列から選び範囲や内容を設定します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For random values, choose 'Random' and configure Integer/Double/String and the range or items."
           }
         }
       }
@@ -5215,12 +5843,59 @@
         }
       }
     },
+    "リンクをコピー" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Link"
+          }
+        }
+      }
+    },
+    "リンクをシェア" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share Link"
+          }
+        }
+      }
+    },
+    "レイアウトスタイル" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout Style"
+          }
+        }
+      }
+    },
+    "レポートに左右の文脈を自動で含めます。左右それぞれ10文字程度まででカットされるので、すべての文章が送信されることはありません。都度、確認画面で含めないよう変更することもできます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatically include about ten characters of context on each side of the report. The entire text is never sent, and you can choose to exclude it on the confirmation screen each time."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
     "ローマ字かな入力" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Roman to kana input style"
+            "value" : "Romaji-to-Kana Input"
           }
         },
         "ja" : {
@@ -5236,7 +5911,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qwerty"
+            "value" : "QWERTY Input"
           }
         },
         "ja" : {
@@ -5252,7 +5927,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Using qwerty input style, you can register favorite letter on some of the keys in the number tab and on some of the variations which you can select by longpressing."
+            "value" : "In QWERTY Input, you can assign characters and long-press variations to some keys on the Numbers tab."
           }
         },
         "ja" : {
@@ -5268,13 +5943,33 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Using roman style, tap and hold \"Aa\" key, you can turn on caps lock."
+            "value" : "In QWERTY Input, press and hold the “Aa” key."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "を入力" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input"
+          }
+        }
+      }
+    },
+    "を直接入力" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input Directly"
           }
         }
       }
@@ -5285,22 +5980,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Once you restart your device, the data will be updated and you may be able to use the keyboard."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "一行ずつ登録したい文字や単語を入力してください" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "List up letters and sentences you want to use in this custom tab in line-separated format"
           }
         },
         "ja" : {
@@ -5337,6 +6016,36 @@
         }
       }
     },
+    "一部の端末では動作が重い場合があります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Performance may be slow on some devices."
+          }
+        }
+      }
+    },
+    "一部の端末では動作が重い場合があります。「エフォート」を「低」にすると改善する場合があります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On some devices, it may run slowly. Adjusting 'Effort' may improve performance."
+          }
+        }
+      }
+    },
+    "上" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up"
+          }
+        }
+      }
+    },
     "上から順に実行されます" : {
       "localizations" : {
         "en" : {
@@ -5369,12 +6078,32 @@
         }
       }
     },
+    "上に表示される文字を設定します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set the character displayed above."
+          }
+        }
+      }
+    },
+    "上へ移動" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Up"
+          }
+        }
+      }
+    },
     "上書き" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Overwrap"
+            "value" : "Overwrite"
           }
         },
         "ja" : {
@@ -5385,12 +6114,22 @@
         }
       }
     },
+    "下" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Down"
+          }
+        }
+      }
+    },
     "下にスクロールして「追加する」を押して" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scroll down and push 'add'"
+            "value" : "Scroll down and tap “Add”"
           }
         },
         "ja" : {
@@ -5417,6 +6156,26 @@
         }
       }
     },
+    "下に表示される文字を設定します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set the character displayed below."
+          }
+        }
+      }
+    },
+    "下へ移動" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Down"
+          }
+        }
+      }
+    },
     "不具合報告" : {
       "localizations" : {
         "en" : {
@@ -5438,13 +6197,43 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Block unpleasant Emojis"
+            "value" : "Hide Unpleasant Emoji"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "中" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        }
+      }
+    },
+    "中心に表示される文字を設定します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set the character displayed in the center."
+          }
+        }
+      }
+    },
+    "丸括弧" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parentheses"
           }
         }
       }
@@ -5471,23 +6260,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We created 'Timestamp' template, so input %@."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "以上で設定が完了です。あとは実際に使ってみましょう。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All the settings are now done. Let's use it."
+            "value" : "Since this template is named “Timestamp,” enter %@."
           }
         },
         "ja" : {
@@ -5531,12 +6304,42 @@
         }
       }
     },
+    "位置" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
+          }
+        }
+      }
+    },
+    "位置とサイズ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position and Size"
+          }
+        }
+      }
+    },
+    "低" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low"
+          }
+        }
+      }
+    },
     "作る" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Make"
+            "value" : "Create"
           }
         },
         "ja" : {
@@ -5568,7 +6371,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usage"
+            "value" : "How to Use"
           }
         },
         "ja" : {
@@ -5666,7 +6469,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The value is invalid. Please specify valid number"
+            "value" : "The value is invalid. Please enter a valid number."
           }
         },
         "ja" : {
@@ -5693,6 +6496,16 @@
         }
       }
     },
+    "備考" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note"
+          }
+        }
+      }
+    },
     "入力" : {
       "localizations" : {
         "en" : {
@@ -5715,7 +6528,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inputted letters"
+            "value" : "Text Entered"
           }
         },
         "ja" : {
@@ -5732,23 +6545,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not necessarily equal to input letter."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "入力する文字" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Letters to input"
+            "value" : "It does not have to match the text entered."
           }
         },
         "ja" : {
@@ -5764,7 +6561,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Complete"
+            "value" : "Confirm Input"
           }
         },
         "ja" : {
@@ -5780,7 +6577,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set inputted letters"
+            "value" : "Set Input Text"
           }
         },
         "ja" : {
@@ -5814,7 +6611,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "By protecting composing text, azooKey will behave more stably in some web apps. \nSince this is an experimental feature, this feature may be discontinued without notice."
+            "value" : "Protects composing text to improve input stability in web apps and similar environments.\nAs this is an experimental feature, its behavior may change and issues may occur."
           }
         },
         "ja" : {
@@ -5831,7 +6628,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiragana characters you input are immediately converted into kanji text, without manual operation"
+            "value" : "Automatically converts text as you type."
           }
         },
         "ja" : {
@@ -5874,13 +6671,23 @@
         }
       }
     },
+    "入力誤り訂正についても現在サポートしていません。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input error correction is also not supported at this time."
+          }
+        }
+      }
+    },
     "全角英数字(ａｂｃ１２３)への変換候補を表示します。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Display full-width numbers and roman letters candidates like 'ａｂｃ１２３'"
+            "value" : "Show conversion candidates for full-width alphanumeric characters, such as “ａｂｃ１２３.”"
           }
         },
         "ja" : {
@@ -5897,7 +6704,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Full-width numbers and roman letters candidates"
+            "value" : "Full-Width Alphanumeric Conversion"
           }
         },
         "ja" : {
@@ -5908,18 +6715,42 @@
         }
       }
     },
-    "共有する" : {
+    "共有リンクは、最後のダウンロードから30日程度で失効します。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Share"
+            "value" : "Shared links expire about 30 days after the last download."
           }
-        },
-        "ja" : {
+        }
+      }
+    },
+    "共有リンクを発行すると、不特定の第三者があなたのカスタムタブを使えるようになります。" : {
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : ""
+            "value" : "Issuing a shared link will allow unspecified third parties to use your custom tab."
+          }
+        }
+      }
+    },
+    "共有用リンクは30日間アクセスがない場合に失効します" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shareable link will expire if it is not accessed for 30 days."
+          }
+        }
+      }
+    },
+    "共有用リンクを発行" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create shareable link"
           }
         }
       }
@@ -5965,7 +6796,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The letter is zoomed as large as possible. Scroll right to check cut-off letters."
+            "value" : "Text is displayed as large as possible. Scroll right to view any cropped content."
           }
         },
         "ja" : {
@@ -6028,6 +6859,16 @@
         }
       }
     },
+    "列の数: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Column Count: %@"
+          }
+        }
+      }
+    },
     "利用するもの" : {
       "localizations" : {
         "en" : {
@@ -6049,7 +6890,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Terms of use (Japanese)"
+            "value" : "Terms of Service (Japanese)"
           }
         },
         "ja" : {
@@ -6060,12 +6901,42 @@
         }
       }
     },
+    "利用規約に同意します" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I agree to the terms of service."
+          }
+        }
+      }
+    },
+    "利用規約の更新" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms of Service Update"
+          }
+        }
+      }
+    },
+    "利用規約を更新しました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Terms of Service Have Been Updated"
+          }
+        }
+      }
+    },
     "削除" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remove"
+            "value" : "Delete"
           }
         },
         "ja" : {
@@ -6092,12 +6963,12 @@
         }
       }
     },
-    "削除する" : {
+    "削除しない" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remove"
+            "value" : "Keep"
           }
         },
         "ja" : {
@@ -6108,12 +6979,12 @@
         }
       }
     },
-    "削除する文字数" : {
+    "削除する" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Count to delete"
+            "value" : "Delete"
           }
         },
         "ja" : {
@@ -6129,7 +7000,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete & Rearrange"
+            "value" : "Delete and Reorder"
           }
         },
         "ja" : {
@@ -6145,7 +7016,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No actions"
+            "value" : "No Action"
           }
         },
         "ja" : {
@@ -6172,13 +7043,59 @@
         }
       }
     },
+    "勝手に情報が送信されることはありません。「報告」ボタンを押した際にのみ実際の送信が行われます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No information is sent automatically. Data is only sent when you tap the 'Report' button."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "半濁点をつける" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Handakuten"
+          }
+        }
+      }
+    },
+    "半角!?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Half-Width !?"
+          }
+        }
+      }
+    },
+    "半角カタカナ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Half-width Katakana"
+          }
+        }
+      }
+    },
     "半角ｶﾀｶﾅへの変換を候補に表示します。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Display half-width ｶﾀｶﾅ(katakana) candidates."
+            "value" : "Show conversion candidates in half-width katakana."
           }
         },
         "ja" : {
@@ -6195,7 +7112,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Half-width kana candidates"
+            "value" : "Half-Width Katakana Conversion"
           }
         },
         "ja" : {
@@ -6238,12 +7155,38 @@
         }
       }
     },
+    "単語をシェアします" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share this word"
+          }
+        }
+      }
+    },
+    "単語欄にプレビューが表示され、現在時刻での結果を確認できます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A preview appears in the Word field so you can check the current-time result."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
     "参考情報" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "References"
+            "value" : "Reference Information"
           }
         },
         "ja" : {
@@ -6302,18 +7245,58 @@
         }
       }
     },
+    "句読点で確定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm with Punctuation"
+          }
+        }
+      }
+    },
+    "右" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right"
+          }
+        }
+      }
+    },
     "右に列を追加" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Insert a column to right"
+            "value" : "Insert a Column to the Right"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "右に表示される文字を設定します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set the character displayed on the right."
+          }
+        }
+      }
+    },
+    "右へ移動" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Right"
           }
         }
       }
@@ -6344,22 +7327,6 @@
         }
       }
     },
-    "名前" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
     "名前が重複しています" : {
       "localizations" : {
         "en" : {
@@ -6376,18 +7343,12 @@
         }
       }
     },
-    "名前を入力してください" : {
+    "名前を変更" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Please input name"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
+            "value" : "Change Name"
           }
         }
       }
@@ -6397,7 +7358,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Japanese"
+            "value" : "Japanese Calendar"
           }
         },
         "ja" : {
@@ -6413,7 +7374,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When in trouble"
+            "value" : "Help"
           }
         },
         "ja" : {
@@ -6446,6 +7407,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Basic"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "報告にニックネームを含めます。ユーザの識別のために用いられることがあります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include your nickname in the report. It may be used to identify the user."
           }
         },
         "ja" : {
@@ -6493,7 +7470,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Candidates"
+            "value" : "Conversion"
           }
         },
         "ja" : {
@@ -6552,7 +7529,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can add text replacements. It is different from thee device's text replacements."
+            "value" : "You can add conversion candidates. This is separate from the standard iOS user dictionary."
           }
         },
         "ja" : {
@@ -6634,7 +7611,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Request to add a candidate for conversion"
+            "value" : "Request a Conversion Candidate"
           }
         },
         "ja" : {
@@ -6667,7 +7644,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Display tab bar button when there is no candidates"
+            "value" : "Show the tab bar button when there are no conversion candidates."
           }
         },
         "ja" : {
@@ -6694,19 +7671,39 @@
         }
       }
     },
+    "大きく表示される文字を設定します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set the text displayed in large type."
+          }
+        }
+      }
+    },
     "大きな文字で表示する" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zoom in"
+            "value" : "Display in Large Text"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "大文字" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uppercase"
           }
         }
       }
@@ -6726,7 +7723,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Change uppercase ⇆ lowercase"
+            "value" : "Toggle Case, Small Kana, Dakuten, and Handakuten"
           }
         },
         "ja" : {
@@ -6774,7 +7771,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can make your original tab includes letters and sentences you need to input daily."
+            "value" : "Create a custom tab containing any text and phrases you like."
           }
         },
         "ja" : {
@@ -6807,7 +7804,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use memorizing (default)"
+            "value" : "Use Learning (Default)"
           }
         },
         "ja" : {
@@ -6823,7 +7820,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reset memories"
+            "value" : "Reset Learning History"
           }
         },
         "ja" : {
@@ -6840,7 +7837,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use memorizing"
+            "value" : "Use Learning"
           }
         },
         "ja" : {
@@ -6856,7 +7853,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reset memories. Is this alright?"
+            "value" : "Reset the learning history. Are you sure?"
           }
         },
         "ja" : {
@@ -6872,7 +7869,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Memories"
+            "value" : "Learning"
           }
         },
         "ja" : {
@@ -6899,6 +7896,36 @@
         }
       }
     },
+    "定型文タブの作成" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Phrases Tab"
+          }
+        }
+      }
+    },
+    "定型文タブを作る" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Phrases Tab"
+          }
+        }
+      }
+    },
+    "小さく表示される文字を設定します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set the text displayed in small type."
+          }
+        }
+      }
+    },
     "小数" : {
       "localizations" : {
         "en" : {
@@ -6915,12 +7942,22 @@
         }
       }
     },
+    "小文字" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lowercase"
+          }
+        }
+      }
+    },
     "小書き・濁点化キー" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Japanese Voiced kana key"
+            "value" : "Small Kana / Dakuten Key"
           }
         },
         "ja" : {
@@ -6931,18 +7968,38 @@
         }
       }
     },
+    "小書きにする" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convert to Small Kana"
+          }
+        }
+      }
+    },
     "少し速い" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fast"
+            "value" : "Slightly Fast"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "左" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left"
           }
         }
       }
@@ -6963,13 +8020,43 @@
         }
       }
     },
+    "左に表示される文字を設定します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set the character displayed on the left."
+          }
+        }
+      }
+    },
+    "左へ移動" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Left"
+          }
+        }
+      }
+    },
+    "左上をX: 0、Y: 0とするグリッド座標です" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grid coordinates with X: 0, Y: 0 at the top-left."
+          }
+        }
+      }
+    },
     "左下のカーソル移動キーの上フリックにペーストボタンを追加します" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add a paste button to the upper flick of the lower left cursor bar key."
+            "value" : "Add Paste to the upward flick action of the cursor key at the bottom left."
           }
         },
         "ja" : {
@@ -7006,6 +8093,16 @@
         }
       }
     },
+    "必ずご確認ください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please make sure to review this."
+          }
+        }
+      }
+    },
     "意図した変換ではない" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7013,6 +8110,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unexpected candidate"
+          }
+        }
+      }
+    },
+    "戻る" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "手順" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps"
           }
         }
       }
@@ -7038,7 +8161,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Color of selected keys"
+            "value" : "Pressed Key Color"
           }
         },
         "ja" : {
@@ -7055,7 +8178,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Actions when select"
+            "value" : "Tap Action"
           }
         },
         "ja" : {
@@ -7071,7 +8194,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Actions repeated during longpress"
+            "value" : "Repeat While Held"
           }
         },
         "ja" : {
@@ -7087,7 +8210,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Actions done when longpress starts"
+            "value" : "Action on Press"
           }
         },
         "ja" : {
@@ -7104,22 +8227,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Extensions"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "指定しない" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Don't use"
           }
         },
         "ja" : {
@@ -7185,7 +8292,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enable new cursor bar which has been greatly improved usability."
+            "value" : "Enable the new cursor bar with improved usability."
           }
         },
         "ja" : {
@@ -7211,7 +8318,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Return key"
+            "value" : "Return Key"
           }
         },
         "ja" : {
@@ -7222,12 +8329,22 @@
         }
       }
     },
+    "改行を入力" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert Newline"
+          }
+        }
+      }
+    },
     "数字(ローマ字入力)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Numbers (qwerty style)"
+            "value" : "Numbers (QWERTY Input)"
           }
         },
         "ja" : {
@@ -7243,7 +8360,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can register your favorite letters on blue framed keys."
+            "value" : "Assign any symbols or characters to the blue-outlined keys on the Numbers tab."
           }
         },
         "ja" : {
@@ -7275,7 +8392,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Letters"
+            "value" : "Text"
           }
         },
         "ja" : {
@@ -7291,7 +8408,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Input letters"
+            "value" : "Enter Text"
           }
         },
         "ja" : {
@@ -7307,7 +8424,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete letters"
+            "value" : "Delete Text"
           }
         },
         "ja" : {
@@ -7323,7 +8440,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Font weight"
+            "value" : "Font Weight"
           }
         },
         "ja" : {
@@ -7334,12 +8451,22 @@
         }
       }
     },
+    "文字の直接入力" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct Text Input"
+          }
+        }
+      }
+    },
     "文字を拡大するには、まず拡大したい文字を入力した上で変換候補を長押しします。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To zoom letters, you need to input the letters you want to zoom, and tap candidate and hold."
+            "value" : "To enlarge text, first enter the text you want to view, then press and hold its conversion candidate."
           }
         },
         "ja" : {
@@ -7355,7 +8482,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zooming difficult letters"
+            "value" : "Enlarge Text"
           }
         },
         "ja" : {
@@ -7371,7 +8498,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Words"
+            "value" : "Strings"
           }
         },
         "ja" : {
@@ -7388,6 +8515,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "At least one string must be specified"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "文字削除" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Text"
+          }
+        }
+      }
+    },
+    "文字移動" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Cursor"
+          }
+        }
+      }
+    },
+    "文字種で入力を確定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm Input by Character Type"
+          }
+        }
+      }
+    },
+    "文脈をデフォルトで含める" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include context by default"
           }
         },
         "ja" : {
@@ -7452,7 +8626,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use new cursor bar"
+            "value" : "Use the New Cursor Bar"
           }
         },
         "ja" : {
@@ -7463,13 +8637,23 @@
         }
       }
     },
+    "新しい名前" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Name"
+          }
+        }
+      }
+    },
     "新たな学習を停止" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop memorizing"
+            "value" : "Stop Further Learning"
           }
         },
         "ja" : {
@@ -7553,7 +8737,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Japanese (flick style)"
+            "value" : "Japanese (Flick Input)"
           }
         },
         "ja" : {
@@ -7569,7 +8753,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Japanese (qwerty style)"
+            "value" : "Japanese (QWERTY Input)"
           }
         },
         "ja" : {
@@ -7585,7 +8769,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Japanese (follow your setting)"
+            "value" : "Japanese (Use Current Setting)"
           }
         },
         "ja" : {
@@ -7617,7 +8801,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can select Qwerty and Flick input styles for each of Japanese and English."
+            "value" : "Choose QWERTY Input or Flick Input independently for Japanese and English."
           }
         },
         "ja" : {
@@ -7628,13 +8812,33 @@
         }
       }
     },
+    "日本語のデフォルトタブに設定されています" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This tab is set as the default Japanese tab."
+          }
+        }
+      }
+    },
+    "日本語フリックのカスタムキーで「濁点化」をサポート" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom keys in Japanese Flick Input now support adding dakuten."
+          }
+        }
+      }
+    },
     "日本語入力中の英単語変換" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conversion to English words during Japanese input"
+            "value" : "English Word Conversion During Japanese Input"
           }
         },
         "ja" : {
@@ -7650,13 +8854,33 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dates"
+            "value" : "Time"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "時刻・ランダム変換" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time/Random Conversion"
+          }
+        }
+      }
+    },
+    "時刻・ランダム変換の書式が未設定です" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The format for time/random conversion is not set."
           }
         }
       }
@@ -7673,6 +8897,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "普段使っている日本語タブもベースにできるので、自由に日本語タブをカスタマイズできます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can select standard Japanese flick layout, and customize it."
           }
         }
       }
@@ -7731,7 +8965,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Update histories (Japanese)"
+            "value" : "Update History (Japanese)"
           }
         },
         "ja" : {
@@ -7775,6 +9009,16 @@
         }
       }
     },
+    "書式の例" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format examples"
+          }
+        }
+      }
+    },
     "書式の設定" : {
       "localizations" : {
         "en" : {
@@ -7796,7 +9040,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Formats can be specified by yyyyMMddhhmmss style. You can check details on the Internet."
+            "value" : "Use a yyyyMMddhhmmss-style format. Refer to online documentation for details."
           }
         },
         "ja" : {
@@ -7918,7 +9162,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This application uses  IPAdic as the foundation for basic vocabulary."
+            "value" : "This application uses IPAdic as the foundation for basic vocabulary."
           }
         },
         "ja" : {
@@ -8062,13 +9306,33 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Color of border"
+            "value" : "Border Color"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "検索" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        }
+      }
+    },
+    "標準" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
           }
         }
       }
@@ -8089,12 +9353,32 @@
         }
       }
     },
+    "横幅" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Width"
+          }
+        }
+      }
+    },
+    "横幅: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Width: %@"
+          }
+        }
+      }
+    },
     "横方向キー数" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Row key count"
+            "value" : "Column Count"
           }
         },
         "ja" : {
@@ -8110,23 +9394,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Request a feature or improvement"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "次にユーザ辞書でテンプレートを使います。「追加する」から新規に単語を登録し、編集画面が開きます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next, let's use this template in the text replacement. Tap 'Add' and new text replacement editing view opens."
+            "value" : "Request a Feature or Improvement"
           }
         },
         "ja" : {
@@ -8143,16 +9411,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next candidate key"
-          }
-        }
-      }
-    },
-    "次候補キーが使えるようになりました！" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The next candidate key is now available!"
           }
         }
       }
@@ -8174,7 +9432,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No expected candidate"
+            "value" : "Desired Candidate Not Found"
           }
         }
       }
@@ -8211,12 +9469,28 @@
         }
       }
     },
+    "注意事項" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Important Notes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
     "準備は完了です！" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preparation completed!"
+            "value" : "You’re All Set!"
           }
         },
         "ja" : {
@@ -8232,7 +9506,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zooming difficult letters"
+            "value" : "Enlarge Kanji"
           }
         },
         "ja" : {
@@ -8243,13 +9517,23 @@
         }
       }
     },
+    "濁点をつける" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Dakuten"
+          }
+        }
+      }
+    },
     "片手モードで解除ボタンを表示しない" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Do not display release button in one-handed mode"
+            "value" : "Hide the One-Handed Mode Exit Button"
           }
         },
         "ja" : {
@@ -8266,7 +9550,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hide the reset button displayed in one-handed mode. One-handed mode adjustment can be done from the tab bar button."
+            "value" : "Hide the exit button shown in one-handed mode. You can adjust one-handed mode from the tab bar button."
           }
         },
         "ja" : {
@@ -8346,7 +9630,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Color of special keys"
+            "value" : "Special Key Color"
           }
         },
         "ja" : {
@@ -8378,7 +9662,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete until certain letters"
+            "value" : "Delete Up to a Specific Character"
           }
         }
       }
@@ -8388,7 +9672,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Move cursor until certain letters"
+            "value" : "Move to a Specific Character"
           }
         }
       }
@@ -8405,6 +9689,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "特殊な置換" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Special Replacements"
           }
         }
       }
@@ -8432,7 +9726,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To delete current actions and set inputted letters, please push 'set destination tab.'"
+            "value" : "To clear the current actions and set the text to enter, tap “Set Input Text.”"
           }
         },
         "ja" : {
@@ -8449,7 +9743,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To delete current actions and set destination tab, please push 'set destination tab.'"
+            "value" : "To clear the current actions and set a destination tab, tap “Set Destination Tab.”"
           }
         },
         "ja" : {
@@ -8465,7 +9759,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Currently, azooKey doesn't support the Japanese flip phone input style."
+            "value" : "azooKey does not currently support Japanese multi-tap input."
           }
         },
         "ja" : {
@@ -8497,7 +9791,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Request adding word"
+            "value" : "Request Word Addition"
           }
         },
         "ja" : {
@@ -8513,7 +9807,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requesting"
+            "value" : "Submitting Request"
           }
         },
         "ja" : {
@@ -8556,18 +9850,12 @@
         }
       }
     },
-    "登録したい文字や単語を順番に書いていくだけでスクロール式のカスタムタブを作成することができます。" : {
+    "登録する文字" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can make scroll style custom tabs only by listing up the words and sentences."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
+            "value" : "Text to Add"
           }
         }
       }
@@ -8577,7 +9865,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add target character"
+            "value" : "Add Target Character"
           }
         }
       }
@@ -8587,7 +9875,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Color of unimportant keys"
+            "value" : "Less Prominent Key Color"
           }
         },
         "ja" : {
@@ -8598,12 +9886,22 @@
         }
       }
     },
+    "直接入力" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct Input"
+          }
+        }
+      }
+    },
     "相対位置の候補" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select with relative position"
+            "value" : "Select Candidate by Relative Position"
           }
         }
       }
@@ -8629,7 +9927,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your theme is completed 🎉"
+            "value" : "Your Theme Is Ready 🎉"
           }
         },
         "ja" : {
@@ -8645,7 +9943,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Make your theme"
+            "value" : "Create Theme"
           }
         },
         "ja" : {
@@ -8678,6 +9976,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Complete"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "確認した" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmed"
           }
         },
         "ja" : {
@@ -8737,22 +10051,6 @@
         }
       }
     },
-    "移動する文字数" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Count of movement"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
     "移動先：%@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8802,38 +10100,13 @@
         }
       }
     },
-    "空白キーに「次候補」ボタンを表示するには、次の設定をオンにしてください" : {
+    "第一候補以外の変換候補を選んだ際に、内容を確認した上でレポートを送信できます。" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To display the 'Next Candidate' button on the space key, please turn on the following setting."
-          }
-        }
-      }
-    },
-    "第1言語" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "First language"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "第2言語" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Second language"
+            "value" : "When you pick a candidate other than the first, you can review the details before sending a report."
           }
         },
         "ja" : {
@@ -8902,28 +10175,12 @@
         }
       }
     },
-    "絵文字と顔文字を設定しましょう" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Let's use emoji and kaomoji"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
     "絵文字の一覧を表示したい場合、標準の絵文字キーボードをご利用ください。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If you want to get the list of emoji, please use the device's emojis keyboard."
+            "value" : "To browse all emoji, use the system emoji keyboard."
           }
         },
         "ja" : {
@@ -8955,7 +10212,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select with absolute position"
+            "value" : "Select Candidate by Absolute Position"
           }
         }
       }
@@ -8970,28 +10227,12 @@
         }
       }
     },
-    "編集が終わったら完了ボタンを押してください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When you finish editing, push the 'Done' button."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
     "編集したいキーを選択してください。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select the key to which you want to register."
+            "value" : "Select the key you want to edit."
           }
         },
         "ja" : {
@@ -9007,7 +10248,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select the key to which you want to register."
+            "value" : "Select the direction you want to edit."
           }
         },
         "ja" : {
@@ -9034,18 +10275,34 @@
         }
       }
     },
-    "編集画面で次のように設定します。" : {
+    "編集モード" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On the editing view, set as follows:"
+            "value" : "Edit Mode"
           }
-        },
-        "ja" : {
+        }
+      }
+    },
+    "編集を中止します。変更はすべて失われます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : ""
+            "value" : "Cancel editing. All changes will be lost."
+          }
+        }
+      }
+    },
+    "編集を中止する" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel editing"
           }
         }
       }
@@ -9066,18 +10323,58 @@
         }
       }
     },
+    "縦幅" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Height"
+          }
+        }
+      }
+    },
+    "縦幅: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Height: %@"
+          }
+        }
+      }
+    },
     "縦方向キー数" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Column key count"
+            "value" : "Row Count"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "繰り返し実行されます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeated"
+          }
+        }
+      }
+    },
+    "置換のタイプ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replacement Type"
           }
         }
       }
@@ -9204,7 +10501,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With auto-prefix-completion, selecting candidate is more easy when you are inputting long text."
+            "value" : "Auto-confirmation makes it easier to select candidates when entering long text."
           }
         },
         "ja" : {
@@ -9215,19 +10512,13 @@
         }
       }
     },
-    "英字入力をした際、「𝕥𝕪𝕡𝕠𝕘𝕣𝕒𝕡𝕙𝕪」のような装飾字体を候補に表示します。" : {
+    "英字入力の際に\\n「𝕥𝕪𝕡𝕠𝕘𝕣𝕒𝕡𝕙𝕪」のような装飾字体を候補に表示します。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Display decorated font candidates like '𝕥𝕪𝕡𝕠𝕘𝕣𝕒𝕡𝕙𝕪' during English inputting."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
+            "value" : "Show decorative text candidates such as “𝕥𝕪𝕡𝕠𝕘𝕣𝕒𝕡𝕙𝕪” while entering English text."
           }
         }
       }
@@ -9269,7 +10560,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "English (qwerty style)"
+            "value" : "English (QWERTY Input)"
           }
         },
         "ja" : {
@@ -9312,6 +10603,36 @@
         }
       }
     },
+    "英語のデフォルトタブに設定されています" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This tab is set as English default tab"
+          }
+        }
+      }
+    },
+    "蚊の絵文字を非表示" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Mosquito Emoji"
+          }
+        }
+      }
+    },
+    "行の数: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Row Count: %@"
+          }
+        }
+      }
+    },
     "表示" : {
       "localizations" : {
         "en" : {
@@ -9350,13 +10671,33 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Decorated letters candidates"
+            "value" : "Decorative Letter Conversion"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "補足情報があれば記入してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add any additional information."
+          }
+        }
+      }
+    },
+    "複製" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate"
           }
         }
       }
@@ -9383,7 +10724,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gregorian - Japanese calendar conversion"
+            "value" : "Gregorian ⇄ Japanese Calendar Conversion"
           }
         },
         "ja" : {
@@ -9399,7 +10740,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To unlock, push the key again."
+            "value" : "Press the key again to turn it off."
           }
         },
         "ja" : {
@@ -9431,7 +10772,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Symbols (qwerty style)"
+            "value" : "Symbols (QWERTY Input)"
           }
         },
         "ja" : {
@@ -9522,6 +10863,22 @@
         }
       }
     },
+    "設定からいつでも送信の提案を停止できます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can disable send suggestions anytime from Settings."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
     "設定する" : {
       "localizations" : {
         "en" : {
@@ -9543,7 +10900,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can change settings on Settings tab anytime"
+            "value" : "You can change these settings at any time in the Settings tab."
           }
         },
         "ja" : {
@@ -9591,7 +10948,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "High-level settings"
+            "value" : "Advanced Settings"
           }
         },
         "ja" : {
@@ -9623,7 +10980,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If you mistakenly deleted letters, you could shake your device or swipe the input field with three fingers, and you can undo it."
+            "value" : "If you delete text by mistake, shake your device or swipe the input field with three fingers to undo it."
           }
         },
         "ja" : {
@@ -9634,12 +10991,72 @@
         }
       }
     },
+    "誤変換レポートについて" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About Misconversion Reports"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "誤変換レポートの送信を提案する頻度を調整します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjust how often you are prompted to send mis-conversion reports."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "誤変換レポートは第一候補ではない変換候補を選んだ場合にユーザの確認の上で送信することができます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you choose a candidate other than the first one, you can send a misconversion report after confirming it."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "誤変換レポートを送信" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send misconversion report"
+          }
+        }
+      }
+    },
     "読み" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ruby"
+            "value" : "Reading"
           }
         },
         "ja" : {
@@ -9655,7 +11072,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ruby is empty"
+            "value" : "Reading is empty"
           }
         },
         "ja" : {
@@ -9671,7 +11088,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ruby and word"
+            "value" : "Reading and Word"
           }
         },
         "ja" : {
@@ -9815,7 +11232,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You have been already using a custom tab that has identifier %@. Do you overwrap it?"
+            "value" : "A custom tab with identifier %@ is already registered. Overwrite it?"
           }
         },
         "ja" : {
@@ -9826,34 +11243,12 @@
         }
       }
     },
-    "負の値を指定すると右側の文字を削除します" : {
+    "軽く" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Negative number means delete forward"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "負の値を指定すると左にカーソルが動きます" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Negative number means moving backward"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
+            "value" : "Light"
           }
         }
       }
@@ -9865,22 +11260,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ""
-          }
-        }
-      }
-    },
-    "追加したテンプレートを選ぶと編集画面が開きます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select the template you added, and the editing view opens."
           }
         },
         "ja" : {
@@ -9913,6 +11292,49 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Added"
+          }
+        }
+      }
+    },
+    "送信されたデータはかな漢字変換システムの改善等の目的で利用されます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submitted data is used to improve the kana-kanji conversion system and related features."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "送信を提案する頻度" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt Frequency"
+          }
+        }
+      }
+    },
+    "送信前に内容を確認するポップアップが表示されます。不要な情報は右スワイプで除外できます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pop-up lets you review the contents before sending. Swipe right to remove any unnecessary information."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
           }
         }
       }
@@ -9954,7 +11376,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Very fast"
+            "value" : "Fast"
           }
         },
         "ja" : {
@@ -9965,12 +11387,12 @@
         }
       }
     },
-    "連絡先情報を読み込めるようになりました！" : {
+    "連絡先情報を変換に使う" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "azooKey can now utilize contact information!"
+            "value" : "Use contact information for conversion"
           }
         }
       }
@@ -9980,7 +11402,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Position Specification"
+            "value" : "Selection Method"
           }
         }
       }
@@ -10011,13 +11433,59 @@
         }
       }
     },
+    "選択した候補や周辺文脈などの情報をサーバに送信し、azooKeyの変換精度改善に貢献することができます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can send the selected candidate, its surrounding context, and other information to help improve azooKey's conversion accuracy."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "配置" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placement"
+          }
+        }
+      }
+    },
+    "配置プレビュー" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placement Preview"
+          }
+        }
+      }
+    },
+    "配置を変更" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Placement"
+          }
+        }
+      }
+    },
     "長押し" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longpress"
+            "value" : "Long Press"
           }
         },
         "ja" : {
@@ -10033,7 +11501,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longpress action"
+            "value" : "Long-Press Action"
           }
         },
         "ja" : {
@@ -10049,7 +11517,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edit longpress action"
+            "value" : "Edit Long-Press Action"
           }
         },
         "ja" : {
@@ -10065,13 +11533,43 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selectable variations when you longpress this key"
+            "value" : "Long-Press Variations"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : ""
+          }
+        }
+      }
+    },
+    "長押しの長さ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long-Press Duration"
+          }
+        }
+      }
+    },
+    "長押しバリエーション" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long-Press Variations"
+          }
+        }
+      }
+    },
+    "長押しバリエーションが設定されている場合長押しアクションは動作しません" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long-press actions do not work when long-press variations are configured."
           }
         }
       }
@@ -10113,7 +11611,24 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blue framed part"
+            "value" : "Blue-Outlined Area"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "頻繁" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequently"
           }
         },
         "ja" : {
@@ -10140,6 +11655,16 @@
         }
       }
     },
+    "高" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High"
+          }
+        }
+      }
+    },
     "高度" : {
       "localizations" : {
         "en" : {
@@ -10156,12 +11681,23 @@
         }
       }
     },
+    "高度な変換アルゴリズム「Zenzai」を利用します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the advanced conversion algorithm Zenzai."
+          }
+        }
+      }
+    },
     "黄色枠部分" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yellow framed part"
+            "value" : "Yellow-Outlined Area"
           }
         },
         "ja" : {

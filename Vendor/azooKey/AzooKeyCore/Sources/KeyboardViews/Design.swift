@@ -16,34 +16,54 @@ public struct TabDependentDesign {
     let horizontalKeyCount: CGFloat
     let verticalKeyCount: CGFloat
     let orientation: KeyboardOrientation
+    let layoutContext: KeyboardLayoutContext
 
     private var interfaceWidth: CGFloat
     private var interfaceHeight: CGFloat
 
-    public init(width: Int, height: Int, interfaceSize: CGSize, orientation: KeyboardOrientation) {
+    /// Keep the total key and spacing ratios at the standard QWERTY layout once
+    /// the layout has more than ten horizontal keys.
+    private var horizontalKeyCountForSizing: CGFloat {
+        min(horizontalKeyCount, 10)
+    }
+
+    public init(
+        width: Int,
+        height: Int,
+        interfaceSize: CGSize,
+        layoutContext: KeyboardLayoutContext
+    ) {
         self.horizontalKeyCount = CGFloat(width)
         self.verticalKeyCount = CGFloat(height)
-        self.orientation = orientation
+        self.orientation = layoutContext.orientation
+        self.layoutContext = layoutContext
         self.interfaceWidth = interfaceSize.width
         self.interfaceHeight = interfaceSize.height
     }
 
-    public init(width: CGFloat, height: CGFloat, interfaceSize: CGSize, orientation: KeyboardOrientation) {
+    public init(
+        width: CGFloat,
+        height: CGFloat,
+        interfaceSize: CGSize,
+        layoutContext: KeyboardLayoutContext
+    ) {
         self.horizontalKeyCount = width
         self.verticalKeyCount = height
-        self.orientation = orientation
+        self.orientation = layoutContext.orientation
+        self.layoutContext = layoutContext
         self.interfaceWidth = interfaceSize.width
         self.interfaceHeight = interfaceSize.height
     }
 
     /// screenWidthとhorizontalKeyCountに依存
     var keyViewWidth: CGFloat {
+        let horizontalKeyCountForSizing = self.horizontalKeyCountForSizing
         let coefficient: CGFloat
         switch orientation {
         case .vertical:
-            coefficient = 5 / (5.1 + horizontalKeyCount / 10)
+            coefficient = 5 / (5.1 + horizontalKeyCountForSizing / 10)
         case .horizontal:
-            coefficient = 10 / (10.2 + horizontalKeyCount * 0.28)
+            coefficient = 10 / (10.2 + horizontalKeyCountForSizing * 0.28)
         }
         return interfaceWidth / horizontalKeyCount * coefficient
     }
@@ -60,7 +80,7 @@ public struct TabDependentDesign {
 
     // resultViewの幅を全体から引いたもの。キーを配置して良い部分の高さ。
     @MainActor var keysHeight: CGFloat {
-        interfaceHeight - (Design.keyboardBarHeight(interfaceHeight: interfaceHeight, orientation: orientation) + 12)
+        interfaceHeight - (Design.keyboardBarHeight(interfaceHeight: interfaceHeight, context: layoutContext) + 12)
     }
 
     /// This property is equivarent to `CGSize(width: keyViewWidth, height: keyViewHeight)`. if you want to use only either of two, call `keyViewWidth` or `keyViewHeight` directly.
@@ -69,12 +89,16 @@ public struct TabDependentDesign {
     }
 
     var verticalSpacing: CGFloat {
-        switch orientation {
+        let spacing = switch orientation {
         case .vertical:
-            return interfaceWidth / 50
+            interfaceWidth / 50
         case .horizontal:
-            return interfaceWidth / 107
+            interfaceWidth / 107
         }
+        guard verticalKeyCount > 4 else {
+            return spacing
+        }
+        return spacing * 3 / (verticalKeyCount - 1)
     }
 
     /// screenWidthとhorizontalKeyCountとkeyViewWidthに依存
@@ -82,45 +106,23 @@ public struct TabDependentDesign {
         if horizontalKeyCount <= 1 {
             return 0
         }
+        let horizontalKeyCountForSizing = self.horizontalKeyCountForSizing
         let coefficient: CGFloat
         switch orientation {
         case .vertical:
-            coefficient = (5 + horizontalKeyCount) / (7.5 + horizontalKeyCount)
+            coefficient = (5 + horizontalKeyCountForSizing) / (7.5 + horizontalKeyCountForSizing)
         case .horizontal:
-            coefficient = (8 + horizontalKeyCount) / (10 + horizontalKeyCount * 1.3)
+            coefficient = (8 + horizontalKeyCountForSizing) / (10 + horizontalKeyCountForSizing * 1.3)
         }
         return (interfaceWidth - keyViewWidth * horizontalKeyCount) / (horizontalKeyCount - 1) * coefficient
     }
 
-    func keyViewWidth(widthCount: Int) -> CGFloat {
-        keyViewWidth * CGFloat(widthCount) + horizontalSpacing * CGFloat(widthCount - 1)
+    func keyViewWidth(widthCount: CGFloat) -> CGFloat {
+        keyViewWidth * widthCount + horizontalSpacing * (widthCount - 1)
     }
 
-    @MainActor func keyViewHeight(heightCount: Int) -> CGFloat {
-        keyViewHeight * CGFloat(heightCount) + verticalSpacing * CGFloat(heightCount - 1)
-    }
-
-    var qwertySpaceKeyWidth: CGFloat {
-        keyViewWidth * 5
-    }
-
-    var qwertyEnterKeyWidth: CGFloat {
-        keyViewWidth * 3
-    }
-
-    func qwertyScaledKeyWidth(normal: Int, for count: Int) -> CGFloat {
-        let width = keyViewWidth * CGFloat(normal) + horizontalSpacing * CGFloat(normal - 1)
-        let spacing = horizontalSpacing * CGFloat(count - 1)
-        return (width - spacing) / CGFloat(count)
-    }
-
-    func qwertyFunctionalKeyWidth(normal: Int, functional: Int, enter: Int = 0, space: Int = 0) -> CGFloat {
-        let maxWidth = keyViewWidth * horizontalKeyCount + horizontalSpacing * (horizontalKeyCount - 1)
-        let spacing = horizontalSpacing * CGFloat(normal + functional + space + enter - 1)
-        let normalKeyWidth = keyViewWidth * CGFloat(normal)
-        let spaceKeyWidth = qwertySpaceKeyWidth * CGFloat(space)
-        let enterKeyWidth = qwertyEnterKeyWidth * CGFloat(enter)
-        return (maxWidth - (spacing + normalKeyWidth + spaceKeyWidth + enterKeyWidth)) / CGFloat(functional)
+    @MainActor func keyViewHeight(heightCount: CGFloat) -> CGFloat {
+        keyViewHeight * heightCount + verticalSpacing * (heightCount - 1)
     }
 }
 
@@ -131,7 +133,7 @@ public enum Design {
     public static let language = Language.default
 
     /// レイアウトのモード
-    enum LayoutMode {
+    private enum LayoutMode {
         case phoneVertical
         case phoneHorizontal
         case padVertical
@@ -140,47 +142,52 @@ public enum Design {
 
     /// レイアウトモードを決定する
     /// 特に、iPadでフローティングキーボードを利用する場合は`phoneVertical`になる。
-    @MainActor private static func layoutMode(orientation: KeyboardOrientation) -> LayoutMode {
-        // TODO: この実装は検証される必要がある
-        let usePadMode = UIDevice.current.userInterfaceIdiom == .pad
-        // floating keyboardの場合
-        if usePadMode, SemiStaticStates.shared.screenWidth < 400 {
+    private static func layoutMode(context: KeyboardLayoutContext) -> LayoutMode {
+        if context.idiom == .pad, context.containerWidth < 400 {
             return .phoneVertical
         }
-        switch (orientation, usePadMode) {
-        case (.vertical, false):
+        switch (context.orientation, context.idiom) {
+        case (.vertical, .phone):
             return .phoneVertical
-        case (.vertical, true):
+        case (.vertical, .pad):
             return .padVertical
-        case (.horizontal, false):
+        case (.horizontal, .phone):
             return .phoneHorizontal
-        case (.horizontal, true):
+        case (.horizontal, .pad):
             return .padHorizontal
         }
     }
+    public static var keyboardScreenBottomPadding: CGFloat {
+        2
+    }
 
     /// This property calculate suitable width for normal keyView.
-    @MainActor public static func keyboardScreenHeight(upsideComponent: UpsideComponent?, orientation: KeyboardOrientation) -> CGFloat {
-        keyboardHeight(screenWidth: SemiStaticStates.shared.screenWidth, orientation: orientation, upsideComponent: upsideComponent) + 2
+    public static func keyboardScreenHeight(
+        context: KeyboardLayoutContext,
+        upsideComponent: UpsideComponent?
+    ) -> CGFloat {
+        keyboardHeight(context: context, upsideComponent: upsideComponent) + keyboardScreenBottomPadding
     }
 
     /// screenWidthに依存して決定する
     /// 12はresultViewのpadding
-    @MainActor public static func keyboardHeight(screenWidth: CGFloat, orientation: KeyboardOrientation, upsideComponent: UpsideComponent? = nil) -> CGFloat {
+    public static func keyboardHeight(
+        context: KeyboardLayoutContext,
+        upsideComponent: UpsideComponent? = nil
+    ) -> CGFloat {
         let scale: CGFloat
         if let upsideComponent {
-            switch orientation {
+            switch context.orientation {
             case .vertical:
-                scale = min(2.2, SemiStaticStates.shared.keyboardHeightScale + upsideComponentScale(upsideComponent).vertical)
+                scale = min(2.2, 1.0 + upsideComponentScale(upsideComponent).vertical)
             case .horizontal:
-                scale = min(2.2, SemiStaticStates.shared.keyboardHeightScale + upsideComponentScale(upsideComponent).horizontal)
+                scale = min(2.2, 1.0 + upsideComponentScale(upsideComponent).horizontal)
             }
         } else {
-            scale = SemiStaticStates.shared.keyboardHeightScale
+            scale = 1
         }
-        // 安全装置として、widthが本来のscreenWidthを超えないようにする。
-        let width = min(screenWidth, SemiStaticStates.shared.screenWidth)
-        switch layoutMode(orientation: orientation) {
+        let width = max(0, context.containerWidth)
+        switch layoutMode(context: context) {
         case .phoneVertical:
             return 51 / 74 * width * scale + 12
         case .padVertical:
@@ -196,15 +203,26 @@ public enum Design {
         switch component {
         case .search:
             return (vertical: 0.5, horizontal: 0.5)
+        case .supplementaryCandidates:
+            return (vertical: 0.15, horizontal: 0.15)
+        case .reportSuggestion:
+            return (vertical: 0.2, horizontal: 0.2)
         }
     }
 
-    @MainActor static func upsideComponentHeight(_ component: UpsideComponent, orientation: KeyboardOrientation) -> CGFloat {
-        Design.keyboardHeight(screenWidth: SemiStaticStates.shared.screenWidth, orientation: orientation, upsideComponent: component) - Design.keyboardHeight(screenWidth: SemiStaticStates.shared.screenWidth, orientation: orientation, upsideComponent: nil)
+    public static func upsideComponentHeight(
+        _ component: UpsideComponent,
+        context: KeyboardLayoutContext
+    ) -> CGFloat {
+        Design.keyboardHeight(context: context, upsideComponent: component)
+            - Design.keyboardHeight(context: context, upsideComponent: nil)
     }
     /// バー部分の高さは`interfaceHeight`に基づいて決定する
-    @MainActor static func keyboardBarHeight(interfaceHeight: CGFloat, orientation: KeyboardOrientation) -> CGFloat {
-        switch layoutMode(orientation: orientation) {
+    static func keyboardBarHeight(
+        interfaceHeight: CGFloat,
+        context: KeyboardLayoutContext
+    ) -> CGFloat {
+        switch layoutMode(context: context) {
         case .phoneVertical:
             return (interfaceHeight - 12) * 37 / 204
         // return screenWidth / 8
@@ -220,14 +238,18 @@ public enum Design {
         }
     }
 
-    @MainActor static func largeTextViewFontSize(_ text: String, upsideComponent: UpsideComponent?, orientation: KeyboardOrientation) -> CGFloat {
+    @MainActor static func largeTextViewFontSize(
+        _ text: String,
+        upsideComponent: UpsideComponent?,
+        context: KeyboardLayoutContext
+    ) -> CGFloat {
         let font = UIFont.systemFont(ofSize: 10)
         let size = text.size(withAttributes: [.font: font])
         // 閉じるボタンの高さの分
-        return (self.keyboardScreenHeight(upsideComponent: upsideComponent, orientation: orientation) * 0.85) / size.height * 10
+        return (self.keyboardScreenHeight(context: context, upsideComponent: upsideComponent) * 0.85) / size.height * 10
     }
 
-    public enum Fonts {
+    public enum Fonts: Sendable {
         case `default`
         func azooKeyIconFont(fixedSize: CGFloat) -> Font {
             Font.custom("AzooKeyIcon-Regular", fixedSize: fixedSize)
@@ -256,6 +278,22 @@ public enum Design {
             Font.system(size: fontSize ?? resultViewFontSize(userPrefrerence: userSizePrefrerence)).weight(theme.textFont.weight)
         }
 
+        func forceJapaneseFont(text: String) -> AttributedString {
+            var attributedString = AttributedString(text)
+            attributedString.languageIdentifier = "ja"
+            return attributedString
+        }
+
+        func forceJapaneseFont(text: String, theme: ThemeData<some ApplicationSpecificTheme>, userSizePrefrerence: CGFloat) -> AttributedString {
+            let baseFont = self.resultViewFont(theme: theme, userSizePrefrerence: userSizePrefrerence)
+
+            var attributedString = AttributedString(text)
+            attributedString.languageIdentifier = "ja"
+            attributedString.font = baseFont
+
+            return attributedString
+        }
+
         enum LabelFontSizeStrategy {
             case max
             case xlarge
@@ -263,6 +301,7 @@ public enum Design {
             case medium
             case small
             case xsmall
+            case xxsmall
 
             var scale: CGFloat {
                 switch self {
@@ -276,6 +315,8 @@ public enum Design {
                     return 0.7
                 case .xsmall:
                     return 0.6
+                case .xxsmall:
+                    return 0.5
                 }
             }
         }
@@ -299,7 +340,7 @@ public enum Design {
             return size
         }
 
-        @MainActor func keyLabelFont(text: String, width: CGFloat, fontSize: LabelFontSizeStrategy, userDecidedSize: CGFloat, layout: KeyboardLayout, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
+        @MainActor func keyLabelFont(text: String, width: CGFloat, fontSize: LabelFontSizeStrategy, userDecidedSize: CGFloat, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
             if case .max = fontSize {
                 let size = self.getMaximumFontSize(for: text, width: width, maxFontSize: 100)
                 return Font.system(size: size, weight: theme.textFont.weight, design: .default)
@@ -308,68 +349,49 @@ public enum Design {
             if userDecidedSize != -1 {
                 return .system(size: userDecidedSize * fontSize.scale, weight: theme.textFont.weight, design: .default)
             }
-            let maxFontSize: Int
-            switch layout {
-            case .flick:
-                maxFontSize = Int(21 * fontSize.scale)
-            case .qwerty:
-                maxFontSize = Int(25 * fontSize.scale)
+            let maxFontSize = if text.count == 1 {
+                Int(25 * fontSize.scale)
+            } else {
+                Int(22 * fontSize.scale)
             }
             let size = self.getMaximumFontSize(for: text, width: width, maxFontSize: maxFontSize)
             return Font.system(size: size, weight: theme.textFont.weight, design: .default)
         }
     }
 
-    public enum Colors {
+    public enum Colors: Sendable {
         case `default`
 
         public var backGroundColor: Color {
             PositiveFingerKeyboardPalette.color(named: "BackGroundColor_iOS15")
         }
 
+        public var nativeSpecialKeyColor: Color {
+            PositiveFingerKeyboardPalette.color(named: "NativeSpecialKeyColor")
+        }
+
         public var specialEnterKeyColor: Color {
             PositiveFingerKeyboardPalette.color(named: "OpenKeyColor")
         }
 
-        public func normalKeyColor(layout: KeyboardLayout) -> Color {
-            switch layout {
-            case .flick:
-                return PositiveFingerKeyboardPalette.color(named: "NormalKeyColor")
-            case .qwerty:
-                return PositiveFingerKeyboardPalette.color(named: "RomanKeyColor")
-            }
+        public var normalKeyColor: Color {
+            PositiveFingerKeyboardPalette.color(named: "NormalKeyColor")
         }
 
         public var specialKeyColor: Color {
             PositiveFingerKeyboardPalette.color(named: "TabKeyColor_iOS15")
         }
 
-        public func highlightedKeyColor(layout: KeyboardLayout) -> Color {
-            switch layout {
-            case .flick:
-                return PositiveFingerKeyboardPalette.color(named: "HighlightedKeyColor")
-            case .qwerty:
-                return PositiveFingerKeyboardPalette.color(named: "RomanHighlightedKeyColor")
-            }
+        public var highlightedKeyColor: Color {
+            PositiveFingerKeyboardPalette.color(named: "HighlightedKeyColor")
         }
 
-        public func suggestKeyColor(layout: KeyboardLayout) -> Color {
-            switch layout {
-            case .flick:
-                return .systemGray4
-            case .qwerty:
-                return PositiveFingerKeyboardPalette.color(named: "RomanHighlightedKeyColor")
-            }
-        }
-
-        public func prominentBackgroundColor(_ theme: ThemeData<some ApplicationSpecificTheme>) -> Color {
-            ColorTools.hsv(theme.resultBackgroundColor.color) { h, s, v, a in
-                Color(hue: h, saturation: s, brightness: min(1, 0.7 * v + 0.3), opacity: min(1, 0.8 * a + 0.2 ))
-            } ?? theme.normalKeyFillColor.color
+        public var suggestKeyColor: Color {
+            .white
         }
     }
 
-    public enum Language {
+    public enum Language: Sendable {
         case `default`
 
         func getEnterKeyText(_ state: EnterKeyState) -> String {

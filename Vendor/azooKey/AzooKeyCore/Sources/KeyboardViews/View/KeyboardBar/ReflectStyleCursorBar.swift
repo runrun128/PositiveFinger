@@ -25,6 +25,7 @@ private struct CursorBarState: Equatable, Hashable, Sendable {
     }
 
     mutating func updateLine(leftText: String, rightText: String) {
+        debug("CursorBarState.updateLine", leftText, rightText, itemCount, line)
         var left = leftText.map {String($0)}
         if let index = left.firstIndex(of: "\n"), index != left.endIndex - 1 {
             left.removeFirst(index + 1)
@@ -43,6 +44,7 @@ private struct CursorBarState: Equatable, Hashable, Sendable {
 
     @MainActor mutating fileprivate func move(_ count: Int, actionManager: some UserActionManager, variableStates: VariableStates) {
         if centerIndex + count < -1 || line.count < centerIndex + count {
+            debug("CursorBarState.move rejected", centerIndex, count, line)
             return
         }
         displayLeftIndex += count
@@ -160,7 +162,7 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                     // offsetを計算する
                     // タップした位置を理解する
                     // 左端がx=0の座標系で考える。
-                    let center_x = variableStates.interfacePosition.x + SemiStaticStates.shared.screenWidth / 2
+                    let center_x = variableStates.interfacePosition.x + variableStates.containerWidth / 2
                     let x = value.startLocation.x
                     // あpい|う え
                     // pの位置をタップした場合、このdiffは-1*itemWidthに近い値になる
@@ -240,12 +242,13 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                     .font(symbolFont(size: 18))
                     .foregroundStyle(symbolsColor)
                     .padding()
-                    .overlay(
+                    .overlay {
                         TouchDownAndTouchUpGestureView {
                             self.startLongPress(offset: -1)
                         } touchMovedCallBack: { state in
                             if state.distance > 20 { // 20以上動いたらダメ
                                 self.longPressTask?.cancel()
+                                debug("touch failed")
                             }
                         } touchUpCallBack: { gestureState in
                             //                            self.action.registerLongPressActionEnd(.init(start: [], repeat: [.moveCursor(-1)]))
@@ -257,7 +260,7 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                                 KeyboardFeedback<Extension>.tabOrOtherKey()
                             }
                         }
-                    )
+                    }
                 Spacer()
                 Text(verbatim: "│")
                     .font(.system(size: fontSize + 4))
@@ -268,12 +271,13 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                     .font(symbolFont(size: 18))
                     .foregroundStyle(symbolsColor)
                     .padding()
-                    .overlay(
+                    .overlay {
                         TouchDownAndTouchUpGestureView {
                             self.startLongPress(offset: 1)
                         } touchMovedCallBack: { state in
                             if state.distance > 20 { // 20以上動いたらダメ
                                 self.longPressTask?.cancel()
+                                debug("touch failed")
                             }
                         } touchUpCallBack: { gestureState in
                             self.longPressTask?.cancel()
@@ -284,20 +288,22 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                                 KeyboardFeedback<Extension>.tabOrOtherKey()
                             }
                         }
-                    )
+                    }
             }
         }
     }
 
     var body: some View {
         background
-            .overlay(foregroundButtons)
+            .overlay {
+                foregroundButtons
+            }
             .onAppear {
                 cursorBarState.updateItemCount(viewWidth: viewWidth, itemWidth: itemWidth)
                 let surroundingText = variableStates.surroundingText
                 cursorBarState.updateLine(leftText: surroundingText.leftSideText + surroundingText.centerText, rightText: surroundingText.rightSideText)
             }
-            .onChange(of: variableStates.surroundingText) { newValue in
+            .onChange(of: variableStates.surroundingText) { (_, newValue) in
                 withAnimation(.easeOut(duration: 0.1)) {
                     cursorBarState.updateLine(leftText: newValue.leftSideText + newValue.centerText, rightText: newValue.rightSideText)
                 }

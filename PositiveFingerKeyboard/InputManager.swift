@@ -7,39 +7,44 @@
 //
 
 import AzooKeyUtils
-import KanaKanjiConverterModule
+import CoreText
+import CustardKit
+import FoundationModels
+import KanaKanjiConverterModuleWithDefaultDictionary
+import KeyboardExtensionUtils
 import KeyboardViews
 import OrderedCollections
 import SwiftUtils
 import UIKit
 
-@MainActor final class InputManager {
+final class InputManager {
     // 入力中の文字列を管理する構造体
     private(set) var composingText = ComposingText()
     // 表示される文字列を管理するクラス
-    private(set) var displayedTextManager = DisplayedTextManager()
+    private(set) var displayedTextManager: DisplayedTextManager
     // TODO: displayedTextManagerとliveConversionManagerを何らかの形で統合したい
     // ライブ変換を管理するクラス
-    var liveConversionManager = LiveConversionManager()
+    var liveConversionManager: LiveConversionManager
     // (ゼロクエリの)予測変換を管理するクラス
     var predictionManager = PredictionManager()
     // セレクトされているか否か、現在入力中の文字全体がセレクトされているかどうかである。
     // TODO: isSelectedはdisplayedTextManagerが持っているべき
     var isSelected = false
+    /// かな漢字変換を受け持つ変換器。
+    @MainActor private lazy var kanaKanjiConverter = KanaKanjiConverter.withDefaultDictionary()
 
+    init() {
+        @KeyboardSetting(.liveConversion) var liveConversion
+        @KeyboardSetting(.markedTextSetting) var markedTextSetting
+
+        self.displayedTextManager = DisplayedTextManager(isLiveConversionEnabled: liveConversion, isMarkedTextEnabled: markedTextSetting != .disabled)
+        self.liveConversionManager = LiveConversionManager(enabled: liveConversion)
+    }
     // キーボードの言語
     private var keyboardLanguage: KeyboardLanguage = .ja_JP
-    func setKeyboardLanguage(_ value: KeyboardLanguage) {
+    @MainActor func setKeyboardLanguage(_ value: KeyboardLanguage) {
         self.keyboardLanguage = value
         self.kanaKanjiConverter.setKeyboardLanguage(value)
-    }
-
-    /// システム側でproxyを操作した結果、`textDidChange`などがよばれてしまう場合に、その呼び出しをスキップするため、フラグを事前に立てる
-    private var previousSystemOperation: SystemOperationType?
-    enum SystemOperationType {
-        case moveCursor
-        case setMarkedText
-        case removeSelection
     }
 
     // 再変換機能の提供のために用いる辞書
@@ -60,8 +65,8 @@ import UIKit
         }
     }
 
-    func getSurroundingText() -> (leftText: String, center: String, rightText: String) {
-        let left = adjustLeftString(self.displayedTextManager.documentContextBeforeInput ?? "")
+    @MainActor func getSurroundingText() -> (leftText: String, center: String, rightText: String) {
+        let left = adjustLeftString(self.displayedTextManager.documentContextBeforeInput(ignoreComposition: true) ?? "")
         let center = self.displayedTextManager.selectedText ?? ""
         let right = self.displayedTextManager.documentContextAfterInput ?? ""
 
@@ -76,7 +81,29 @@ import UIKit
         self.composingText
     }
 
-    private func getConvertRequestOptions(inputStylePreference: InputStyle? = nil) -> ConvertRequestOptions {
+    func getCandidate(for forms: [CharacterForm]) -> Candidate {
+        var text = self.composingText.convertTarget
+        for form in forms {
+            switch form {
+            case .hiragana:
+                text = text.toHiragana()
+            case .katakana:
+                text = text.toKatakana()
+            case .halfwidthKatakana:
+                text = text.toKatakana().applyingTransform(.fullwidthToHalfwidth, reverse: false)!
+            case .uppercase:
+                text = text.uppercased()
+            case .lowercase:
+                text = text.lowercased()
+            }
+        }
+        return .init(text: text, value: 0, composingCount: .surfaceCount(self.composingText.convertTargetCursorPosition), lastMid: MIDData.一般.mid, data: [])
+    }
+
+    private static let memoryDirectoryURL = (try? FileManager.default.url(for: .libraryDirectory, in: .userDomainMask, appropriateFor: nil, create: false)) ?? sharedContainerURL
+    private static let sharedContainerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupKey)!
+
+    @MainActor private func getConvertRequestOptions(inputStylePreference: InputStyle? = nil) -> ConvertRequestOptions {
         let requireJapanesePrediction: Bool
         let requireEnglishPrediction: Bool
         switch (isSelected, inputStylePreference ?? .direct) {
@@ -89,34 +116,51 @@ import UIKit
         case (false, .roman2kana):
             requireJapanesePrediction = keyboardLanguage == .ja_JP
             requireEnglishPrediction = keyboardLanguage == .en_US
+        case (false, .mapped):
+            requireJapanesePrediction = keyboardLanguage == .ja_JP
+            requireEnglishPrediction = false
         }
         @KeyboardSetting(.typographyLetter) var typographyLetterCandidate
-        @KeyboardSetting(.unicodeCandidate) var unicodeCandidate
         @KeyboardSetting(.englishCandidate) var englishCandidateInRoman2KanaInput
-        @KeyboardSetting(.fullRomanCandidate) var fullWidthRomanCandidate
-        @KeyboardSetting(.halfKanaCandidate) var halfWidthKanaCandidate
-        @KeyboardSetting(.learningType) var learningType
+
+        var providers: [any SpecialCandidateProvider] = [.calendar, .commaSeparatedNumber, .emailAddress, .timeExpression, .unicode, .version]
+        if typographyLetterCandidate {
+            providers.append(.typography)
+        }
+
+        // Positive Finger does not bundle the Zenzai model. Keep the offline
+        // dictionary converter active so no weight loading is attempted.
+        let zenzaiMode: ConvertRequestOptions.ZenzaiMode = .off
 
         return ConvertRequestOptions(
             N_best: 10,
-            requireJapanesePrediction: requireJapanesePrediction,
-            requireEnglishPrediction: requireEnglishPrediction,
+            requireJapanesePrediction: .autoMix,
+            requireEnglishPrediction: .autoMix,
             keyboardLanguage: keyboardLanguage,
             // KeyboardSettingsを注入
-            typographyLetterCandidate: typographyLetterCandidate,
-            unicodeCandidate: unicodeCandidate,
             englishCandidateInRoman2KanaInput: englishCandidateInRoman2KanaInput,
-            fullWidthRomanCandidate: fullWidthRomanCandidate,
-            halfWidthKanaCandidate: halfWidthKanaCandidate,
+            fullWidthRomanCandidate: true,
+            halfWidthKanaCandidate: true,
+            // Never persist what the user types.
             learningType: .nothing,
             maxMemoryCount: 65536,
             shouldResetMemory: MemoryResetCondition.shouldReset(),
-            dictionaryResourceURL: Self.dictionaryResourceURL,
             memoryDirectoryURL: Self.memoryDirectoryURL,
             sharedContainerURL: Self.sharedContainerURL,
             textReplacer: self.textReplacer,
-            metadata: .init(appVersionString: SharedStore.currentAppVersion?.description ?? "Unknown")
-        )
+            specialCandidateProviders: providers,
+            zenzaiMode: zenzaiMode,
+            metadata: .init(versionString: "azooKey version " + (SharedStore.currentAppVersion?.description ?? "Unknown")))
+    }
+
+    @MainActor private func getConvertRequestOptionsForPrediction() -> (ConvertRequestOptions, denylist: Set<String>) {
+        // 絵文字変換が無効になっている場合、予測変換からも絵文字を抜く
+        var options = getConvertRequestOptions()
+        @KeyboardSetting(.additionalSystemDictionarySetting) var additionalSystemDictionarySetting
+        if additionalSystemDictionarySetting.systemDictionarySettings[.emoji]?.enabled == false {
+            options.textReplacer = .empty
+        }
+        return (options, additionalSystemDictionarySetting.systemDictionarySettings[.emoji]?.denylist ?? [])
     }
 
     private func updateLog(candidate: Candidate) {
@@ -144,6 +188,7 @@ import UIKit
         while rubyLog.count > 100 {  // 最大100個までログを取る
             rubyLog.removeFirst()
         }
+        debug("rubyLog", rubyLog)
     }
 
     /// ルビ(ひらがな)を返す
@@ -160,46 +205,34 @@ import UIKit
         }
         // {hiragana}*{known word}のパターンを救う
         do {
-            for (word, ruby) in rubyLog {
-                if text.hasSuffix(word) {
-                    if text.dropLast(word.count).isKana {
-                        return (text.dropLast(word.count) + ruby).toHiragana()
-                    }
+            for (word, ruby) in rubyLog where text.hasSuffix(word) {
+                if text.dropLast(word.count).isKana {
+                    return (text.dropLast(word.count) + ruby).toHiragana()
                 }
             }
         }
         // {known word}{hiragana}*のパターンを救う
         do {
-            for (word, ruby) in rubyLog {
-                if text.hasPrefix(word) {
-                    if text.dropFirst(word.count).isKana {
-                        return (ruby + text.dropFirst(word.count)).toHiragana()
-                    }
+            for (word, ruby) in rubyLog where text.hasPrefix(word) {
+                if text.dropFirst(word.count).isKana {
+                    return (ruby + text.dropFirst(word.count)).toHiragana()
                 }
             }
         }
         return nil
     }
-
-    /// かな漢字変換を受け持つ変換器。
-    private var kanaKanjiConverter = KanaKanjiConverter()
     /// 置換機
     private var textReplacer = TextReplacer(emojiDataProvider: {
         // 読み込むファイルはバージョンごとに変更する必要がある
-        if #available(iOS 17.4, *) {
-            Bundle.main.bundleURL.appendingPathComponent("emoji_all_E15.1.txt.gen", isDirectory: false)
-        } else if #available(iOS 16.4, *) {
-            Bundle.main.bundleURL.appendingPathComponent("emoji_all_E15.0.txt.gen", isDirectory: false)
-        } else if #available(iOS 15.4, *) {
-            Bundle.main.bundleURL.appendingPathComponent("emoji_all_E14.0.txt.gen", isDirectory: false)
+        if #available(iOS 26.4, *) {
+            Bundle.main.bundleURL.appendingPathComponent("emoji_all_E17.0.txt", isDirectory: false)
+        } else if #available(iOS 18.4, *) {
+            Bundle.main.bundleURL.appendingPathComponent("emoji_all_E16.0.txt", isDirectory: false)
         } else {
-            Bundle.main.bundleURL.appendingPathComponent("emoji_all_E13.1.txt.gen", isDirectory: false)
+            // in this case, always satisfies #available(iOS 17.4, *)
+            Bundle.main.bundleURL.appendingPathComponent("emoji_all_E15.1.txt", isDirectory: false)
         }
     })
-
-    func sendToDicdataStore(_ data: DicdataStore.Notification) {
-        self.kanaKanjiConverter.sendToDicdataStore(data)
-    }
 
     func setTextDocumentProxy(_ proxy: AnyTextDocumentProxy) {
         self.displayedTextManager.setTextDocumentProxy(proxy)
@@ -209,12 +242,11 @@ import UIKit
         self.updateResult = updateResult
     }
 
-    func getPreviousSystemOperation() -> SystemOperationType? {
-        if let previousSystemOperation {
-            self.previousSystemOperation = nil
-            return previousSystemOperation
-        }
-        return nil
+    @MainActor
+    func consumeExpectedEdit(beforeLeft: String, beforeCenter: String, beforeRight: String, afterLeft: String, afterCenter: String, afterRight: String) -> ExpectedEditTracker.Consumption {
+        let before = ObservedTextState(left: beforeLeft, center: beforeCenter, right: beforeRight)
+        let after = ObservedTextState(left: afterLeft, center: afterCenter, right: afterRight)
+        return self.displayedTextManager.consumeExpectedEdit(before: before, after: after)
     }
 
     /// 結果の更新
@@ -233,9 +265,22 @@ import UIKit
         return results
     }
 
+    /// 絵文字候補のクリーニング
+    @MainActor func cleaningEmojiPredictionCandidates(candidates: consuming [PostCompositionPredictionCandidate], denylist: Set<String>) -> [PostCompositionPredictionCandidate] {
+        candidates.filter {
+            // variation selectorを外す
+            let normalized = String($0.text.unicodeScalars.filter { $0.value != 0xFE0F })
+            // 1文字でもdenylistに含まれるものがあったらエラー
+            return normalized.allSatisfy({!denylist.contains(String($0))})
+        }
+
+    }
+
     /// 確定直後に呼ぶ
-    func updatePostCompositionPredictionCandidates(candidate: Candidate) {
-        let results = self.kanaKanjiConverter.requestPostCompositionPredictionCandidates(leftSideCandidate: candidate, options: getConvertRequestOptions())
+    @MainActor func updatePostCompositionPredictionCandidates(candidate: Candidate) {
+        let (options, denylist) = getConvertRequestOptionsForPrediction()
+        var results = self.kanaKanjiConverter.requestPostCompositionPredictionCandidates(leftSideCandidate: candidate, options: options)
+        results = self.cleaningEmojiPredictionCandidates(candidates: results, denylist: denylist)
         predictionManager.updateAfterComplete(candidate: candidate, textChangedCount: self.displayedTextManager.getTextChangedCount())
         if let updateResult {
             updateResult {
@@ -245,13 +290,17 @@ import UIKit
     }
 
     /// 予測変換を選んだ後に呼ぶ
-    func postCompositionPredictionCandidateSelected(candidate: PostCompositionPredictionCandidate) {
+    @MainActor func postCompositionPredictionCandidateSelected(candidate: PostCompositionPredictionCandidate) {
         guard let lastUsedCandidate = predictionManager.getLastCandidate() else {
             return
         }
         // Prediction learning is disabled for privacy.
         let newCandidate = candidate.join(to: lastUsedCandidate)
-        let results = self.kanaKanjiConverter.requestPostCompositionPredictionCandidates(leftSideCandidate: newCandidate, options: getConvertRequestOptions())
+
+        // 絵文字変換が無効になっている場合、予測変換からも絵文字を抜く
+        let (options, denylist) = getConvertRequestOptionsForPrediction()
+        var results = self.kanaKanjiConverter.requestPostCompositionPredictionCandidates(leftSideCandidate: newCandidate, options: options)
+        results = self.cleaningEmojiPredictionCandidates(candidates: results, denylist: denylist)
         predictionManager.update(candidate: newCandidate, textChangedCount: self.displayedTextManager.getTextChangedCount())
         if let updateResult {
             updateResult {
@@ -275,21 +324,18 @@ import UIKit
     }
 
     /// `composingText`に入力されていた全体が変換された後に呼ばれる関数
-    private func conversionCompleted(candidate: Candidate) {
+    @MainActor private func conversionCompleted(candidate: Candidate) {
         // 予測変換を更新する
         self.updatePostCompositionPredictionCandidates(candidate: candidate)
     }
 
     /// 変換を選択した場合に呼ばれる
-    func complete(candidate: Candidate) {
+    @MainActor func complete(candidate: Candidate) {
         self.updateLog(candidate: candidate)
         if !isSelected {
             PositiveKeyboardTracker.shared.processCommittedText(candidate.text)
         }
-        self.composingText.prefixComplete(correspondingCount: candidate.correspondingCount)
-        if self.displayedTextManager.shouldSkipMarkedTextChange {
-            self.previousSystemOperation = .setMarkedText
-        }
+        self.composingText.prefixComplete(composingCount: candidate.composingCount)
         self.displayedTextManager.updateComposingText(composingText: self.composingText, completedPrefix: candidate.text, isSelected: self.isSelected)
         // Input learning is disabled to keep entered text out of persistent storage.
         guard !self.composingText.isEmpty else {
@@ -307,8 +353,39 @@ import UIKit
         self.setResult()
     }
 
+    @MainActor
+    func completeAndStartNewComposition(candidate: Candidate, with text: String, simpleInsert: Bool = false, inputStyle: InputStyle) -> Bool {
+        guard !self.isSelected, !self.shouldDirectInsert(text: text, simpleInsert: simpleInsert) else {
+            return false
+        }
+
+        self.updateLog(candidate: candidate)
+        PositiveKeyboardTracker.shared.processCommittedText(candidate.text)
+        var composingText = self.composingText
+        composingText.prefixComplete(composingCount: candidate.composingCount)
+        // Input learning is disabled to keep entered text out of persistent storage.
+
+        if composingText.isEmpty {
+            self.liveConversionManager.stopComposition()
+            self.kanaKanjiConverter.stopComposition()
+            self.conversionCompleted(candidate: candidate)
+        } else {
+            self.kanaKanjiConverter.setCompletedData(candidate)
+            if liveConversionEnabled {
+                self.liveConversionManager.updateAfterFirstClauseCompletion()
+            }
+        }
+
+        self.isSelected = false
+        composingText.insertAtCursorPosition(text, inputStyle: inputStyle)
+        self.composingText = composingText
+        self.displayedTextManager.updateComposingText(completedPrefix: candidate.text, composingText: composingText, newLiveConversionText: nil)
+        self.setResult()
+        return true
+    }
+
     /// 入力を停止する。DisplayedTextには特に何もしない。
-    func stopComposition() {
+    @MainActor func stopComposition() {
         self.composingText.stopComposition()
         self.displayedTextManager.stopComposition()
         self.liveConversionManager.stopComposition()
@@ -321,10 +398,17 @@ import UIKit
                 $0.setResults([])
             }
         }
+
+        @KeyboardSetting(.liveConversion) var liveConversion
+        @KeyboardSetting(.markedTextSetting) var markedTextSetting
+
+        self.displayedTextManager.updateSettings(isLiveConversionEnabled: liveConversion, isMarkedTextEnabled: markedTextSetting != .disabled)
     }
 
-    func closeKeyboard() {
-        self.sendToDicdataStore(.closeKeyboard)
+    @MainActor func closeKeyboard() {
+        debug("closeKeyboard: キーボードが閉じます")
+        self.kanaKanjiConverter.commitUpdateLearningData()
+        self.kanaKanjiConverter.updateUserDictionaryURL(Self.sharedContainerURL, forceReload: true)
         self.displayedTextManager.closeKeyboard()
         _ = self.enter()
     }
@@ -332,7 +416,7 @@ import UIKit
     /// 「現在入力中として表示されている文字列で確定する」というセマンティクスを持った操作である。
     /// - parameters:
     ///  - shouldModifyDisplayedText: DisplayedTextを操作して良いか否か。`textDidChange`などの場合は操作してはいけない。
-    func enter(shouldModifyDisplayedText: Bool = true, requireSetResult: Bool = true) -> [ActionType] {
+    @MainActor func enter(shouldModifyDisplayedText: Bool = true, requireSetResult: Bool = true) -> [ActionType] {
         // selectedの場合、単に変換を止める
         if isSelected {
             self.stopComposition()
@@ -349,7 +433,7 @@ import UIKit
             candidate = Candidate(
                 text: composingText.convertTarget,
                 value: -18,
-                correspondingCount: composingText.input.count,
+                composingCount: .inputCount(composingText.input.count),
                 lastMid: MIDData.一般.mid,
                 data: [
                     DicdataElement(
@@ -358,7 +442,7 @@ import UIKit
                         cid: CIDData.固有名詞.cid,
                         mid: MIDData.一般.mid,
                         value: -18
-                    )
+                    ),
                 ]
             )
         }
@@ -368,12 +452,7 @@ import UIKit
         self.updateLog(candidate: candidate)
         if shouldModifyDisplayedText {
             PositiveKeyboardTracker.shared.processCommittedText(candidate.text)
-        }
-        if shouldModifyDisplayedText {
-            self.composingText.prefixComplete(correspondingCount: candidate.correspondingCount)
-            if self.displayedTextManager.shouldSkipMarkedTextChange {
-                self.previousSystemOperation = .setMarkedText
-            }
+            self.composingText.prefixComplete(composingCount: candidate.composingCount)
             self.displayedTextManager.updateComposingText(composingText: self.composingText, completedPrefix: candidate.text, isSelected: self.isSelected)
         }
         if self.displayedTextManager.composingText.isEmpty {
@@ -385,13 +464,12 @@ import UIKit
         return actions.map(\.action)
     }
 
-    func insertMainDisplayText(_ text: String) {
+    @MainActor func insertMainDisplayText(_ text: String) {
         self.displayedTextManager.insertMainDisplayText(text)
     }
 
-    func deleteSelection() {
+    @MainActor func deleteSelection() {
         // 選択部分を削除する
-        self.previousSystemOperation = .removeSelection
         self.displayedTextManager.deleteBackward(count: 1)
         // 状態をリセットする
         self.composingText.stopComposition()
@@ -405,13 +483,9 @@ import UIKit
     ///   - requireSetResult: `View`のアップデートを、この呼び出しで実施するべきか。この後さらに別の呼び出しを行う場合は、`false`にする。
     ///   - simpleInsert: `ComposingText`を作るのではなく、直接文字を入力し、変換候補を表示しない。
     ///   - inputStyle: 入力スタイル
-    func input(text: String, requireSetResult: Bool = true, simpleInsert: Bool = false, inputStyle: InputStyle) {
+    @MainActor func input(text: String, requireSetResult: Bool = true, simpleInsert: Bool = false, inputStyle: InputStyle) {
         // 直接入力の条件
-        if simpleInsert         // flag
-            || text == "\n"     // 改行
-            || text == " " || text == "　" || text == "\t" || text == "\0" // スペース類
-            || self.keyboardLanguage == .none  // 言語がnone
-        {
+        if self.shouldDirectInsert(text: text, simpleInsert: simpleInsert) {
             // 必要に応じて確定する
             if !self.isSelected {
                 _ = self.enter()
@@ -428,15 +502,23 @@ import UIKit
             self.deleteSelection()
         }
         self.composingText.insertAtCursorPosition(text, inputStyle: inputStyle)
+        debug("Input Manager input:", composingText)
         if requireSetResult {
             // 変換を実施する
             self.setResult()
         }
     }
 
+    private func shouldDirectInsert(text: String, simpleInsert: Bool) -> Bool {
+        simpleInsert
+            || text == "\n"
+            || text == " " || text == "　" || text == "\t" || text == "\0"
+            || self.keyboardLanguage == .none
+    }
+
     /// テキストの進行方向に削除する
     /// `ab|c → ab|`のイメージ
-    func deleteForward(count: Int, requireSetResult: Bool = true) {
+    @MainActor func deleteForward(count: Int, requireSetResult: Bool = true) {
         if count < 0 {
             return
         }
@@ -447,6 +529,7 @@ import UIKit
         }
 
         self.composingText.deleteForwardFromCursorPosition(count: count)
+        debug("Input Manager deleteForward: ", composingText)
 
         if requireSetResult {
             // 変換を実施する
@@ -459,7 +542,7 @@ import UIKit
     /// - Parameters:
     ///   - convertTargetCount: `convertTarget`の文字数。`displayedText`の文字数ではない。
     ///   - requireSetResult: `setResult()`の呼び出しを要求するか。
-    func deleteBackward(convertTargetCount: Int, requireSetResult: Bool = true) {
+    @MainActor func deleteBackward(convertTargetCount: Int, requireSetResult: Bool = true) {
         if convertTargetCount == 0 {
             return
         }
@@ -482,6 +565,7 @@ import UIKit
         }
 
         self.composingText.deleteBackwardFromCursorPosition(count: convertTargetCount)
+        debug("Input Manager deleteBackword: ", composingText)
 
         if requireSetResult {
             // 変換を実施する
@@ -491,7 +575,7 @@ import UIKit
 
     /// 特定の文字まで削除する
     ///  - returns: 削除した文字列
-    func smoothDelete(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) -> String {
+    @MainActor func smoothDelete(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) -> String {
         // 選択状態ではオール削除になる
         if self.isSelected {
             let targetText = self.composingText.convertTarget
@@ -510,9 +594,6 @@ import UIKit
             // 文字がもうなかった場合、ここで全て削除して終了
             if self.composingText.isEmpty {
                 // 全て削除する
-                if self.displayedTextManager.shouldSkipMarkedTextChange {
-                    self.previousSystemOperation = .setMarkedText
-                }
                 self.displayedTextManager.updateComposingText(composingText: self.composingText, newLiveConversionText: nil)
                 self.stopComposition()
                 return targetText
@@ -527,7 +608,7 @@ import UIKit
 
         var deletedCount = 0
         var targetText = ""
-        while let last = self.displayedTextManager.documentContextBeforeInput?.last {
+        while let last = self.displayedTextManager.documentContextBeforeInput()?.last {
             if nexts.contains(last) {
                 break
             } else {
@@ -537,7 +618,7 @@ import UIKit
             }
         }
         if deletedCount == 0 {
-            if let last = self.displayedTextManager.documentContextBeforeInput?.last {
+            if let last = self.displayedTextManager.documentContextBeforeInput()?.last {
                 targetText.insert(last, at: targetText.startIndex)
             }
             self.displayedTextManager.deleteBackward(count: 1)
@@ -547,7 +628,7 @@ import UIKit
 
     /// テキストの進行方向に、特定の文字まで削除する
     /// 入力中はカーソルから右側を全部消す
-    func smoothDeleteForward(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) -> String {
+    @MainActor func smoothDeleteForward(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) -> String {
         // 選択状態ではオール削除になる
         if self.isSelected {
             let targetText = self.composingText.convertTarget
@@ -566,9 +647,6 @@ import UIKit
             // 文字がもうなかった場合
             if self.composingText.isEmpty {
                 // 全て削除する
-                if self.displayedTextManager.shouldSkipMarkedTextChange {
-                    self.previousSystemOperation = .setMarkedText
-                }
                 self.displayedTextManager.updateComposingText(composingText: self.composingText, newLiveConversionText: nil)
                 self.stopComposition()
             }
@@ -597,7 +675,7 @@ import UIKit
     }
 
     /// テキストの進行方向と逆に、特定の文字までカーソルを動かす
-    func smartMoveCursorBackward(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) {
+    @MainActor func smartMoveCursorBackward(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) {
         // 選択状態では左にカーソルを移動
         if isSelected {
             // 左にカーソルを動かす
@@ -619,7 +697,7 @@ import UIKit
         }
 
         var movedCount = 0
-        while let last = displayedTextManager.documentContextBeforeInput?.last {
+        while let last = displayedTextManager.documentContextBeforeInput()?.last {
             if nexts.contains(last) {
                 break
             } else {
@@ -633,7 +711,7 @@ import UIKit
     }
 
     /// テキストの進行方向に、特定の文字までカーソルを動かす
-    func smartMoveCursorForward(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) {
+    @MainActor func smartMoveCursorForward(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) {
         // 選択状態では最も右にカーソルを移動
         if isSelected {
             self.displayedTextManager.moveCursor(count: 1)
@@ -669,18 +747,15 @@ import UIKit
 
     /// iOS16以上の仕様変更に対応するため追加されたAPI
     func adjustLeftString(_ left: String) -> String {
-        if #available(iOS 16, *) {
-            var newLeft = left.components(separatedBy: "\n").last ?? ""
-            if left.contains("\n") && newLeft.isEmpty {
-                newLeft = "\n"
-            }
-            return newLeft
+        var newLeft = left.components(separatedBy: "\n").last ?? ""
+        if left.contains("\n") && newLeft.isEmpty {
+            newLeft = "\n"
         }
-        return left
+        return newLeft
     }
 
     /// クリップボードの文字列をペーストする
-    func paste() {
+    @MainActor func paste() {
         guard let text = UIPasteboard.general.string else {
             return
         }
@@ -697,7 +772,8 @@ import UIKit
     /// 文字のreplaceを実施する
     /// `changeCharacter`を`CustardKit`で扱うためのAPI。
     /// キーボード経由でのみ実行される。
-    func replaceLastCharacters(table: [String: String], requireSetResult: Bool = true, inputStyle: InputStyle) {
+    @MainActor func replaceLastCharacters(table: [String: String], requireSetResult: Bool = true, inputStyle: InputStyle) {
+        debug(table, composingText, isSelected)
         if isSelected {
             if let replace = table[self.composingText.convertTarget] {
                 // 選択部分を削除する
@@ -732,7 +808,7 @@ import UIKit
         }
         // 言語の指定がない場合は、入力中のテキストの範囲でreplaceを実施する。
         if keyboardLanguage == .none {
-            let leftside = displayedTextManager.documentContextBeforeInput ?? ""
+            let leftside = displayedTextManager.documentContextBeforeInput() ?? ""
             for count in (counts.min...counts.max).reversed() where count <= leftside.count {
                 if let replace = table[String(leftside.suffix(count))] {
                     self.displayedTextManager.deleteBackward(count: count)
@@ -745,14 +821,14 @@ import UIKit
 
     /// カーソル左側の1文字を変更する関数
     /// ひらがなの場合は小書き・濁点・半濁点化し、英字・ギリシャ文字・キリル文字の場合は大文字・小文字化する
-    func changeCharacter(requireSetResult: Bool = true, inputStyle: InputStyle) {
+    @MainActor func changeCharacter(behavior: ReplaceBehavior, requireSetResult: Bool = true, inputStyle: InputStyle) {
         if self.isSelected {
             return
         }
         guard let char = self.composingText.convertTargetBeforeCursor.last else {
             return
         }
-        let changed = CharacterUtils.requestChange(char)
+        let changed = ReplaceBehaviorManager.apply(replaceBehavior: behavior, to: char)
         // 同じ文字の場合は無視する
         if Character(changed) == char {
             return
@@ -764,7 +840,7 @@ import UIKit
     }
 
     /// キーボード経由でのカーソル移動
-    func moveCursor(count: Int, requireSetResult: Bool = true) {
+    @MainActor func moveCursor(count: Int, requireSetResult: Bool = true) {
         if self.isSelected {
             // ただ横に動かす(選択解除)
             self.displayedTextManager.moveCursor(count: 1)
@@ -775,8 +851,6 @@ import UIKit
         if count == 0 {
             return
         }
-        // カーソルを移動した直後、挙動が不安定であるため、スキップを登録する
-        self.previousSystemOperation = .moveCursor
         // 入力中の文字が空の場合は普通に動かす
         if composingText.isEmpty {
             self.displayedTextManager.moveCursor(count: count)
@@ -787,6 +861,7 @@ import UIKit
             return
         }
 
+        debug("Input Manager moveCursor:", composingText, count)
 
         _ = self.composingText.moveCursorFromCursorPosition(count: count)
         if count != 0 && requireSetResult {
@@ -796,7 +871,8 @@ import UIKit
 
     /// ユーザがキーボードを経由せずにカーソルを何かした場合の後処理を行う関数。
     ///  - note: この関数をユーティリティとして用いてはいけない。
-    func userMovedCursor(count: Int) -> [ActionType] {
+    @MainActor func userMovedCursor(count: Int) -> [ActionType] {
+        debug("userによるカーソル移動を検知、今の位置は\(composingText.convertTargetCursorPosition)、動かしたオフセットは\(count)")
         // 選択しているテキストがある場合はリザルトバーを表示する
         if self.isSelected {
             // リザルトバーを表示する
@@ -812,13 +888,13 @@ import UIKit
             return displayCursorBarAutomatically ? [.setCursorBar(.on)] : []
         }
         let actualCount = composingText.moveCursorFromCursorPosition(count: count)
-        self.previousSystemOperation = self.displayedTextManager.updateComposingText(composingText: self.composingText, userMovedCount: count, adjustedMovedCount: actualCount) ? .moveCursor : nil
+        _ = self.displayedTextManager.updateComposingText(composingText: self.composingText, userMovedCount: count, adjustedMovedCount: actualCount)
         setResult()
         return [.setCursorBar(.off), .setTabBar(.off)]
     }
 
     /// ユーザが行を跨いでカーソルを動かした場合に利用する
-    func userJumpedCursor() -> [ActionType] {
+    @MainActor func userJumpedCursor() -> [ActionType] {
         if self.composingText.isEmpty {
             @KeyboardSetting(.displayCursorBarAutomatically) var displayCursorBarAutomatically
             return displayCursorBarAutomatically ? [.setCursorBar(.on)] : []
@@ -828,8 +904,16 @@ import UIKit
     }
 
     /// ユーザがキーボードを経由せずカットした場合の処理
-    func userCutText(text: String) {
+    @MainActor func userCutText(text: String) {
         self.stopComposition()
+    }
+
+    @MainActor func forgetMemory(_ candidate: Candidate) {
+        self.kanaKanjiConverter.forgetMemory(candidate)
+    }
+
+    @MainActor func importDynamicUserDictionary(_ userDictionary: [DicdataElement]) {
+        self.kanaKanjiConverter.importDynamicUserDictionary(userDictionary)
     }
 
     // Reference: https://teratail.com/questions/57039?link=qa_related_pc
@@ -855,7 +939,7 @@ import UIKit
                 outputText.append(original)
             } else if let romaji = CFStringTokenizerCopyCurrentTokenAttribute(tokenizer, kCFStringTokenizerAttributeLatinTranscription) as? NSString {
                 // ローマ字をまず得て、そのあとでカタカナにする
-                let reading: NSMutableString = romaji.mutableCopy() as! NSMutableString
+                let reading: NSMutableString = romaji.mutableCopy() as! NSMutableString  // swiftlint:disable:this force_cast
                 CFStringTransform(reading as CFMutableString, nil, kCFStringTransformLatinKatakana, false)
                 outputText.append(reading as String)
             } else {
@@ -868,7 +952,7 @@ import UIKit
     }
 
     // ユーザが文章を選択した場合、その部分を入力中であるとみなす(再変換)
-    func userSelectedText(text: String, lengthLimit: Int) {
+    @MainActor func userSelectedText(text: String, lengthLimit: Int) {
         self.composingText.stopComposition()
         // 文字がない場合
         if text.isEmpty
@@ -890,24 +974,20 @@ import UIKit
     }
 
     /// 選択を解除した場合、Compositionをリセットする
-    func userDeselectedText() {
+    @MainActor func userDeselectedText() {
         self.stopComposition()
     }
 
-    private static let dictionaryResourceURL = Bundle.main.bundleURL.appendingPathComponent("Dictionary", isDirectory: true)
-    private static let memoryDirectoryURL = (try? FileManager.default.url(for: .libraryDirectory, in: .userDomainMask, appropriateFor: nil, create: false)) ?? sharedContainerURL
-    private static let sharedContainerURL = SharedStore.keyboardContainerURL
     /// 変換リクエストを送信し、結果をDisplayed Textにも反映する関数
-    func setResult() {
+    @MainActor func setResult() {
         let inputData = composingText.prefixToCursorPosition()
+        debug("InputManager.setResult: value to be input", inputData)
         let options = self.getConvertRequestOptions(inputStylePreference: inputData.input.last?.inputStyle)
+        debug("InputManager.setResult: options", options)
         let results = self.kanaKanjiConverter.requestCandidates(inputData, options: options)
 
         // 表示を更新する
         if !self.isSelected {
-            if self.displayedTextManager.shouldSkipMarkedTextChange {
-                self.previousSystemOperation = .setMarkedText
-            }
             if liveConversionEnabled {
                 let liveConversionText = self.liveConversionManager.updateWithNewResults(inputData, results.mainResults, firstClauseResults: results.firstClauseResults, convertTargetCursorPosition: inputData.convertTargetCursorPosition, convertTarget: inputData.convertTarget)
                 self.displayedTextManager.updateComposingText(composingText: self.composingText, newLiveConversionText: liveConversionText)
@@ -917,18 +997,146 @@ import UIKit
         }
 
         if let updateResult {
-            updateResult {
-                $0.setResults(results.mainResults)
+            updateResult { model in
+                model.setResults(results.mainResults)
+                model.resetSupplementaryCandidates()
             }
-            // 自動確定の実施
+            if inputData.convertTarget == "えもじ", #available(iOS 26, *) {
+                self.triggerFoundationModelEmojiSuggestion(for: inputData)
+            }
             if liveConversionEnabled, let firstClause = self.liveConversionManager.candidateForCompleteFirstClause() {
+                debug("InputManager.setResult: Complete first clause", firstClause)
                 self.complete(candidate: firstClause)
             }
         }
     }
 }
 
-extension Candidate: ResultViewItemData {
+struct EmojiTabShortcutCandidate: ResultViewItemData {
+    let systemImageName: String
+    let accessibilityLabel: String
+    var inputable: Bool { true }
+    var label: ResultViewItemLabelStyle { .systemImage(name: systemImageName, accessibilityLabel: accessibilityLabel) }
+    #if DEBUG
+    func getDebugInformation() -> String { "EmojiTabShortcutCandidate" }
+    #endif
+    init(systemImageName: String = "ellipsis.circle", accessibilityLabel: String = "絵文字キーボードを開く") {
+        self.systemImageName = systemImageName
+        self.accessibilityLabel = accessibilityLabel
+    }
+}
+
+@available(iOS 26, *)
+private extension InputManager {
+    func rendersAsSingleGlyph(_ s: String, font: UIFont = .systemFont(ofSize: 17)) -> Bool {
+        let attr = NSAttributedString(string: s, attributes: [.font: font])
+        let line = CTLineCreateWithAttributedString(attr as CFAttributedString)
+        let runs = CTLineGetGlyphRuns(line) as? [CTRun] ?? []
+        var glyphCount = 0
+        for run in runs {
+            glyphCount += CTRunGetGlyphCount(run)
+        }
+        return glyphCount == 1
+    }
+
+    @Generable
+    struct EmojiSuggestion {
+        @Guide(description: "Emoji Suggestions for the given context. Give 1-5 suggestions. Each suggestion must be a single character.")
+        var emojis: [String]
+    }
+
+    @MainActor
+    private func triggerFoundationModelEmojiSuggestion(for inputData: ComposingText) {
+        let leftContext = self.getSurroundingText().leftText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let contextSnippet = String(leftContext.suffix(120))
+        @KeyboardSetting(.additionalSystemDictionarySetting) var additionalSystemDictionarySetting
+        let emojiDenylist = additionalSystemDictionarySetting.systemDictionarySettings[.emoji]?.denylist ?? []
+        Task { [weak self] in
+            guard let self else { return }
+            let model = SystemLanguageModel(useCase: .general)
+            guard model.isAvailable else {
+                debug("Model is not available in this context.", model.availability)
+                return
+            }
+            let session = LanguageModelSession(
+                model: model,
+                instructions: "You are an emoji recommendation engine. Read the provided CONTEXT and suggest 1-5 emojis that best match the overall meaning, tone, or sentiment. Reply with only emoji characters separated by spaces."
+            )
+            guard !contextSnippet.isEmpty else {
+                debug("FoundationModels skipped", "empty context")
+                return
+            }
+            let finalPrompt = "context: \(contextSnippet)"
+            let response = session.streamResponse(to: finalPrompt, generating: EmojiSuggestion.self)
+            do {
+                for try await partiallyGenerated in response {
+                    debug("FoundationModels partial", partiallyGenerated)
+                }
+                let collected = try await response.collect()
+                let filteredEmojis: [String] = collected.content.emojis
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { emoji in
+                        if emoji.count != 1 {
+                            return false
+                        }
+                        if emojiDenylist.contains(emoji) {
+                            return false
+                        }
+                        if emoji.unicodeScalars.contains(where: { scalar in
+                            emojiDenylist.contains(String(scalar))
+                        }) {
+                            return false
+                        }
+                        if !self.rendersAsSingleGlyph(emoji) {
+                            return false
+                        }
+                        return true
+                    }
+                guard !filteredEmojis.isEmpty else { return }
+                var candidates: [any ResultViewItemData] = filteredEmojis.uniqued().prefix(5).map { Self.makeEmojiCandidate(from: $0, composingCount: .surfaceCount(inputData.convertTargetCursorPosition)) }
+                let shortcut = EmojiTabShortcutCandidate()
+                candidates.append(shortcut)
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    guard self.composingText.convertTarget == inputData.convertTarget,
+                          self.composingText.convertTargetCursorPosition == inputData.convertTargetCursorPosition else {
+                        debug("FoundationModels skipped", "stale context")
+                        return
+                    }
+                    self.updateResult? { model in
+                        model.setSupplementaryCandidates(candidates)
+                    }
+                }
+            } catch {
+                debug("FoundationModels error", error)
+            }
+        }
+    }
+
+    private static func makeEmojiCandidate(from text: String, composingCount: ComposingCount) -> Candidate {
+        Candidate(
+            text: text,
+            value: -1,
+            composingCount: composingCount,
+            lastMid: MIDData.一般.mid,
+            data: [
+                DicdataElement(
+                    word: text,
+                    ruby: "えもじ",
+                    cid: CIDData.記号.cid,
+                    mid: MIDData.一般.mid,
+                    value: -1
+                ),
+            ],
+            actions: [],
+            inputable: true,
+            isLearningTarget: false
+        )
+    }
+}
+
+extension Candidate: @retroactive ResultViewItemData {
+    public var label: ResultViewItemLabelStyle { .text(self.text) }
     #if DEBUG
     public func getDebugInformation() -> String {
         "Candidate(text: \(self.text), value: \(self.value), data: \(self.data.debugDescription))"
@@ -945,5 +1153,17 @@ extension CompleteAction {
     }
 }
 
-extension ReplacementCandidate: ResultViewItemData {}
-extension TextReplacer.SearchResultItem: ResultViewItemData {}
+extension ReplacementCandidate: @retroactive ResultViewItemData {
+    public var label: ResultViewItemLabelStyle { .text(self.text) }
+}
+
+extension TextReplacer.SearchResultItem: @retroactive ResultViewItemData {
+    public var label: ResultViewItemLabelStyle { .text(self.text) }
+}
+
+// TextReplacerがprintされると非常に長大なログが発生して支障があるため
+extension TextReplacer: @retroactive CustomStringConvertible {
+    public var description: String {
+        "TextReplacer(emojiSearchDict: [...], emojiGroups: [...], nonBaseEmojis: [...])"
+    }
+}

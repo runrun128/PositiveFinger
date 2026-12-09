@@ -6,36 +6,53 @@
 //  Copyright © 2021 ensan. All rights reserved.
 //
 
-import CustardExpressionEvaluator
 import CustardKit
 import Foundation
-import SwiftUI
-import SwiftUtils
 import enum KanaKanjiConverterModule.InputStyle
 import enum KanaKanjiConverterModule.KeyboardLanguage
+import SwiftUI
+import SwiftUIUtils
+import SwiftUtils
+import UIKit
 
-/// 実行中変更され、かつViewが変更を検知できるべき値。
+/// 実行中変更され、かつViewがvariationSpace(variableStates: VariableStates)変更を検知できるべき値。
 public final class VariableStates: ObservableObject {
     @MainActor public init(
         interfaceWidth: CGFloat? = nil,
         orientation: KeyboardOrientation? = nil,
         clipboardHistoryManagerConfig: any ClipboardHistoryManagerConfiguration,
         tabManagerConfig: any TabManagerConfiguration,
-        userDefaults: UserDefaults
+        userDefaults: UserDefaults,
+        sharedUserDefaults: UserDefaults? = nil,
+        layoutIdiom: KeyboardLayoutIdiom? = nil
     ) {
+        self.layoutIdiom = layoutIdiom ?? .current
         self.tabManager = TabManager(config: tabManagerConfig)
         self.clipboardHistoryManager = ClipboardHistoryManager(config: clipboardHistoryManagerConfig)
         self.keyboardInternalSettingManager = KeyboardInternalSettingManager(userDefaults: userDefaults)
+        self.reportSuggestionState = if let sharedUserDefaults {
+            ReportSuggestionState(storageUserDefaults: sharedUserDefaults)
+        } else {
+            nil
+        }
         if let interfaceWidth {
-            self.setInterfaceSize(orientation: orientation ?? .vertical, screenWidth: interfaceWidth)
+            self.setContainerWidth(interfaceWidth, orientation: orientation ?? .vertical)
         } else if let orientation {
             // 小さめの値を適当に入れる
-            self.setInterfaceSize(orientation: orientation, screenWidth: 200)
+            self.setContainerWidth(200, orientation: orientation)
         }
     }
 
+    @MainActor
+    public func setTabForPreview(_ tab: KeyboardTab.ExistentialTab) {
+        self.tabManager.moveTab(
+            to: .existential(tab),
+            variableStates: self
+        )
+    }
+
     public struct BoolStates: CustardExpressionEvaluatorContext {
-        @MainActor public func getValue(for key: String) -> ExpressionValue? {
+        public func getValue(for key: String) -> ExpressionValue? {
             if let boolValue = self[key] {
                 return .bool(boolValue)
             }
@@ -55,6 +72,7 @@ public final class VariableStates: ObservableObject {
         fileprivate var custardStates: [String: Bool] = [:]
 
         public func evaluateExpression(_ compiledExpression: CompiledExpression) -> Bool? {
+            debug(self.custardStates)
             do {
                 let condition = try CustardExpressionEvaluator(context: self).evaluate(compiledExpression: compiledExpression)
                 if case let .bool(value) = condition {
@@ -62,6 +80,7 @@ public final class VariableStates: ObservableObject {
                 }
                 return nil
             } catch {
+                debug("evaluateExpression", error)
                 return nil
             }
         }
@@ -72,7 +91,7 @@ public final class VariableStates: ObservableObject {
             }
         }
 
-        @MainActor public subscript(_ key: String) -> Bool? {
+        public subscript(_ key: String) -> Bool? {
             get {
                 if key == "isTextMagnifying" {
                     return self.isTextMagnifying
@@ -114,9 +133,18 @@ public final class VariableStates: ObservableObject {
 
     @Published public var keyboardLanguage: KeyboardLanguage = .ja_JP
     @Published private(set) public var keyboardOrientation: KeyboardOrientation = .vertical
-    @Published private(set) public var keyboardLayout: KeyboardLayout = .flick
+    public let layoutIdiom: KeyboardLayoutIdiom
+
+    public var layoutContext: KeyboardLayoutContext {
+        KeyboardLayoutContext(
+            containerWidth: containerWidth,
+            orientation: keyboardOrientation,
+            idiom: layoutIdiom
+        )
+    }
 
     @MainActor private(set) public var keyboardType: UIKeyboardType = .default
+    @MainActor @Published private(set) public var textContentType: UITextContentType?
 
     /// `ResultModel`の変数
     @Published public var resultModel = ResultModel()
@@ -125,8 +153,10 @@ public final class VariableStates: ObservableObject {
     @Published public var boolStates = BoolStates()
 
     // 片手モードの実行時、キーボードの幅はinterfaceSizeによって決定できる。
+    @Published private(set) public var containerWidth: CGFloat = 0
     @Published public var interfaceSize: CGSize = .zero
     @Published public var interfacePosition: CGPoint = .zero
+    @Published public var interfaceBottomOffset: CGFloat = 0
 
     /// 外部では利用しないが、`enterKeyState`の更新時に必要になる
     @MainActor private(set) public var returnKeyType: UIReturnKeyType = .default
@@ -138,11 +168,16 @@ public final class VariableStates: ObservableObject {
 
     @Published public var upsideComponent: UpsideComponent?
 
-    // MARK: refresh用
-    @Published public var lastTabCharacterPreferenceUpdate = Date()
+    @MainActor public func setHasUpsideComponent(_ value: Bool) {
+        self.boolStates.hasUpsideComponent = value
+    }
 
     /// 片手モード編集状態
-    @Published private(set) var resizingState: ResizingState = .fullwidth
+    @Published public var resizingState: ResizingState = .fullwidth
+
+    @Published public var maximumHeight: CGFloat = 0
+
+    @Published public var heightScaleFromKeyboardHeightSetting: CGFloat = 1
 
     /// 周囲のテキストが変化した場合にインクリメントする値。変化の検出に利用する。
     /// - note: この値がどれだけ変化するかは実装によるので、変化量は意味をなさない。
@@ -160,14 +195,17 @@ public final class VariableStates: ObservableObject {
 
     @Published public var undoAction: UndoAction?
 
-    struct SurroundingText: Equatable, Hashable, Sendable {
-        var leftSideText: String = ""
-        var centerText: String = ""
-        var rightSideText: String = ""
+    public struct SurroundingText: Equatable, Hashable, Sendable {
+        public var leftSideText: String = ""
+        public var centerText: String = ""
+        public var rightSideText: String = ""
     }
-    @Published private(set) var surroundingText = SurroundingText()
+    @Published private(set) public var surroundingText = SurroundingText()
 
     @Published public var temporalMessage: TemporalMessage?
+
+    @Published public var reportSuggestionState: ReportSuggestionState?
+    @Published public var reportDetailState: ReportDetailState?
 
     public func setSurroundingText(leftSide: String, center: String, rightSide: String) {
         self.surroundingText.leftSideText = leftSide
@@ -175,19 +213,47 @@ public final class VariableStates: ObservableObject {
         self.surroundingText.rightSideText = rightSide
     }
 
+    @MainActor public var isShowingPrimaryResults: Bool {
+        self.resultModel.displayState == .results
+    }
+
+    @MainActor public func primaryResultCandidate(at index: Int) -> (any ResultViewItemData)? {
+        guard self.resultModel.displayState == .results else { return nil }
+        guard self.resultModel.resultData.indices.contains(index) else { return nil }
+        return self.resultModel.resultData[index].candidate
+    }
+
     @MainActor public func setResizingMode(_ state: ResizingState) {
+        let baseHeight = Design.keyboardHeight(context: layoutContext)
         switch state {
         case .fullwidth:
-            interfaceSize = .init(width: SemiStaticStates.shared.screenWidth, height: Design.keyboardHeight(screenWidth: SemiStaticStates.shared.screenWidth, orientation: self.keyboardOrientation) + 2)
-        case .onehanded, .resizing:
-            let item = keyboardInternalSettingManager.oneHandedModeSetting.item(layout: keyboardLayout, orientation: keyboardOrientation)
-            // キーボードスクリーンのサイズを超えないように設定
-            interfaceSize = CGSize(width: min(item.size.width, SemiStaticStates.shared.screenWidth), height: min(item.size.height, Design.keyboardScreenHeight(upsideComponent: self.upsideComponent, orientation: self.keyboardOrientation)))
-            interfacePosition = item.position
+            let height = keyboardInternalSettingManager.oneHandedModeSetting.heightItem(orientation: keyboardOrientation).height
+            interfaceSize = .init(
+                width: containerWidth,
+                height: (height ?? baseHeight) * self.heightScaleFromKeyboardHeightSetting
+            )
+            interfacePosition = .zero
+            interfaceBottomOffset = 0
+
+        case .onehanded:
+            break
+
+        case .resizing:
+            // リサイズ開始時は、保存された値から初期状態を読み込むので変更なし
+            let item = keyboardInternalSettingManager.oneHandedModeSetting.item(orientation: keyboardOrientation)
+            let height = keyboardInternalSettingManager.oneHandedModeSetting.heightItem(orientation: keyboardOrientation).height
+            interfaceSize = CGSize(width: min(item.width, containerWidth), height: (height ?? baseHeight) * heightScaleFromKeyboardHeightSetting)
+            interfacePosition = CGPoint(x: item.position.x, y: 0)
+            interfaceBottomOffset = keyboardInternalSettingManager.oneHandedModeSetting.bottomOffset(
+                orientation: keyboardOrientation
+            )
         }
+
+        // 以下の処理は全ケースで共通
+        self.maximumHeight = interfaceSize.height + interfaceBottomOffset
         self.resizingState = state
         keyboardInternalSettingManager.update(\.oneHandedModeSetting) {value in
-            value.update(layout: keyboardLayout, orientation: keyboardOrientation) {value in
+            value.update(orientation: keyboardOrientation) {value in
                 value.isLastOnehandedMode = state != .fullwidth
             }
         }
@@ -209,6 +275,7 @@ public final class VariableStates: ObservableObject {
     }
 
     @MainActor public func setKeyboardType(_ type: UIKeyboardType?) {
+        debug("setKeyboardType:", type.debugDescription)
         guard let type else {
             return
         }
@@ -241,6 +308,13 @@ public final class VariableStates: ObservableObject {
         }
     }
 
+    @MainActor public func setTextContentType(_ type: UITextContentType?) {
+        guard self.textContentType != type else {
+            return
+        }
+        self.textContentType = type
+    }
+
     @MainActor public func setEnterKeyState(_ state: RoughEnterKeyState) {
         switch state {
         case .return:
@@ -250,7 +324,7 @@ public final class VariableStates: ObservableObject {
         }
     }
 
-    @MainActor private func setTab(_ tab: Tab, temporary: Bool = false) {
+    @MainActor private func setTab(_ tab: KeyboardTab, temporary: Bool = false) {
         if temporary {
             self.tabManager.setTemporalTab(tab, variableStates: self)
         } else {
@@ -271,7 +345,7 @@ public final class VariableStates: ObservableObject {
     }
 
     @MainActor public func updateResizingState() {
-        let isLastOnehandedMode = keyboardInternalSettingManager.oneHandedModeSetting.item(layout: keyboardLayout, orientation: keyboardOrientation).isLastOnehandedMode
+        let isLastOnehandedMode = keyboardInternalSettingManager.oneHandedModeSetting.item(orientation: keyboardOrientation).isLastOnehandedMode
         if isLastOnehandedMode {
             self.setResizingMode(.onehanded)
         } else {
@@ -279,35 +353,70 @@ public final class VariableStates: ObservableObject {
         }
     }
 
-    @MainActor public func setKeyboardLayout(_ layout: KeyboardLayout) {
-        self.keyboardLayout = layout
-        self.updateResizingState()
-    }
-
     @MainActor public func setInputStyle(_ style: InputStyle) {
         self.inputStyle = style
     }
 
-    @MainActor public func setInterfaceSize(orientation: KeyboardOrientation, screenWidth: CGFloat) {
-        let height = Design.keyboardHeight(screenWidth: screenWidth, orientation: orientation)
+    @MainActor public func setContainerWidth(_ width: CGFloat, orientation: KeyboardOrientation) {
+        guard width > 0 else {
+            return
+        }
+        containerWidth = width
+        let updatedContext = KeyboardLayoutContext(
+            containerWidth: width,
+            orientation: orientation,
+            idiom: layoutIdiom
+        )
+        let height = Design.keyboardHeight(context: updatedContext)
         if self.keyboardOrientation != orientation {
             self.keyboardOrientation = orientation
             self.updateResizingState()
         }
-        let layout = self.keyboardLayout
-
         // 片手モードの処理
         keyboardInternalSettingManager.update(\.oneHandedModeSetting) {value in
-            value.setIfFirst(layout: layout, orientation: orientation, size: .init(width: screenWidth, height: height), position: .zero)
+            value.setIfFirst(orientation: orientation, size: .init(width: width, height: height), position: .zero)
         }
+        let idealHeight = keyboardInternalSettingManager.oneHandedModeSetting.heightItem(orientation: orientation).height
+        let ignoreStoredHeight = layoutIdiom == .pad && width < 400
+        let effectiveHeight = (ignoreStoredHeight ? height : (idealHeight ?? height)) * heightScaleFromKeyboardHeightSetting
         switch self.resizingState {
         case .fullwidth:
-            self.interfaceSize = CGSize(width: screenWidth, height: height)
+            self.interfaceSize = CGSize(width: width, height: effectiveHeight)
+            self.interfaceBottomOffset = 0
         case .onehanded, .resizing:
-            let item = keyboardInternalSettingManager.oneHandedModeSetting.item(layout: layout, orientation: orientation)
+            let item = keyboardInternalSettingManager.oneHandedModeSetting.item(orientation: orientation)
             // 安全のため、指示されたwidth, heightを超える値を許可しない。
-            self.interfaceSize = CGSize(width: min(screenWidth, item.size.width), height: min(height, item.size.height))
-            self.interfacePosition = item.position
+            self.interfaceSize = CGSize(width: min(width, item.width), height: effectiveHeight)
+            self.interfacePosition = ignoreStoredHeight ? .zero : CGPoint(x: item.position.x, y: 0)
+            self.interfaceBottomOffset = ignoreStoredHeight
+                ? 0
+                : keyboardInternalSettingManager.oneHandedModeSetting.bottomOffset(orientation: orientation)
         }
     }
+
+    @available(*, deprecated, renamed: "setContainerWidth(_:orientation:)")
+    @MainActor public func setInterfaceSize(orientation: KeyboardOrientation, screenWidth: CGFloat) {
+        setContainerWidth(screenWidth, orientation: orientation)
+    }
+
+    @MainActor
+    func resetOneHandedModeSetting() {
+        // 設定管理オブジェクトを通じて、oneHandedModeSettingを更新する
+        keyboardInternalSettingManager.update(\.oneHandedModeSetting) { setting in
+            // ステップ1: まず、カスタム設定をまっさらな状態にリセットする
+            setting.reset(orientation: self.keyboardOrientation)
+
+            // ステップ2: 次に、リセットされた項目に「本来のデフォルト値」を再設定する
+            let defaultHeight = Design.keyboardHeight(context: layoutContext) + Design.keyboardScreenBottomPadding
+            let defaultSize = CGSize(width: containerWidth, height: defaultHeight)
+            setting.setIfFirst(orientation: self.keyboardOrientation, size: defaultSize, position: .zero, forced: true) // forced: trueで確実に上書きする
+        }
+
+        // `updateResizingState()`を呼んで、UIに即時反映させる
+        // これにより、リセット後の正しいデフォルトサイズが画面に表示される
+        DispatchQueue.main.async {
+            self.updateResizingState()
+        }
+    }
+
 }

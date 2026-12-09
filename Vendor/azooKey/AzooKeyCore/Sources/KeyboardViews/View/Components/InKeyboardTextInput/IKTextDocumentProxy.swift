@@ -65,6 +65,7 @@ final class IKTextDocumentProxy: NSObject, UITextDocumentProxy {
     }
 
     func setMarkedText(_ markedText: String, selectedRange: NSRange) {
+        debug("CustomTextDocumentProxy.setMarkedText", markedText)
         self.input.setMarkedText(markedText, selectedRange: selectedRange)
     }
 

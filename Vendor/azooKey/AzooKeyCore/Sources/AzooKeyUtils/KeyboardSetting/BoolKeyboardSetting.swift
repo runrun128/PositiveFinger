@@ -43,17 +43,6 @@ public extension BoolKeyboardSettingKey {
     }
 }
 
-public struct UnicodeCandidate: BoolKeyboardSettingKey {
-    public static let title: LocalizedStringKey = "unicode変換"
-    public static let explanation: LocalizedStringKey = "「u3042→あ」のように、入力されたunicode番号に対応する文字に変換します。接頭辞にはu, u+, U, U+が使えます。"
-    public static let defaultValue = true
-    public static let key: String = "unicode_candidate"
-}
-
-public extension KeyboardSettingKey where Self == UnicodeCandidate {
-    static var unicodeCandidate: Self { .init() }
-}
-
 public struct LiveConversionInputMode: BoolKeyboardSettingKey {
     public static let title: LocalizedStringKey = "ライブ変換"
     public static let explanation: LocalizedStringKey = "入力中の文字列を自動的に変換します。"
@@ -65,9 +54,20 @@ public extension KeyboardSettingKey where Self == LiveConversionInputMode {
     static var liveConversion: Self { .init() }
 }
 
+public struct EnableZenzai: BoolKeyboardSettingKey {
+    public static let title: LocalizedStringKey = "Zenzaiを有効化"
+    public static let explanation: LocalizedStringKey = "高度な変換アルゴリズム「Zenzai」を利用します。"
+    public static let defaultValue = false
+    public static let key: String = "enable_zenzai"
+}
+
+public extension KeyboardSettingKey where Self == EnableZenzai {
+    static var zenzaiEnable: Self { .init() }
+}
+
 public struct TypographyLetter: BoolKeyboardSettingKey {
     public static let title: LocalizedStringKey = "装飾英字変換"
-    public static let explanation: LocalizedStringKey = "英字入力をした際、「𝕥𝕪𝕡𝕠𝕘𝕣𝕒𝕡𝕙𝕪」のような装飾字体を候補に表示します。"
+    public static let explanation: LocalizedStringKey = "英字入力の際に\n「𝕥𝕪𝕡𝕠𝕘𝕣𝕒𝕡𝕙𝕪」のような装飾字体を候補に表示します。"
     public static let defaultValue = true
     public static let key: String = "typography_roman_candidate"
 }
@@ -85,28 +85,6 @@ public struct EnglishCandidate: BoolKeyboardSettingKey {
 
 public extension KeyboardSettingKey where Self == EnglishCandidate {
     static var englishCandidate: Self { .init() }
-}
-
-public struct HalfKanaCandidate: BoolKeyboardSettingKey {
-    public static let title: LocalizedStringKey = "半角カナ変換"
-    public static let explanation: LocalizedStringKey = "半角ｶﾀｶﾅへの変換を候補に表示します。"
-    public static let defaultValue = true
-    public static let key: String = "half_kana_candidate"
-}
-
-public extension KeyboardSettingKey where Self == HalfKanaCandidate {
-    static var halfKanaCandidate: Self { .init() }
-}
-
-public struct FullRomanCandidate: BoolKeyboardSettingKey {
-    public static let title: LocalizedStringKey = "全角英数字変換"
-    public static let explanation: LocalizedStringKey = "全角英数字(ａｂｃ１２３)への変換候補を表示します。"
-    public static let defaultValue = true
-    public static let key: String = "full_roman_candidate"
-}
-
-public extension KeyboardSettingKey where Self == FullRomanCandidate {
-    static var fullRomanCandidate: Self { .init() }
 }
 
 public struct MemoryResetFlag: BoolKeyboardSettingKey {
@@ -148,7 +126,7 @@ public extension KeyboardSettingKey where Self == EnableKeyHaptics {
 public struct UseOSUserDict: BoolKeyboardSettingKey {
     public static let title: LocalizedStringKey = "OSのユーザ辞書の利用"
     public static let explanation: LocalizedStringKey = "OS標準のユーザ辞書を利用します。"
-    public static let defaultValue = false
+    public static let defaultValue = true
     public static let key: String = "use_OS_user_dict"
 }
 
@@ -156,21 +134,10 @@ public extension KeyboardSettingKey where Self == UseOSUserDict {
     static var useOSUserDict: Self { .init() }
 }
 
-public struct DisplayTabBarButton: BoolKeyboardSettingKey {
-    public static let title: LocalizedStringKey = "タブバーボタン"
-    public static let explanation: LocalizedStringKey = "変換候補欄が空のときにタブバーボタンを表示します"
-    public static let defaultValue = true
-    public static let key: String = "display_tab_bar_button"
-}
-
-public extension KeyboardSettingKey where Self == DisplayTabBarButton {
-    static var displayTabBarButton: Self { .init() }
-}
-
 public struct UseReflectStyleCursorBar: BoolKeyboardSettingKey {
     public static let title: LocalizedStringKey = "新しいカーソルバーを使う"
     public static let explanation: LocalizedStringKey = "操作性が向上した新しいカーソルバーを有効化します。"
-    public static let defaultValue = false
+    public static let defaultValue = true
     // MARK: This setting is originally introduced as 'beta cursor bar'
     public static let key: String = "use_move_cursor_bar_beta"
 }
@@ -204,7 +171,7 @@ public extension KeyboardSettingKey where Self == UseShiftKey {
 public struct KeepDeprecatedShiftKeyBehavior: BoolKeyboardSettingKey {
     public static let title: LocalizedStringKey = "シフトキーの古い挙動を使う"
     public static let explanation: LocalizedStringKey = "シフトキーの以前の挙動を利用します。iOS 18以降では廃止されます。"
-    public static var defaultValue: Bool = true
+    public static let defaultValue: Bool = true
     public static let key: String = "keep_deprecated_shift_key_behavior"
 }
 
@@ -287,12 +254,13 @@ public struct EnableClipboardHistoryManagerTab: BoolKeyboardSettingKey {
             var manager = CustardManager.load()
             var tabBarData = (try? manager.tabbar(identifier: 0)) ?? .default
             if !tabBarData.items.contains(where: {$0.actions == [.moveTab(.system(.clipboard_history_tab))]}) {
-                tabBarData.items.append(TabBarItem(label: .text("コピー履歴"), actions: [.moveTab(.system(.clipboard_history_tab))]))
+                tabBarData.items.append(TabBarItem(label: .image("doc.badge.clock"), pinned: true, actions: [.moveTab(.system(.clipboard_history_tab))]))
             }
             tabBarData.lastUpdateDate = Date()
             try manager.saveTabBarData(tabBarData: tabBarData)
-            return "タブバーに「コピー履歴」ボタンを追加しました。「ペーストの許可」を求めるダイアログが繰り返し出る場合、本体設定の「ほかのAppからペースト」を「許可」に設定してください。"
+            return "タブバーに「コピー履歴」を開くためのボタン\(Image(systemName: "doc.badge.clock"))を追加しました。「ペーストの許可」を求めるダイアログが繰り返し出る場合、本体設定の「ほかのAppからペースト」を「許可」に設定してください。"
         } catch {
+            debug("EnableClipboardHistoryManagerTab onEnabled", error)
             return nil
         }
     }
@@ -306,10 +274,42 @@ public struct EnableClipboardHistoryManagerTab: BoolKeyboardSettingKey {
             tabBarData.lastUpdateDate = Date()
             try manager.saveTabBarData(tabBarData: tabBarData)
         } catch {
+            debug("EnableClipboardHistoryManagerTab onEnabled", error)
         }
     }
 }
 
 public extension KeyboardSettingKey where Self == EnableClipboardHistoryManagerTab {
     static var enableClipboardHistoryManagerTab: Self { .init() }
+}
+
+/// 削除した設定を記録するためのenum。おもに`key`の情報を残すため、ソースに維持している。
+private enum DeprecatedSetting {
+    public struct HalfKanaCandidate: BoolKeyboardSettingKey {
+        public static let title: LocalizedStringKey = "半角カナ変換"
+        public static let explanation: LocalizedStringKey = "半角ｶﾀｶﾅへの変換を候補に表示します。"
+        public static let defaultValue = true
+        public static let key: String = "half_kana_candidate"
+    }
+
+    public struct FullRomanCandidate: BoolKeyboardSettingKey {
+        public static let title: LocalizedStringKey = "全角英数字変換"
+        public static let explanation: LocalizedStringKey = "全角英数字(ａｂｃ１２３)への変換候補を表示します。"
+        public static let defaultValue = true
+        public static let key: String = "full_roman_candidate"
+    }
+
+    public struct UnicodeCandidate: BoolKeyboardSettingKey {
+        public static let title: LocalizedStringKey = "unicode変換"
+        public static let explanation: LocalizedStringKey = "「u3042→あ」のように、入力されたunicode番号に対応する文字に変換します。接頭辞にはu, u+, U, U+が使えます。"
+        public static let defaultValue = true
+        public static let key: String = "unicode_candidate"
+    }
+
+    public struct DisplayTabBarButton: BoolKeyboardSettingKey {
+        public static let title: LocalizedStringKey = "タブバーボタン"
+        public static let explanation: LocalizedStringKey = "変換候補欄が空のときにタブバーボタンを表示します"
+        public static let defaultValue = true
+        public static let key: String = "display_tab_bar_button"
+    }
 }

@@ -61,7 +61,7 @@ public struct TouchDownAndTouchUpGestureView: UIViewRepresentable {
             case .possible, .cancelled, .failed:
                 break
             @unknown default:
-                break
+                debug("未知のケース", gesture.state)
             }
         }
 

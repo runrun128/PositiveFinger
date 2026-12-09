@@ -36,7 +36,9 @@
 
 ## Xcode・実機での起動
 
-1. `PositiveFinger.xcodeproj` を開き、PositiveFingerスキームを選択。
+azooKey v3.1.1の要件により、**Xcode 26以降 / Swift 6.2 / iOS 17以降の端末**が必要です。Xcode 15.3やiOS 16の端末ではビルド・実行できません。
+
+1. `PositiveFinger.xcodeproj` を開き、PositiveFingerスキームを選択。初回はSwift Packageの解決を完了させてください。
 2. アプリ本体とPositiveFingerKeyboardのSigning & Capabilitiesで開発Teamを設定。
 3. 両ターゲットにApp Group `group.com.positivefinger.PositiveFinger` を登録。IDを変更するときは、両entitlements、PositiveActivityStore、Vendor内SharedStoreも同じIDへ変更。
 4. iPhoneで起動。設定 → 一般 → キーボード → キーボード → 新しいキーボードを追加 → Positive Finger。
@@ -56,16 +58,16 @@
 
 再現用のコマンドは `bash scripts/build-iphone.sh`。詳しくは[実機ビルドと転送の手順](docs/DEVICE_RUN.md)を参照してください。
 
-この経路ではXcode 15.3の内部診断設定 `-IDEPlatformCoordinatorIgnoreSimulatorStatus=YES` をコマンドごとに指定し、`EXCLUDED_SOURCE_FILE_NAMES=*.xcassets` で画像カタログ処理を省いています。キーボードの配色には同じ色定義を使うフォールバックを追加しました。画像カタログを含む通常ビルドと、キーボード入力・フィードバック・日別集計の実機操作テストは別途必要です。
+上記はazooKey 2.2.3時代の記録です。azooKey v3.1.1への移行後はXcode 26 / iOS 17以降が必要で、旧環境（Xcode 15.3 / iOS 16）ではビルドできません。移行後のビルド・実機確認は別途必要です。
 
 ## 依存ソース・ライセンス
 
-Xcode 15.3との互換性のため、azooKey 2.2.3（`4099def4429941ce592c6d2a7a73c0f05d7f9094`）と変換器0.5.0をVendorに同梱。最新azooKeyの全機能を移植したものではありません。
+azooKey v3.1.1（2026年9月20日リリース）と、v3.1.1が固定する変換エンジン `AzooKeyKanaKanjiConverter`（revision `93766c46e31fa6a18b7ced49dab31337780f6f45`）をVendorに同梱しています。azooKey 3.xはSwift 6.2 / iOS 17以降が必須のため、ビルドにはXcode 26以降を使用してください。
 
-公式辞書サブモジュールの `43b855b2b6275db3b94fbb51552fc039ee5f156b` を同梱し、オフライン変換できます。
+変換辞書は `KanaKanjiConverterModuleWithDefaultDictionary` に同梱されるものを使用し、オフラインで変換できます。
 
 [azooKey公式ソース](https://github.com/azooKey/azooKey)
 
-変更：App Group/Bundle ID、検出フック、フィードバックヘッダー、プライバシー対応、フルアクセス未許可時のキーボード用設定保存先、Xcode 15.3のconsume互換修正、Package依存関係の明示。
+変更：App Group/Bundle ID、検出フック、フィードバックヘッダー、プライバシー対応（変換学習・クリップボード履歴・誤変換送信・単語共有送信の無効化、デバッグログの無効化、Zenzaiモデルの不使用）、フルアクセス未許可時のキーボード用設定保存先。
 
 著作権・ライセンスはAcknowledgements.txtとVendor内LICENSEに収録し、アプリ内から閲覧できます。

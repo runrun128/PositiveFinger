@@ -16,8 +16,6 @@ import Foundation
 
     static var numberTabCustomKeysSetting: QwertyCustomKeysValue { get }
 
-    static var preferredLanguage: PreferredLanguage { get }
-
     static var japaneseKeyboardLayout: LanguageLayout { get }
     static var englishKeyboardLayout: LanguageLayout { get }
 
@@ -34,15 +32,32 @@ import Foundation
     static var useNextCandidateKey: Bool { get }
 
     /// タブバーボタンを表示する
-    ///  - note: このオプションは一度削除を決めたが、ユーザから強い要望があったので維持することにした。
     static var displayTabBarButton: Bool { get }
     /// 反射スタイルのカーソルバーを利用する
     static var useReflectStyleCursorBar: Bool { get }
     /// カーソルバーを自動表示する（実験的機能）
-    ///  - note: この機能は実験的に導入しているが、仕様に議論がある。[#346](https://github.com/ensan-hcl/azooKey/issues/346)も参照。
+    ///  - note: この機能は実験的に導入しているが、仕様に議論がある。[#346](https://github.com/azooKey/azooKey/issues/346)も参照。
     static var displayCursorBarAutomatically: Bool { get }
 
     static var canResetLearningForCandidate: Bool { get }
 
     static func get(_: CustomizableFlickKey) -> KeyFlickSetting.SettingData
+}
+
+enum QwertyShiftBehaviorPreference {
+    case left
+    case leftBottom
+    case off
+}
+
+extension ApplicationSpecificKeyboardViewSettingProvider {
+    static var qwertyShiftBehaviorPreference: QwertyShiftBehaviorPreference {
+        if #available(iOS 18, *) {
+            useShiftKey ? .leftBottom : .off
+        } else if useShiftKey {
+            keepDeprecatedShiftKeyBehavior ? .left : .leftBottom
+        } else {
+            .off
+        }
+    }
 }

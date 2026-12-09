@@ -12,7 +12,7 @@ import SwiftUI
 struct GenericThemeEnvironmentKey<Extension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable>: EnvironmentKey {
     typealias Value = ThemeData<Extension>
 
-    static var defaultValue: Value { Extension.default(layout: .flick) }
+    static var defaultValue: Value { Extension.default }
 }
 
 struct ExtensionSpecifier<Extension: ApplicationSpecificTheme>: Hashable {
@@ -34,20 +34,21 @@ extension EnvironmentValues {
 
 extension Environment {
     init<Extension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable>(_ type: ThemeData<Extension>.Type) where Value == ThemeData<Extension> {
-        self.init(\.[themeType: ExtensionSpecifier()])
+        let keyPath: WritableKeyPath<EnvironmentValues, ThemeData<Extension>> = \.[themeType: ExtensionSpecifier<Extension>()]
+        self.init(keyPath)
     }
 }
 
 public extension View {
-    func themeEnvironment(_ value: ThemeData<some ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable>) -> some View {
-        self.environment(\.[themeType: ExtensionSpecifier()], value)
+    func themeEnvironment<Extension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable>(_ value: ThemeData<Extension>) -> some View {
+        self.environment(\.[themeType: ExtensionSpecifier<Extension>()], value)
     }
 }
 
 struct MessageEnvironmentKey: EnvironmentKey {
     typealias Value = Bool
 
-    static var defaultValue = true
+    static let defaultValue = true
 }
 
 public extension EnvironmentValues {
@@ -64,7 +65,7 @@ public extension EnvironmentValues {
 struct UserActionManagerEnvironmentKey: EnvironmentKey {
     typealias Value = UserActionManager
 
-    static var defaultValue = UserActionManager()
+    static let defaultValue = UserActionManager()
 }
 
 public extension EnvironmentValues {

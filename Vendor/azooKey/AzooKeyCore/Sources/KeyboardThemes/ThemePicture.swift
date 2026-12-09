@@ -22,6 +22,7 @@ public enum ThemePicture: Equatable, Sendable {
         case .none:
             return nil
         case let .path(path):
+            debug(#file, #line, "ThemePicture.image for case `path(\(path))` is not implemented")
             return nil
         case let .asset(name):
             return Image(name)

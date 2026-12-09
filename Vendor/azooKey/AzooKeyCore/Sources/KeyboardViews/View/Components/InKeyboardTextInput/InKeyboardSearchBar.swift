@@ -33,7 +33,7 @@ struct InKeyboardSearchBar<Extension: ApplicationSpecificKeyboardViewExtension>:
             .onDisappear {
                 action.setTextDocumentProxy(.ikTextFieldProxy(id, nil))
             }
-            .onChange(of: proxyWrapper) { newValue in
+            .onChange(of: proxyWrapper) { (_, newValue) in
                 action.setTextDocumentProxy(.ikTextFieldProxy(id, newValue.proxy))
                 if newValue.proxy != nil {
                     action.setTextDocumentProxy(.preference(.ikTextField))
@@ -86,7 +86,7 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
             let font = UIFont.systemFont(ofSize: UIFont.smallSystemFontSize, weight: weight)
             view.searchTextField.attributedPlaceholder = .init(string: placeholder, attributes: [
                 .foregroundColor: UIColor(theme.resultTextColor.color),
-                .font: font
+                .font: font,
             ])
             view.searchTextField.textColor = UIColor(theme.resultTextColor.color)
             view.searchTextField.rightView?.tintColor = UIColor(theme.resultTextColor.color)
@@ -102,7 +102,7 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
         view.barStyle = .default
         view.searchBarStyle = .minimal
         if let theme = configuration.theme {
-            view.searchTextField.backgroundColor = UIColor(Design.colors.prominentBackgroundColor(theme))
+            view.searchTextField.backgroundColor = UIColor(theme.prominentBackgroundColor)
         }
 
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -128,6 +128,9 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
     }
 
     class Coordinator: NSObject, UITextFieldDelegate, UISearchTextFieldDelegate, UITextInputDelegate {
+        @available(iOS 18.4, *)
+        func conversationContext(_ context: UIConversationContext?, didChange textInput: (any UITextInput)?) {}
+
         var parent: SearchBarWrapper
 
         init(parent: SearchBarWrapper) {
@@ -135,6 +138,7 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
         }
 
         func textFieldDidBeginEditing(_ view: UITextField) {
+            debug("textFieldDidBeginEditing")
             parent.text = view.text ?? ""
             parent.proxyWrapper.proxy = IKTextDocumentProxy(input: view)
         }
@@ -175,6 +179,7 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
 
         // MARK: こちらで`textWillChange`などをハンドルすることで、`KeyboardViewController`では扱われなくなる
         func selectionWillChange(_ textInput: (any UITextInput)?) {
+            debug("TextViewWrapper.Coordinator.selectionWillChange")
             guard let textInput else {
                 return
             }
@@ -182,6 +187,7 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
         }
 
         func selectionDidChange(_ textInput: (any UITextInput)?) {
+            debug("TextViewWrapper.Coordinator.selectionDidChange")
             guard let textInput else {
                 return
             }
@@ -189,6 +195,7 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
         }
 
         func textWillChange(_ textInput: (any UITextInput)?) {
+            debug("TextViewWrapper.Coordinator.textWillChange")
             guard let textInput else {
                 return
             }
@@ -196,15 +203,11 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
         }
 
         func textDidChange(_ textInput: (any UITextInput)?) {
+            debug("TextViewWrapper.Coordinator.textDidChange")
             guard let textInput else {
                 return
             }
             self.notifyDidChange(textInput)
-        }
-
-        @available(iOS 18.4, *)
-        func conversationContext(_ context: UIConversationContext?, didChange textInput: (any UITextInput)?) {
-            // This input delegate does not manage conversation context changes.
         }
     }
 }

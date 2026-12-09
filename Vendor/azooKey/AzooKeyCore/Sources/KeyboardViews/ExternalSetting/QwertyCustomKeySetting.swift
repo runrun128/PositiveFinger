@@ -105,7 +105,7 @@ public struct QwertyCustomKeysValue: Equatable, Sendable {
         QwertyCustomKey(name: "、", actions: [.input("、")], longpresses: [QwertyVariationKey(name: "、", actions: [.input("、")]), QwertyVariationKey(name: ",", actions: [.input(",")])]),
         QwertyCustomKey(name: "？", actions: [.input("？")], longpresses: [QwertyVariationKey(name: "？", actions: [.input("？")]), QwertyVariationKey(name: "?", actions: [.input("?")])]),
         QwertyCustomKey(name: "！", actions: [.input("！")], longpresses: [QwertyVariationKey(name: "！", actions: [.input("！")]), QwertyVariationKey(name: "!", actions: [.input("!")])]),
-        QwertyCustomKey(name: "・", actions: [.input("・")], longpresses: [QwertyVariationKey(name: "・", actions: [.input("・")]), QwertyVariationKey(name: "…", actions: [.input("…")])])
+        QwertyCustomKey(name: "・", actions: [.input("・")], longpresses: [QwertyVariationKey(name: "・", actions: [.input("・")]), QwertyVariationKey(name: "…", actions: [.input("…")])]),
     ])
 
     public var keys: [QwertyCustomKey]
@@ -133,20 +133,20 @@ public struct QwertyCustomKeysValue: Equatable, Sendable {
 }
 
 extension QwertyCustomKeysValue {
-    func compiled<Extension: ApplicationSpecificKeyboardViewExtension>(extension _: Extension.Type) -> [QwertyKeyModel<Extension>] {
+    func compiled<Extension: ApplicationSpecificKeyboardViewExtension>(extension _: Extension.Type) -> [any UnifiedKeyModelProtocol<Extension>] {
         let keys = self.keys
-        let count = keys.count
-        let scale = (7, count)
-        return keys.map {key in
-            QwertyKeyModel(
+        return keys.map { key in
+            let variations: [QwertyVariationsModel.VariationElement] = key.longpresses.map { item in
+                .init(label: .text(item.name), actions: item.actions.map { $0.actionType })
+            }
+            return QwertyGeneralKeyModel<Extension>(
                 labelType: .text(key.name),
-                pressActions: key.actions.map {$0.actionType},
-                variationsModel: VariationsModel(
-                    key.longpresses.map {item in
-                        (label: .text(item.name), actions: item.actions.map {$0.actionType})
-                    }
-                ),
-                for: scale
+                pressActions: { _ in key.actions.map { $0.actionType } },
+                longPressActions: { _ in .none },
+                variations: variations,
+                direction: .center,
+                showsTapBubble: !variations.isEmpty,
+                role: .normal
             )
         }
     }

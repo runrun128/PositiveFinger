@@ -17,10 +17,16 @@ struct EmojiTabResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: V
     @EnvironmentObject private var variableStates: VariableStates
     @Namespace private var namespace
     private var buttonHeight: CGFloat {
-        Design.keyboardBarHeight(interfaceHeight: variableStates.interfaceSize.height, orientation: variableStates.keyboardOrientation) * 0.9
+        Design.keyboardBarHeight(
+            interfaceHeight: variableStates.interfaceSize.height,
+            context: variableStates.layoutContext
+        ) * 0.9
     }
     private var searchBarHeight: CGFloat {
-        Design.keyboardBarHeight(interfaceHeight: variableStates.interfaceSize.height, orientation: variableStates.keyboardOrientation) * 0.8
+        Design.keyboardBarHeight(
+            interfaceHeight: variableStates.interfaceSize.height,
+            context: variableStates.layoutContext
+        ) * 0.8
     }
     private var searchBarDesign: InKeyboardSearchBar<Extension>.Configuration {
         .init(placeholder: "絵文字を検索", theme: theme)
@@ -40,7 +46,7 @@ struct EmojiTabResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: V
                             .onTapGesture {
                                 self.action.registerActions([
                                     .moveTab(.system(.user_japanese)),
-                                    .setUpsideComponent(.search([.emoji]))
+                                    .setUpsideComponent(.search([.emoji])),
                                 ], variableStates: variableStates)
                             }
                     }
@@ -50,26 +56,38 @@ struct EmojiTabResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: V
                 KeyboardBarButton<Extension>(label: .systemImage("magnifyingglass")) {
                     self.action.registerActions([
                         .moveTab(.system(.user_japanese)),
-                        .setUpsideComponent(.search([.emoji]))
+                        .setUpsideComponent(.search([.emoji])),
                     ], variableStates: variableStates)
                 }
                 .matchedGeometryEffect(id: "SearchBar", in: namespace)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 10) {
                         ForEach(variableStates.resultModel.results, id: \.id) {(data: ResultData) in
-                            if data.candidate.inputable {
-                                Button(data.candidate.text) {
+                            switch data.candidate.label {
+                            case .text(let value):
+                                if data.candidate.inputable {
+                                    Button(value) {
+                                        KeyboardFeedback<Extension>.click()
+                                        self.pressed(candidate: data.candidate)
+                                    }
+                                    .buttonStyle(EmojiTabResultBarButtonStyle<Extension>(height: buttonHeight))
+                                    .contextMenu {
+                                        ResultContextMenuView(candidate: data.candidate, displayResetLearningButton: false)
+                                    }
+                                } else {
+                                    Text(value)
+                                        .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
+                                        .underline(true, color: .accentColor)
+                                }
+                            case .systemImage(let name, let accessibilityLabel):
+                                Button {
                                     KeyboardFeedback<Extension>.click()
                                     self.pressed(candidate: data.candidate)
+                                } label: {
+                                    Image(systemName: name)
+                                        .accessibilityLabel(accessibilityLabel ?? name)
                                 }
                                 .buttonStyle(EmojiTabResultBarButtonStyle<Extension>(height: buttonHeight))
-                                .contextMenu {
-                                    ResultContextMenuView(candidate: data.candidate, displayResetLearningButton: false)
-                                }
-                            } else {
-                                Text(data.candidate.text)
-                                    .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
-                                    .underline(true, color: .accentColor)
                             }
                         }
                     }
@@ -77,7 +95,7 @@ struct EmojiTabResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: V
                 }
             }
         }
-        .onChange(of: variableStates.resultModel.results.first?.candidate.text) { newValue in
+        .onChange(of: variableStates.resultModel.results.first?.candidate.textualRepresentation) { (_, newValue) in
             if newValue == nil && showResults {
                 withAnimation(.easeIn(duration: 0.2)) {
                     showResults = false

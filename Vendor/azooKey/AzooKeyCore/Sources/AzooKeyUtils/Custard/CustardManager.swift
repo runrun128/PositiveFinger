@@ -19,6 +19,7 @@ public struct CustardInternalMetaData: Codable {
     }
 
     public var origin: Origin
+    public var shareLink: String?
 
     public enum Origin: String, Codable {
         case userMade
@@ -58,7 +59,16 @@ public struct CustardManagerIndex: Codable {
     }
 }
 
+public enum CustardManagerError: Error {
+    case duplicateIdentifier
+}
+
 public struct CustardManager: CustardManagerProtocol {
+    public struct EditorState: Sendable, Hashable, Codable {
+        public var copiedKey: UserMadeKeyData?
+    }
+
+    public var editorState = EditorState()
     private static let directoryName = "custard/"
     private var index = CustardManagerIndex()
 
@@ -75,14 +85,14 @@ public struct CustardManager: CustardManagerProtocol {
     }
 
     private static func directoryExistCheck() {
-        guard let directoryPath = Optional(SharedStore.keyboardContainerURL) else {
-            return
-        }
+        let directoryPath = SharedStore.keyboardContainerURL
         let filePath = directoryPath.appendingPathComponent(directoryName).path
         if !FileManager.default.fileExists(atPath: filePath) {
             do {
+                debug("ファイルを新規作成")
                 try FileManager.default.createDirectory(atPath: filePath, withIntermediateDirectories: true)
             } catch {
+                debug(error)
             }
         }
     }
@@ -95,6 +105,7 @@ public struct CustardManager: CustardManagerProtocol {
             let index = try JSONDecoder().decode(CustardManagerIndex.self, from: data)
             return self.init(index: index)
         } catch {
+            debug(error)
             return self.init(index: CustardManagerIndex())
         }
     }
@@ -105,6 +116,7 @@ public struct CustardManager: CustardManagerProtocol {
             let data = try JSONEncoder().encode(self.index)
             try data.write(to: indexURL, options: .atomicWrite)
         } catch {
+            debug(error)
         }
     }
 
@@ -112,7 +124,12 @@ public struct CustardManager: CustardManagerProtocol {
         let fileName = Self.fileName(identifier)
         let fileURL = Self.fileURL(name: "\(fileName)_edit.json")
         let data = try Data(contentsOf: fileURL)
-        let userMadeCustard = try JSONDecoder().decode(UserMadeCustard.self, from: data)
+        var userMadeCustard = try JSONDecoder().decode(UserMadeCustard.self, from: data)
+        if case .tenkey(var value) = userMadeCustard,
+           let custard = try? self.custard(identifier: identifier) {
+            value.keyStyle = .init(custard.interface.keyStyle)
+            userMadeCustard = .tenkey(value)
+        }
         return userMadeCustard
     }
 
@@ -146,11 +163,14 @@ public struct CustardManager: CustardManagerProtocol {
     }
 
     public mutating func addTabBar(identifier: Int = 0, item: TabBarItem) throws {
-        let tabbar = try self.tabbar(identifier: identifier)
-        let newTabBar = TabBarData(
-            identifier: tabbar.identifier,
-            items: tabbar.items + [item]
-        )
+        let tabbar: TabBarData
+        if let loaded = try? self.tabbar(identifier: identifier) {
+            tabbar = loaded
+        } else {
+            tabbar = .default
+        }
+        var newTabBar = tabbar
+        newTabBar.items.append(item)
         try self.saveTabBarData(tabBarData: newTabBar)
     }
 
@@ -171,10 +191,19 @@ public struct CustardManager: CustardManagerProtocol {
         }
 
         if updateTabBar && !self.checkTabExistInTabBar(tab: .custom(custard.identifier)) {
-            try self.addTabBar(item: .init(label: .text(custard.metadata.display_name), actions: [.moveTab(.custom(custard.identifier))]))
+            try self.addTabBar(item: .init(label: .text(custard.metadata.display_name), pinned: false, actions: [.moveTab(.custom(custard.identifier))]))
         }
 
         self.index.metadata[custard.identifier] = metadata
+        self.save()
+    }
+
+    public func loadCustardShareLink(custardId: String) -> String? {
+        self.index.metadata[custardId]?.shareLink
+    }
+
+    public mutating func saveCustardShareLink(custardId: String, shareLink: String) {
+        self.index.metadata[custardId]?.shareLink = shareLink
         self.save()
     }
 
@@ -200,7 +229,90 @@ public struct CustardManager: CustardManagerProtocol {
             try? FileManager.default.removeItem(atPath: editFileURL.path)
             self.save()
         } catch {
+            debug(error)
         }
+    }
+
+    public mutating func duplicateCustard(identifier: String) throws {
+        var newIdentifier = "\(identifier)_copy"
+        var count = 1
+        while true {
+            if !self.availableCustards.contains(newIdentifier) {
+                break
+            }
+            newIdentifier = "\(identifier)_copy_#\(count)"
+            count += 1
+        }
+
+        var metadata = self.index.metadata[identifier] ?? .init(origin: .userMade)
+        metadata.shareLink = nil
+
+        var custard = try self.custard(identifier: identifier)
+        custard.identifier = newIdentifier
+        custard.metadata.display_name = newIdentifier
+
+        try self.saveCustard(custard: custard, metadata: metadata)
+    }
+
+    public mutating func renameCustard(from oldIdentifier: String, to newIdentifier: String) throws {
+        guard oldIdentifier != newIdentifier else {
+            return
+        }
+        if self.index.availableCustards.contains(newIdentifier) {
+            throw CustardManagerError.duplicateIdentifier
+        }
+        var metadata = self.index.metadata[oldIdentifier] ?? .init(origin: .userMade)
+        metadata.shareLink = nil
+        var custard = try self.custard(identifier: oldIdentifier)
+        custard.identifier = newIdentifier
+        custard.metadata.display_name = newIdentifier
+        var userData = try? self.userMadeCustardData(identifier: oldIdentifier)
+        if var data = userData {
+            data.rename(to: newIdentifier)
+            userData = data
+        }
+        try self.saveCustard(custard: custard, metadata: metadata, userData: userData, updateTabBar: false)
+        self.index.availableCustards.removeAll {$0 == oldIdentifier}
+        self.index.metadata.removeValue(forKey: oldIdentifier)
+        let fileName = Self.fileName(oldIdentifier)
+        let fileURL = Self.fileURL(name: "\(fileName)_main.custard")
+        try? FileManager.default.removeItem(atPath: fileURL.path)
+        let editFileURL = Self.fileURL(name: "\(fileName)_edit.json")
+        try? FileManager.default.removeItem(atPath: editFileURL.path)
+
+        for tabBarIdentifier in self.availableTabBars {
+            do {
+                var tabbar = try self.tabbar(identifier: tabBarIdentifier)
+                var changed = false
+                tabbar.items = tabbar.items.map { item in
+                    var itemChanged = false
+                    var label = item.label
+                    if case let .text(text) = label, text == oldIdentifier {
+                        label = .text(newIdentifier)
+                        itemChanged = true
+                    }
+                    let newActions = item.actions.map { action -> CodableActionData in
+                        if case .moveTab(.custom(let value)) = action, value == oldIdentifier {
+                            itemChanged = true
+                            return .moveTab(.custom(newIdentifier))
+                        }
+                        return action
+                    }
+                    if itemChanged {
+                        changed = true
+                        return TabBarItem(label: label, pinned: item.pinned, actions: newActions)
+                    } else {
+                        return item
+                    }
+                }
+                if changed {
+                    try self.saveTabBarData(tabBarData: tabbar)
+                }
+            } catch {
+                debug(error)
+            }
+        }
+        self.save()
     }
 
     public mutating func removeTabBar(identifier: Int) {
@@ -210,6 +322,7 @@ public struct CustardManager: CustardManagerProtocol {
             self.index.availableTabBars = self.index.availableTabBars.filter {$0 != identifier}
             self.save()
         } catch {
+            debug(error)
         }
     }
 
@@ -223,6 +336,7 @@ public struct CustardManager: CustardManagerProtocol {
                         return custard.identifier
                     }
                 } catch {
+                    debug(error)
                 }
                 return nil
             }
@@ -234,6 +348,7 @@ public struct CustardManager: CustardManagerProtocol {
                         return custard.identifier
                     }
                 } catch {
+                    debug(error)
                 }
                 return nil
             }
@@ -245,6 +360,7 @@ public struct CustardManager: CustardManagerProtocol {
                         return custard.identifier
                     }
                 } catch {
+                    debug(error)
                 }
                 return nil
             }

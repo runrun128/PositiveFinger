@@ -14,13 +14,15 @@ public protocol ApplicationSpecificKeyboardViewExtension {
     associatedtype SettingProvider: ApplicationSpecificKeyboardViewSettingProvider
 }
 
-extension ApplicationSpecificKeyboardViewExtension {
+public extension ApplicationSpecificKeyboardViewExtension {
     typealias Theme = ThemeData<ThemeExtension>
 }
 
 public protocol ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable: ApplicationSpecificTheme {
-    /// レイアウトに依存したデフォルトテーマを返す
-    static func `default`(layout: KeyboardLayout) -> ThemeData<Self>
+    /// アプリケーションデフォルト
+    static var `default`: ThemeData<Self> { get }
+    /// ネイティブデザイン
+    static var native: ThemeData<Self> { get }
 }
 
 public protocol ApplicationSpecificKeyboardViewMessageProvider {

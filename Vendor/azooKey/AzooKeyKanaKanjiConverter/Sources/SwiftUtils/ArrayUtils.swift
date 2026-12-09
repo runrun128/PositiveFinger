@@ -5,22 +5,15 @@
 //  Created by ensan on 2023/04/30.
 //
 
-import Algorithms
+package import Algorithms
 import Foundation
 
-@resultBuilder
-public struct ArrayBuilder {
-    public static func buildBlock<T>(_ values: T...) -> [T] {
-        values
-    }
-}
-
-public extension Sequence {
+package extension Sequence {
     /// Returns a sequence that contains the elements of this sequence followed by the elements of the given sequence.
     /// - Parameters:
     ///   - sequence: A sequence of elements to chain.
     /// - Returns: A sequence that contains the elements of this sequence followed by the elements of the given sequence.
-    @inlinable func chained<S: Sequence<Element>>(_ sequence: S) -> Chain2Sequence<Self, S> {
+    func chained<S: Sequence<Element>>(_ sequence: S) -> Chain2Sequence<Self, S> {
         chain(self, sequence)
     }
 }
@@ -71,7 +64,7 @@ public extension MutableCollection {
     /// Calls the given closure with a pointer to the array's mutable contiguous storage.
     /// - Parameter
     ///   - transform: A closure that takes a pointer to the array's mutable contiguous storage.
-    @inlinable mutating func mutatingForeach(transform closure: (inout Element) throws -> Void) rethrows {
+    @inlinable mutating func mutatingForEach(transform closure: (inout Element) throws -> Void) rethrows {
         for index in self.indices {
             try closure(&self[index])
         }
@@ -93,6 +86,20 @@ public extension Collection {
 }
 
 public extension Collection where Self.Element: Equatable {
+    /// Returns a Bool value indicating whether the collection has the given prefix.
+    /// - Parameters:
+    ///   - prefix: A collection to search for at the start of this collection.
+    /// - Returns: A Bool value indicating whether the collection has the given prefix.
+    @inlinable func hasPrefix(_ prefix: some Collection<Element>) -> Bool {
+        if self.count < prefix.count {
+            return false
+        }
+        for (u, v) in zip(self, prefix) where u != v {
+            return false
+        }
+        return true
+    }
+
     /// Returns a Bool value indicating whether the collection has the given suffix.
     /// - Parameters:
     ///   - suffix: A collection to search for at the end of this collection.

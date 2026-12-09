@@ -8,10 +8,13 @@
 
 import Foundation
 import KeyboardThemes
+import SwiftUI
 import SwiftUtils
 import UIKit
 
 struct ThemeIndices: Codable, Equatable {
+    static var defaultThemeIndex: Int { 0 }
+    static var classicDefaultThemeIndex: Int { -1 }
     var currentIndices: [Int] = [0]
     var selectedIndex: Int = 0
     var selectedIndex_dark: Int = 0
@@ -57,8 +60,10 @@ public struct ThemeIndexManager: Equatable {
         // try! FileManager.default.removeItem(atPath: filePath)
         if !FileManager.default.fileExists(atPath: filePath) {
             do {
+                debug("ファイルを新規作成")
                 try FileManager.default.createDirectory(atPath: filePath, withIntermediateDirectories: true)
             } catch {
+                debug(error)
             }
         }
     }
@@ -71,6 +76,7 @@ public struct ThemeIndexManager: Equatable {
             let themeIndex = try JSONDecoder().decode(ThemeIndices.self, from: data)
             return self.init(index: themeIndex)
         } catch {
+            debug(error)
             return self.init(index: ThemeIndices())
         }
     }
@@ -81,12 +87,28 @@ public struct ThemeIndexManager: Equatable {
             let data = try JSONEncoder().encode(self.index)
             try data.write(to: themeIndexURL, options: .atomicWrite)
         } catch {
+            debug(error)
+        }
+    }
+
+    public func themeTitle(at index: Int) -> LocalizedStringKey? {
+        switch index {
+        case ThemeIndices.classicDefaultThemeIndex:
+            "Classic"
+        case ThemeIndices.defaultThemeIndex:
+            "Default"
+        default:
+            nil
         }
     }
 
     public func theme(at index: Int) throws -> AzooKeyTheme {
-        if index == 0 {
-            return AzooKeySpecificTheme.default(layout: .flick)
+        // 特殊ケース
+        if index == ThemeIndices.defaultThemeIndex {
+            return AzooKeySpecificTheme.native
+        }
+        if index == ThemeIndices.classicDefaultThemeIndex {
+            return AzooKeySpecificTheme.default
         }
         let themeFileURL = Self.fileURL(name: "themes/theme_\(index).theme")
         let data = try Data(contentsOf: themeFileURL)
@@ -168,11 +190,14 @@ public struct ThemeIndexManager: Equatable {
             try FileManager.default.removeItem(atPath: bgFileURL.path)
             self.save()
         } catch {
+            debug(error)
         }
     }
 
     public var indices: [Int] {
-        index.currentIndices
+        let indices = index.currentIndices.filter {$0 > 0}.sorted()
+        // 負のindexについてはシステム側で並べる
+        return [ThemeIndices.defaultThemeIndex, ThemeIndices.classicDefaultThemeIndex] + indices
     }
 
     public var selectedIndex: Int {
@@ -184,7 +209,7 @@ public struct ThemeIndexManager: Equatable {
     }
 
     var nextIndex: Int {
-        (index.currentIndices.last ?? 0) + 1
+        (index.currentIndices.max() ?? 0) + 1
     }
 
 }

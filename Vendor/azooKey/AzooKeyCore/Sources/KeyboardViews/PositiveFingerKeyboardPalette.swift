@@ -25,6 +25,9 @@ enum PositiveFingerKeyboardPalette {
             case "NormalKeyColor":
                 if traits.userInterfaceStyle == .dark { return UIColor(red: 0.118, green: 0.118, blue: 0.118, alpha: 1.0) }
                 return UIColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0)
+            case "NativeSpecialKeyColor":
+                if traits.userInterfaceStyle == .dark { return UIColor(red: 0.7, green: 0.7, blue: 0.7, alpha: 1.0) }
+                return UIColor(red: 0.0, green: 0.0, blue: 0.0, alpha: 1.0)
             case "OpenKeyColor":
                 if traits.userInterfaceStyle == .dark && traits.accessibilityContrast == .high { return UIColor(red: 0.0, green: 0.248, blue: 0.5, alpha: 1.0) }
                 if traits.userInterfaceStyle == .dark { return UIColor(red: 0.0, green: 0.261, blue: 0.5, alpha: 1.0) }

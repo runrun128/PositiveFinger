@@ -6,7 +6,6 @@
 //  Copyright © 2020 ensan. All rights reserved.
 //
 
-import enum CustardExpressionEvaluator.CompiledExpression
 import CustardKit
 import Foundation
 import enum KanaKanjiConverterModule.ConverterBehaviorSemantics
@@ -36,7 +35,8 @@ public indirect enum ActionType: Equatable, Sendable {
     case enableResizingMode
     // 変換関連
     case enter
-    case changeCharacterType    // 濁点、半濁点、小さい文字
+    case changeCharacterType(ReplaceBehavior)    // 濁点、半濁点、小さい文字
+    case completeCharacterForm([CharacterForm])
     case replaceLastCharacters([String: String])
     case hideLearningMemory
     // タブの変更
@@ -63,12 +63,24 @@ public indirect enum ActionType: Equatable, Sendable {
 }
 
 public struct LongpressActionType: Equatable, Sendable {
-    static let none = LongpressActionType()
-    internal init(start: [ActionType] = [], repeat: [ActionType] = []) {
+    public static let none = LongpressActionType()
+
+    /// 実行すべきアクションの存在をチェックする
+    public var isEmpty: Bool {
+        self.start.isEmpty && self.repeat.isEmpty
+    }
+    internal init(duration: Duration = .normal, start: [ActionType] = [], repeat: [ActionType] = []) {
+        self.duration = duration
         self.start = start
         self.repeat = `repeat`
     }
 
+    public enum Duration: Equatable, Sendable {
+        case normal
+        case light
+    }
+
+    public let duration: Duration
     public let start: [ActionType]
     public let `repeat`: [ActionType]
 }

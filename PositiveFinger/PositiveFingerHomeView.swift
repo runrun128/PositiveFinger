@@ -18,6 +18,8 @@ struct PositiveFingerHomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var cloud = PositiveCloud.shared
+    @AppStorage("pf_privacy_consent_v1", store: UserDefaults(suiteName: PositiveActivityStore.appGroupID))
+private var hasAcceptedPrivacy = false
     @State private var email = ""
     @State private var password = ""
     @State private var showingCloudAccount = false

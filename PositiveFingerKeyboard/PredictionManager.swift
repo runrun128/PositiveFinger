@@ -24,7 +24,7 @@ final class PredictionManager {
         result.text += right.text
         result.data += right.data
         result.value += right.value
-        result.correspondingCount += right.correspondingCount
+        result.composingCount = .composite(lhs: result.composingCount, rhs: right.composingCount)
         result.lastMid = right.lastMid == MIDData.EOS.mid ? left.lastMid : right.lastMid
         return result
     }
@@ -65,13 +65,10 @@ final class PredictionManager {
     }
 }
 
-extension PostCompositionPredictionCandidate: ResultViewItemData {
-    public var inputable: Bool {
-        true
-    }
+extension PostCompositionPredictionCandidate: @retroactive ResultViewItemData {
+    public var label: ResultViewItemLabelStyle { .text(self.text) }
+    public var inputable: Bool { true }
     #if DEBUG
-    public func getDebugInformation() -> String {
-        text
-    }
+    public func getDebugInformation() -> String { text }
     #endif
 }

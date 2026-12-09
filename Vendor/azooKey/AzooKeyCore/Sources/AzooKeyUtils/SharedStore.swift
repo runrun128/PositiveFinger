@@ -7,10 +7,11 @@
 //
 
 import Foundation
+import KeyboardViews
 import SwiftUtils
 
 public enum SharedStore {
-    @MainActor static let userDefaults = UserDefaults(suiteName: Self.appGroupKey)!
+    @MainActor public static let userDefaults = UserDefaults(suiteName: Self.appGroupKey)!
     public static let bundleName = "com.positivefinger.PositiveFinger.PositiveFingerKeyboard"
     public static let appGroupKey = "group.com.positivefinger.PositiveFinger"
 
@@ -24,6 +25,53 @@ public enum SharedStore {
     }
     private static let initialAppVersionKey = "InitialAppVersion"
     private static let lastAppVersionKey = "LastAppVersion"
+    private static let resolvedKeyboardSizeVerticalKey = "ResolvedKeyboardSizeVertical"
+    private static let resolvedKeyboardSizeHorizontalKey = "ResolvedKeyboardSizeHorizontal"
+
+    private static func resolvedKeyboardSizeKey(
+        orientation: KeyboardOrientation
+    ) -> String {
+        switch orientation {
+        case .vertical:
+            resolvedKeyboardSizeVerticalKey
+        case .horizontal:
+            resolvedKeyboardSizeHorizontalKey
+        }
+    }
+
+    @MainActor
+    public static func resolvedKeyboardSize(
+        orientation: KeyboardOrientation
+    ) -> CGSize? {
+        guard let value = userDefaults.dictionary(
+            forKey: resolvedKeyboardSizeKey(orientation: orientation)
+        ),
+        let width = value["width"] as? NSNumber,
+        let height = value["height"] as? NSNumber,
+        width.doubleValue > 0,
+        height.doubleValue > 0 else {
+            return nil
+        }
+        return CGSize(width: width.doubleValue, height: height.doubleValue)
+    }
+
+    @MainActor
+    public static func setResolvedKeyboardSize(
+        _ size: CGSize,
+        orientation: KeyboardOrientation
+    ) {
+        guard size.width > 0, size.height > 0 else {
+            return
+        }
+        userDefaults.set(
+            [
+                "width": size.width,
+                "height": size.height,
+            ],
+            forKey: resolvedKeyboardSizeKey(orientation: orientation)
+        )
+    }
+
     public static var currentAppVersion: AppVersion? {
         if let appVersionString = appVersionString {
             return AppVersion(appVersionString)
@@ -64,19 +112,8 @@ public enum SharedStore {
         case 五段活用
     }
 
-    public static func sendSharedWord(word: String, ruby: String, options: [ShareThisWordOptions]) async -> Bool {
+    public static func sendSharedWord(word: String, ruby: String, note: String? = nil, options: [ShareThisWordOptions]) async -> Bool {
         // Positive Finger never sends entered words to external services.
         return false
     }
-}
-
-public extension AppVersion {
-    static let azooKey_v2_2_3 = AppVersion("2.2.3")!
-    static let azooKey_v2_2_2 = AppVersion("2.2.2")!
-    static let azooKey_v2_0_2 = AppVersion("2.0.2")!
-    static let azooKey_v1_9 = AppVersion("1.9")!
-    static let azooKey_v1_8_1 = AppVersion("1.8.1")!
-    static let azooKey_v1_8 = AppVersion("1.8")!
-    static let azooKey_v1_7_2 = AppVersion("1.7.2")!
-    static let azooKey_v1_7_1 = AppVersion("1.7.1")!
 }

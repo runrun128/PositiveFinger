@@ -6,9 +6,7 @@
 //  Copyright © 2020 ensan. All rights reserved.
 //
 
-import Foundation
 import SwiftUI
-import SwiftUIUtils
 
 @MainActor
 struct LargeTextView: View {
@@ -22,21 +20,41 @@ struct LargeTextView: View {
     }
 
     private var font: Font {
-        Font.system(size: Design.largeTextViewFontSize(text, upsideComponent: variableStates.upsideComponent, orientation: variableStates.keyboardOrientation), weight: .regular, design: .serif)
+        Font.system(
+            size: Design.largeTextViewFontSize(
+                text,
+                upsideComponent: variableStates.upsideComponent,
+                context: variableStates.layoutContext
+            ),
+            weight: .regular,
+            design: .serif
+        )
     }
+
     var body: some View {
         VStack {
             ScrollView(.horizontal, showsIndicators: true, content: {
-                Text(text)
+                Text(Design.fonts.forceJapaneseFont(text: text))
                     .font(font)
             })
             Button {
                 isViewOpen = false
             } label: {
                 Label("閉じる", systemImage: "xmark")
-            }.frame(width: nil, height: Design.keyboardScreenHeight(upsideComponent: variableStates.upsideComponent, orientation: variableStates.keyboardOrientation) * 0.15)
+            }
+            .frame(
+                width: nil,
+                height: Design.keyboardScreenHeight(
+                    context: variableStates.layoutContext,
+                    upsideComponent: variableStates.upsideComponent
+                ) * 0.15
+            )
         }
+        .frame(
+            maxWidth: .infinity,
+            maxHeight: .infinity,
+            alignment: .bottom
+        )
         .background(Color.background)
-        .frame(height: Design.keyboardScreenHeight(upsideComponent: variableStates.upsideComponent, orientation: variableStates.keyboardOrientation), alignment: .bottom)
     }
 }

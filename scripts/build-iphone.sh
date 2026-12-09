@@ -20,22 +20,20 @@ print(devices[0]["identifier"])
 ' "$device_list")"
 fi
 
-package_options=(-skipPackageUpdates)
 package_cache="${PF_PACKAGE_CACHE:-/private/tmp/pf-packages}"
-if [[ -d "$package_cache" ]]; then
-    package_options+=(-clonedSourcePackagesDirPath "$package_cache")
-fi
+mkdir -p "$package_cache"
 
 mkdir -p "$build_dir"
 build_log="$build_dir/build.log"
 echo "Building PositiveFinger for the connected iPhone..."
-if ! xcodebuild -IDEPlatformCoordinatorIgnoreSimulatorStatus=YES \
+if ! xcodebuild \
     -project "$project_root/PositiveFinger.xcodeproj" \
     -scheme PositiveFinger -configuration Debug -sdk iphoneos \
     -destination "platform=iOS,id=$device_id" \
-    -derivedDataPath "$build_dir" "${package_options[@]}" \
+    -derivedDataPath "$build_dir" \
+    -clonedSourcePackagesDirPath "$package_cache" \
     -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
-    'EXCLUDED_SOURCE_FILE_NAMES=*.xcassets' build > "$build_log" 2>&1; then
+    build > "$build_log" 2>&1; then
     tail -n 60 "$build_log"
     exit 1
 fi

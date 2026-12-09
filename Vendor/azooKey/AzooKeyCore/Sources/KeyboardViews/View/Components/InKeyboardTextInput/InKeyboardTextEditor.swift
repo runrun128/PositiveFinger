@@ -35,7 +35,7 @@ struct InKeyboardTextEditor: View {
             .onDisappear {
                 action.setTextDocumentProxy(.ikTextFieldProxy(id, nil))
             }
-            .onChange(of: proxyWrapper) { newValue in
+            .onChange(of: proxyWrapper) { (_, newValue) in
                 action.setTextDocumentProxy(.ikTextFieldProxy(id, newValue.proxy))
                 action.setTextDocumentProxy(.preference(.ikTextField))
             }
@@ -79,6 +79,9 @@ private struct TextViewWrapper: UIViewRepresentable {
     }
 
     class Coordinator: NSObject, UITextViewDelegate, UITextInputDelegate {
+        @available(iOS 18.4, *)
+        func conversationContext(_ context: UIConversationContext?, didChange textInput: (any UITextInput)?) {}
+
         var parent: TextViewWrapper
 
         init(parent: TextViewWrapper) {
@@ -126,6 +129,7 @@ private struct TextViewWrapper: UIViewRepresentable {
 
         // MARK: こちらで`textWillChange`などをハンドルすることで、`KeyboardViewController`では扱われなくなる
         func selectionWillChange(_ textInput: (any UITextInput)?) {
+            debug("TextViewWrapper.Coordinator.selectionWillChange")
             guard let textInput else {
                 return
             }
@@ -133,6 +137,7 @@ private struct TextViewWrapper: UIViewRepresentable {
         }
 
         func selectionDidChange(_ textInput: (any UITextInput)?) {
+            debug("TextViewWrapper.Coordinator.selectionDidChange")
             guard let textInput else {
                 return
             }
@@ -140,6 +145,7 @@ private struct TextViewWrapper: UIViewRepresentable {
         }
 
         func textWillChange(_ textInput: (any UITextInput)?) {
+            debug("TextViewWrapper.Coordinator.textWillChange")
             guard let textInput else {
                 return
             }
@@ -147,15 +153,11 @@ private struct TextViewWrapper: UIViewRepresentable {
         }
 
         func textDidChange(_ textInput: (any UITextInput)?) {
+            debug("TextViewWrapper.Coordinator.textDidChange")
             guard let textInput else {
                 return
             }
             self.notifyDidChange(textInput)
-        }
-
-        @available(iOS 18.4, *)
-        func conversationContext(_ context: UIConversationContext?, didChange textInput: (any UITextInput)?) {
-            // This input delegate does not manage conversation context changes.
         }
     }
 }

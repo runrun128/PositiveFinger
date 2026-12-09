@@ -8,12 +8,12 @@
 
 import CustardKit
 import Foundation
-import SwiftUI
 import enum KanaKanjiConverterModule.InputStyle
 import enum KanaKanjiConverterModule.KeyboardLanguage
+import SwiftUI
 
 extension TabData {
-    func tab(config: any TabManagerConfiguration) -> Tab {
+    func tab(config: any TabManagerConfiguration) -> KeyboardTab {
         switch self {
         case let .system(tab):
             switch tab {
@@ -73,11 +73,11 @@ public struct TabManager {
     private var lastTab: ManagerTab?
 
     public enum ManagerTab {
-        case existential(Tab.ExistentialTab)
-        case user_dependent(Tab.UserDependentTab)
+        case existential(KeyboardTab.ExistentialTab)
+        case user_dependent(KeyboardTab.UserDependentTab)
     }
 
-    @MainActor func inputStyle(of tab: Tab) -> InputStyle {
+    @MainActor func inputStyle(of tab: KeyboardTab) -> InputStyle {
         switch tab {
         case let .existential(tab):
             return tab.inputStyle
@@ -89,19 +89,7 @@ public struct TabManager {
         }
     }
 
-    @MainActor func layout(of tab: Tab) -> KeyboardLayout {
-        switch tab {
-        case let .existential(tab):
-            return tab.layout
-        case let .user_dependent(tab):
-            let actualTab = Self.actualTab(of: tab, config: config)
-            return actualTab.layout
-        case .last_tab:
-            fatalError()
-        }
-    }
-
-    @MainActor func language(of tab: Tab) -> KeyboardLanguage? {
+    @MainActor func language(of tab: KeyboardTab) -> KeyboardLanguage? {
         switch tab {
         case let .existential(tab):
             return tab.language
@@ -113,7 +101,7 @@ public struct TabManager {
         }
     }
 
-    @MainActor static func existentialTab(of tab: ManagerTab, config: any TabManagerConfiguration) -> Tab.ExistentialTab {
+    @MainActor static func existentialTab(of tab: ManagerTab, config: any TabManagerConfiguration) -> KeyboardTab.ExistentialTab {
         switch tab {
         case let .existential(tab):
             return tab
@@ -122,11 +110,11 @@ public struct TabManager {
         }
     }
 
-    @MainActor public func existentialTab() -> Tab.ExistentialTab {
+    @MainActor public func existentialTab() -> KeyboardTab.ExistentialTab {
         Self.existentialTab(of: self.tab, config: config)
     }
 
-    @MainActor static func actualTab(of tab: Tab.UserDependentTab, config: any TabManagerConfiguration) -> Tab.ExistentialTab {
+    @MainActor static func actualTab(of tab: KeyboardTab.UserDependentTab, config: any TabManagerConfiguration) -> KeyboardTab.ExistentialTab {
         // ユーザの設定に合わせて遷移先のタブ(非user_dependent)を返す
         switch tab {
         case .english:
@@ -150,7 +138,7 @@ public struct TabManager {
         }
     }
 
-    @MainActor func isCurrentTab(tab: Tab) -> Bool {
+    @MainActor func isCurrentTab(tab: KeyboardTab) -> Bool {
         switch tab {
         case let .existential(actualTab):
             return Self.existentialTab(of: self.tab, config: config) == actualTab
@@ -164,17 +152,7 @@ public struct TabManager {
     @MainActor mutating func initialize(variableStates: VariableStates) {
         switch lastTab {
         case .none:
-            let targetTab: Tab = {
-                switch config.preferredLanguage.first {
-                case .en_US:
-                    return .user_dependent(.english)
-                case .ja_JP:
-                    return .user_dependent(.japanese)
-                case .none, .el_GR:
-                    return .user_dependent(.japanese)
-                }
-            }()
-            self.moveTab(to: targetTab, variableStates: variableStates)
+            self.moveTab(to: .user_dependent(.japanese), variableStates: variableStates)
         case let .existential(tab):
             self.moveTab(to: tab, variableStates: variableStates)
         case let .user_dependent(tab):
@@ -186,9 +164,8 @@ public struct TabManager {
         self.lastTab = self.currentTab
     }
 
-    @MainActor mutating private func moveTab(to destination: Tab.ExistentialTab, variableStates: VariableStates) {
+    @MainActor mutating private func moveTab(to destination: KeyboardTab.ExistentialTab, variableStates: VariableStates) {
         // VariableStateの状態を遷移先のタブに合わせて適切に変更する
-        variableStates.setKeyboardLayout(destination.layout)
         variableStates.setInputStyle(destination.inputStyle)
         if let language = destination.language {
             variableStates.keyboardLanguage = language
@@ -200,35 +177,28 @@ public struct TabManager {
         self.currentTab = .existential(destination)
     }
 
-    @MainActor private func updateVariableStates(_ variableStates: VariableStates, layout: KeyboardLayout, inputStyle: InputStyle, language: KeyboardLanguage?) {
+    @MainActor private func updateVariableStates(_ variableStates: VariableStates, inputStyle: InputStyle, language: KeyboardLanguage?) {
         // VariableStateの状態を遷移先のタブに合わせて適切に変更する
-        variableStates.setKeyboardLayout(layout)
         variableStates.setInputStyle(inputStyle)
         if let language {
             variableStates.keyboardLanguage = language
         }
+        variableStates.updateResizingState()
     }
 
-    @MainActor private static func getDefaultTab(config: any TabManagerConfiguration) -> (existentialTab: Tab.ExistentialTab, managerTab: ManagerTab) {
-        switch config.preferredLanguage.first {
-        case .ja_JP:
-            return (actualTab(of: Tab.UserDependentTab.japanese, config: config), .user_dependent(.japanese))
-        case .en_US:
-            return (actualTab(of: Tab.UserDependentTab.english, config: config), .user_dependent(.english))
-        default:
-            return (actualTab(of: Tab.UserDependentTab.japanese, config: config), .user_dependent(.japanese))
-        }
+    @MainActor private static func getDefaultTab(config: any TabManagerConfiguration) -> (existentialTab: KeyboardTab.ExistentialTab, managerTab: ManagerTab) {
+        (actualTab(of: KeyboardTab.UserDependentTab.japanese, config: config), .user_dependent(.japanese))
     }
 
-    @MainActor mutating func setTemporalTab(_ destination: Tab, variableStates: VariableStates) {
-        let actualTab: Tab.ExistentialTab
+    @MainActor mutating func setTemporalTab(_ destination: KeyboardTab, variableStates: VariableStates) {
+        let actualTab: KeyboardTab.ExistentialTab
         switch destination {
         case let .existential(tab):
-            self.updateVariableStates(variableStates, layout: tab.layout, inputStyle: tab.inputStyle, language: tab.language)
+            self.updateVariableStates(variableStates, inputStyle: tab.inputStyle, language: tab.language)
             self.temporalTab = .existential(tab)
         case let .user_dependent(tab):
             actualTab = Self.actualTab(of: tab, config: config)
-            self.updateVariableStates(variableStates, layout: actualTab.layout, inputStyle: actualTab.inputStyle, language: actualTab.language)
+            self.updateVariableStates(variableStates, inputStyle: actualTab.inputStyle, language: actualTab.language)
             self.temporalTab = .user_dependent(tab)
         case .last_tab:
             if let lastTab {
@@ -237,14 +207,14 @@ public struct TabManager {
             } else {
                 (actualTab, self.temporalTab) = Self.getDefaultTab(config: config)
             }
-            self.updateVariableStates(variableStates, layout: actualTab.layout, inputStyle: actualTab.inputStyle, language: actualTab.language)
+            self.updateVariableStates(variableStates, inputStyle: actualTab.inputStyle, language: actualTab.language)
         }
     }
 
-    @MainActor mutating func moveTab(to destination: Tab, variableStates: VariableStates) {
+    @MainActor mutating func moveTab(to destination: KeyboardTab, variableStates: VariableStates) {
         switch destination {
         case let .existential(tab):
-            self.updateVariableStates(variableStates, layout: tab.layout, inputStyle: tab.inputStyle, language: tab.language)
+            self.updateVariableStates(variableStates, inputStyle: tab.inputStyle, language: tab.language)
             self.lastTab = self.currentTab
             self.currentTab = .existential(tab)
         // Custard内の変数の初期化を実行
@@ -257,13 +227,13 @@ public struct TabManager {
         //            }
         case let .user_dependent(tab):
             let actualTab = Self.actualTab(of: tab, config: config)
-            self.updateVariableStates(variableStates, layout: actualTab.layout, inputStyle: actualTab.inputStyle, language: actualTab.language)
+            self.updateVariableStates(variableStates, inputStyle: actualTab.inputStyle, language: actualTab.language)
             self.lastTab = self.currentTab
             self.currentTab = .user_dependent(tab)
 
         case .last_tab:
             // 適切なタブを取得する
-            let actualTab: Tab.ExistentialTab
+            let actualTab: KeyboardTab.ExistentialTab
             if let lastTab,
                Self.existentialTab(of: lastTab, config: config) != Self.existentialTab(of: currentTab, config: config) {
                 actualTab = Self.existentialTab(of: lastTab, config: config)
@@ -271,7 +241,7 @@ public struct TabManager {
             } else {
                 (actualTab, self.currentTab) = Self.getDefaultTab(config: config)
             }
-            self.updateVariableStates(variableStates, layout: actualTab.layout, inputStyle: actualTab.inputStyle, language: actualTab.language)
+            self.updateVariableStates(variableStates, inputStyle: actualTab.inputStyle, language: actualTab.language)
             self.lastTab = nil
         }
         self.temporalTab = nil
@@ -279,7 +249,6 @@ public struct TabManager {
 }
 
 public protocol TabManagerConfiguration {
-    @MainActor var preferredLanguage: PreferredLanguage { get }
     @MainActor var japaneseLayout: LanguageLayout { get }
     @MainActor var englishLayout: LanguageLayout { get }
     var custardManager: any CustardManagerProtocol { get }
