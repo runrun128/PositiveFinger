@@ -40,7 +40,7 @@ azooKey v3.1.1の要件により、**Xcode 26以降 / Swift 6.2 / iOS 17以降�
 
 1. `PositiveFinger.xcodeproj` を開き、PositiveFingerスキームを選択。初回はSwift Packageの解決を完了させてください。
 2. アプリ本体とPositiveFingerKeyboardのSigning & Capabilitiesで開発Teamを設定。
-3. 両ターゲットにApp Group `group.com.positivefinger.PositiveFinger` を登録。IDを変更するときは、両entitlements、PositiveActivityStore、Vendor内SharedStoreも同じIDへ変更。
+3. 両ターゲットにApp Group `group.jp.nichinan.PositiveFinger` を登録。IDを変更するときは、両entitlements、PositiveActivityStore、Vendor内SharedStoreも同じIDへ変更。
 4. iPhoneで起動。設定 → 一般 → キーボード → キーボード → 新しいキーボードを追加 → Positive Finger。
 5. 集計・設定共有のため「フルアクセスを許可」をオン。
 6. 地球儀キーで切り替え、「ありがとう」を入力・確定。ヘッダーに表示され、ホームへ戻ると検出回数が増えます。同じ入力は30秒以内に増えません。

@@ -46,7 +46,7 @@
 - 既存の交換所は `sky`（背景 100pt）と `wordfriend`（称号 50pt）の 2 種類だけ。ガチャは 25pt、6 キャラクター。
 - 既存の「着せ替え」は `pf_profiles.background` / `title` と `snapshot.selectedBackground` / `selectedTitle` の 2 値のみ。
 - キーボードは azooKey v3.1.1。テーマは `ThemeIndexManager` が App Group コンテナの `themes/` に保存し、`KeyboardViewController.viewWillAppear` → `setupKeyboardView` で毎回読み直す。
-- `SharedStore.appGroupKey` は `group.com.positivefinger.PositiveFinger` で、`PositiveActivityStore` と同じ App Group。
+- `SharedStore.appGroupKey` は `group.jp.nichinan.PositiveFinger` で、`PositiveActivityStore` と同じ App Group。
 - キーの角丸は `KeyBackground.swift` に `cornerRadius: 6` 固定。`ThemeData` に角丸項目はない。
 - `PositiveJudgeSwift` は CLI 用 executable。macOS 13 のみ、トップレベルにグローバル変数、`Process` と `URLSession` を含み、東北大学辞書を既定で外部取得する。iOS ライブラリとしてはそのまま使えない。
 - `PositiveJudgeSwift/NOTICE.txt` は実質空。元 Python 版のライセンス表記がなく、このまま同梱・配布するのは危険。

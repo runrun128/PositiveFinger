@@ -4,7 +4,7 @@ import Darwin
 
 /// Shared aggregates and preferences. Entered text never leaves transient memory.
 final class PositiveActivityStore {
-    static let appGroupID = "group.com.positivefinger.PositiveFinger"
+    static let appGroupID = "group.jp.nichinan.PositiveFinger"
     static let shared = PositiveActivityStore()
 
     struct Settings: Codable, Equatable {

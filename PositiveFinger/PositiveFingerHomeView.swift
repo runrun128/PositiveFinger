@@ -678,7 +678,7 @@ struct PositiveFingerHomeView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     Companion(index: 0).frame(height: 140).frame(maxWidth: .infinity)
                     Text("いつもの入力で、\nポイントをためよう。").font(.system(size: 28, weight: .black, design: .rounded))
-                    ForEach(Array(["設定 → 一般 → キーボード → キーボードを開く", "新しいキーボードを追加 → Positive Finger", "Positive Fingerのフルアクセスを許可", "メモなどで地球儀キーを押して切り替える"].enumerated()), id: \.offset) { i, text in
+                    ForEach(Array(["設定 → 一般 → キーボード → キーボードを開く", "新しいキーボードを追加 → ポジティブフィンガー", "ポジティブフィンガーのフルアクセスを許可", "メモなどで地球儀キーを押して切り替える"].enumerated()), id: \.offset) { i, text in
                         HStack(alignment: .top, spacing: 14) {
                             Text("\(i + 1)").font(.headline).frame(width: 30, height: 30).background(Pop.yellow, in: Circle())
                             Text(text).font(.subheadline.bold()).padding(.top, 4)

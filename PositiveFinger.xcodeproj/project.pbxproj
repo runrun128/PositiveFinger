@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B1B000000000000000000011 /* AzooKeyUtils in Frameworks */ = {isa = PBXBuildFile; productRef = B1B000000000000000000001 /* AzooKeyUtils */; };
+		B1B000000000000000000012 /* KeyboardThemes in Frameworks */ = {isa = PBXBuildFile; productRef = B1B000000000000000000002 /* KeyboardThemes */; };
 		D1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy */; };
 		B1A000000000000000000004 /* PositiveFinger/PrivacyConsent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000004 /* PositiveFinger/PrivacyConsent.swift */; };
 		B1A000000000000000000005 /* PositiveFinger/PrivacyConsent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000004 /* PositiveFinger/PrivacyConsent.swift */; };
@@ -130,6 +132,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B1B000000000000000000011 /* AzooKeyUtils in Frameworks */,
+				B1B000000000000000000012 /* KeyboardThemes in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -250,6 +254,10 @@
 				E524E0313086FCDE00C523C9 /* PBXTargetDependency */,
 			);
 			name = PositiveFinger;
+			packageProductDependencies = (
+				B1B000000000000000000001 /* AzooKeyUtils */,
+				B1B000000000000000000002 /* KeyboardThemes */,
+			);
 			productName = PositiveFinger;
 			productReference = E524E0163086FC5700C523C9 /* PositiveFinger.app */;
 			productType = "com.apple.product-type.application";
@@ -538,12 +546,12 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = PositiveFinger/PositiveFinger.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_ASSET_PATHS = "\"PositiveFinger/Preview Content\"";
-				DEVELOPMENT_TEAM = 3WJ24PGKZ8;
+				DEVELOPMENT_TEAM = R26U2927DN;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Positive Finger";
+				INFOPLIST_KEY_CFBundleDisplayName = "ポジフィン";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = NO;
@@ -555,7 +563,8 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.positivefinger.PositiveFinger;
+				PRODUCT_BUNDLE_IDENTIFIER = jp.nichinan.PositiveFinger;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -572,12 +581,12 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = PositiveFinger/PositiveFinger.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_ASSET_PATHS = "\"PositiveFinger/Preview Content\"";
-				DEVELOPMENT_TEAM = 3WJ24PGKZ8;
+				DEVELOPMENT_TEAM = R26U2927DN;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Positive Finger";
+				INFOPLIST_KEY_CFBundleDisplayName = "ポジフィン";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = NO;
@@ -589,7 +598,8 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.positivefinger.PositiveFinger;
+				PRODUCT_BUNDLE_IDENTIFIER = jp.nichinan.PositiveFinger;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -602,11 +612,11 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = PositiveFingerKeyboard/PositiveFingerKeyboard.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 3WJ24PGKZ8;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = R26U2927DN;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PositiveFingerKeyboard/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Positive Finger";
+				INFOPLIST_KEY_CFBundleDisplayName = "ポジティブフィンガー";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -615,7 +625,8 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.positivefinger.PositiveFinger.PositiveFingerKeyboard;
+				PRODUCT_BUNDLE_IDENTIFIER = jp.nichinan.PositiveFinger.PositiveFingerKeyboard;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -629,11 +640,11 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = PositiveFingerKeyboard/PositiveFingerKeyboard.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 3WJ24PGKZ8;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = R26U2927DN;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PositiveFingerKeyboard/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Positive Finger";
+				INFOPLIST_KEY_CFBundleDisplayName = "ポジティブフィンガー";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -642,7 +653,8 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.positivefinger.PositiveFinger.PositiveFingerKeyboard;
+				PRODUCT_BUNDLE_IDENTIFIER = jp.nichinan.PositiveFinger.PositiveFingerKeyboard;
+				SWIFT_OBJC_INTEROP_MODE = objcxx;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -699,13 +711,23 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/apple/swift-collections.git";
 			requirement = {
-				kind = exactVersion;
-				version = 1.1.0;
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.1.4;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		B1B000000000000000000001 /* AzooKeyUtils */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0E56DB52AB139D6D5B66362 /* XCLocalSwiftPackageReference "Vendor/azooKey/AzooKeyCore" */;
+			productName = AzooKeyUtils;
+		};
+		B1B000000000000000000002 /* KeyboardThemes */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0E56DB52AB139D6D5B66362 /* XCLocalSwiftPackageReference "Vendor/azooKey/AzooKeyCore" */;
+			productName = KeyboardThemes;
+		};
 		A1A000000000000000000001 /* KeyboardExtensionUtils */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = C0E56DB52AB139D6D5B66362 /* XCLocalSwiftPackageReference "Vendor/azooKey/AzooKeyCore" */;

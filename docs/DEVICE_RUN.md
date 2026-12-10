@@ -40,7 +40,7 @@ azooKey v3.1.1の採用後は、この手順にもXcode 26以降とiOS 17以降�
 ```sh
 xcrun xctrace record --template 'App Launch' --device '<端末のUDID>' \
   --time-limit 3s --output /tmp/positivefinger-launch.trace \
-  --launch -- com.positivefinger.PositiveFinger
+  --launch -- jp.nichinan.PositiveFinger
 ```
 
 これは短時間の起動計測であり、アプリの転送は行わない。出力先は毎回新しいパスを指定する。Personal Teamの署名には有効期限があり、期限が切れたら再ビルド・再インストールする。

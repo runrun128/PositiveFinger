@@ -12,8 +12,8 @@ import SwiftUtils
 
 public enum SharedStore {
     @MainActor public static let userDefaults = UserDefaults(suiteName: Self.appGroupKey)!
-    public static let bundleName = "com.positivefinger.PositiveFinger.PositiveFingerKeyboard"
-    public static let appGroupKey = "group.com.positivefinger.PositiveFinger"
+    public static let bundleName = "jp.nichinan.PositiveFinger.PositiveFingerKeyboard"
+    public static let appGroupKey = "group.jp.nichinan.PositiveFinger"
 
     public static var keyboardContainerURL: URL {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupKey)
