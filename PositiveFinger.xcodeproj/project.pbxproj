@@ -8,6 +8,18 @@
 
 /* Begin PBXBuildFile section */
 		D1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy */; };
+		B1A000000000000000000004 /* PositiveFinger/PrivacyConsent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000004 /* PositiveFinger/PrivacyConsent.swift */; };
+		B1A000000000000000000005 /* PositiveFinger/PrivacyConsent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000004 /* PositiveFinger/PrivacyConsent.swift */; };
+		B1A000000000000000000006 /* PositiveFinger/PrivacyConsentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000005 /* PositiveFinger/PrivacyConsentView.swift */; };
+		B1A000000000000000000007 /* PositiveFinger/PositiveShopView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000006 /* PositiveFinger/PositiveShopView.swift */; };
+		B1A000000000000000000008 /* PositiveFinger/KeyboardThemeCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000007 /* PositiveFinger/KeyboardThemeCatalog.swift */; };
+		B1A000000000000000000009 /* PositiveFinger/KeyboardThemeCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000007 /* PositiveFinger/KeyboardThemeCatalog.swift */; };
+		B1A00000000000000000000A /* PositiveFinger/PositiveJudgeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000008 /* PositiveFinger/PositiveJudgeEngine.swift */; };
+		B1A00000000000000000000B /* PositiveFinger/PositiveJudgeEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000008 /* PositiveFinger/PositiveJudgeEngine.swift */; };
+		B1A00000000000000000000C /* PositiveFinger/PositiveJudgeLexicon.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000009 /* PositiveFinger/PositiveJudgeLexicon.swift */; };
+		B1A00000000000000000000D /* PositiveFinger/PositiveJudgeLexicon.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000009 /* PositiveFinger/PositiveJudgeLexicon.swift */; };
+		B1A00000000000000000000E /* PositiveFinger/PositiveJudgeAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A00000000000000000000A /* PositiveFinger/PositiveJudgeAdapter.swift */; };
+		B1A00000000000000000000F /* PositiveFinger/PositiveJudgeAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A00000000000000000000A /* PositiveFinger/PositiveJudgeAdapter.swift */; };
 		D1A000000000000000000002 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000002 /* InfoPlist.xcstrings */; };
 		B1A000000000000000000001 /* KeyboardExtensionUtils in Frameworks */ = {isa = PBXBuildFile; productRef = A1A000000000000000000001 /* KeyboardExtensionUtils */; };
 		B1A000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary in Frameworks */ = {isa = PBXBuildFile; productRef = A1A000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary */; };
@@ -76,6 +88,13 @@
 
 /* Begin PBXFileReference section */
 		C1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PositiveFinger/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
+		C1A000000000000000000004 /* PositiveFinger/PrivacyConsent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PrivacyConsent.swift; sourceTree = SOURCE_ROOT; };
+		C1A000000000000000000005 /* PositiveFinger/PrivacyConsentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PrivacyConsentView.swift; sourceTree = SOURCE_ROOT; };
+		C1A000000000000000000006 /* PositiveFinger/PositiveShopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PositiveShopView.swift; sourceTree = SOURCE_ROOT; };
+		C1A000000000000000000007 /* PositiveFinger/KeyboardThemeCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/KeyboardThemeCatalog.swift; sourceTree = SOURCE_ROOT; };
+		C1A000000000000000000008 /* PositiveFinger/PositiveJudgeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PositiveJudgeEngine.swift; sourceTree = SOURCE_ROOT; };
+		C1A000000000000000000009 /* PositiveFinger/PositiveJudgeLexicon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PositiveJudgeLexicon.swift; sourceTree = SOURCE_ROOT; };
+		C1A00000000000000000000A /* PositiveFinger/PositiveJudgeAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PositiveJudgeAdapter.swift; sourceTree = SOURCE_ROOT; };
 		C1A000000000000000000002 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = PositiveFingerKeyboard/Resources/InfoPlist.xcstrings; sourceTree = SOURCE_ROOT; };
 		C1A000000000000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PositiveFingerKeyboard/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
         AAF030000000000000000013 /* StartupStill.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "PositiveFinger/Resources/Startup/StartupStill.png"; sourceTree = SOURCE_ROOT; };
@@ -144,6 +163,13 @@
 				0F8DA798C598A959F2DC4D01 /* PositiveFinger/PositiveEngine.swift */,
 				2ED4F18FDE652473BCB52288 /* PositiveFinger/PositiveActivityStore.swift */,
 				CDCD7EF80C4B420DC0B918E8 /* PositiveFinger/PositiveKeyboardTracker.swift */,
+				C1A000000000000000000004 /* PositiveFinger/PrivacyConsent.swift */,
+				C1A000000000000000000005 /* PositiveFinger/PrivacyConsentView.swift */,
+				C1A000000000000000000006 /* PositiveFinger/PositiveShopView.swift */,
+				C1A000000000000000000007 /* PositiveFinger/KeyboardThemeCatalog.swift */,
+				C1A000000000000000000008 /* PositiveFinger/PositiveJudgeEngine.swift */,
+				C1A000000000000000000009 /* PositiveFinger/PositiveJudgeLexicon.swift */,
+				C1A00000000000000000000A /* PositiveFinger/PositiveJudgeAdapter.swift */,
 				C1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy */,
 				A978215765866F59871CF712 /* PositiveFinger/PositiveFingerHomeView.swift */,
 				909A086F133CF057B3355E82 /* PositiveFingerKeyboard/KeyboardActionManager.swift */,
@@ -340,6 +366,13 @@
 				8DC7B8C54662FFDACCAA72F0 /* PositiveFinger/PositiveEngine.swift in Sources */,
 				B600C384C218211C628CF0D2 /* PositiveFinger/PositiveActivityStore.swift in Sources */,
 				B4F18D9CD0BACB844B79B122 /* PositiveFinger/PositiveKeyboardTracker.swift in Sources */,
+				B1A000000000000000000004 /* PositiveFinger/PrivacyConsent.swift in Sources */,
+				B1A000000000000000000006 /* PositiveFinger/PrivacyConsentView.swift in Sources */,
+				B1A000000000000000000007 /* PositiveFinger/PositiveShopView.swift in Sources */,
+				B1A000000000000000000008 /* PositiveFinger/KeyboardThemeCatalog.swift in Sources */,
+				B1A00000000000000000000A /* PositiveFinger/PositiveJudgeEngine.swift in Sources */,
+				B1A00000000000000000000C /* PositiveFinger/PositiveJudgeLexicon.swift in Sources */,
+				B1A00000000000000000000E /* PositiveFinger/PositiveJudgeAdapter.swift in Sources */,
 				7C9DF66129567ACB10D931AE /* PositiveFinger/PositiveFingerHomeView.swift in Sources */,
 				E524E01C3086FC5700C523C9 /* ContentView.swift in Sources */,
 				E524E01A3086FC5700C523C9 /* PositiveFingerApp.swift in Sources */,
@@ -353,6 +386,11 @@
 				643D6630F7DC20C7037AEEB9 /* PositiveFinger/PositiveEngine.swift in Sources */,
 				D0D2D0D4C6F1CAAC192DBE10 /* PositiveFinger/PositiveActivityStore.swift in Sources */,
 				755D9DEBFCD8A4509430ECCE /* PositiveFinger/PositiveKeyboardTracker.swift in Sources */,
+				B1A000000000000000000005 /* PositiveFinger/PrivacyConsent.swift in Sources */,
+				B1A000000000000000000009 /* PositiveFinger/KeyboardThemeCatalog.swift in Sources */,
+				B1A00000000000000000000B /* PositiveFinger/PositiveJudgeEngine.swift in Sources */,
+				B1A00000000000000000000D /* PositiveFinger/PositiveJudgeLexicon.swift in Sources */,
+				B1A00000000000000000000F /* PositiveFinger/PositiveJudgeAdapter.swift in Sources */,
 				10A658B50B8BE316E8D55FA5 /* PositiveFingerKeyboard/KeyboardActionManager.swift in Sources */,
 				A8D8946AC8C9596E5735BF0C /* PositiveFingerKeyboard/LiveConversionManager.swift in Sources */,
 				28AF96C2AEF50B22D0940699 /* PositiveFingerKeyboard/PredictionManager.swift in Sources */,

@@ -7,8 +7,8 @@ let package = Package(
     products: [.library(name: "PositiveFingerCore", targets: ["PositiveFingerCore"])],
     targets: [
         .target(name: "PositiveFingerCore", path: "PositiveFinger",
-                exclude: ["Resources", "PositiveCloud.swift", "AppInfo.plist", "AppIcon60x60@2x.png", "AppIcon60x60@3x.png", "ContentView.swift", "PositiveFingerApp.swift", "PositiveFingerHomeView.swift", "Assets.xcassets", "Preview Content", "PositiveFinger.entitlements", "PrivacyInfo.xcprivacy"],
-                sources: ["PositiveEngine.swift", "PositiveActivityStore.swift", "PositiveKeyboardTracker.swift"]),
+                exclude: ["Resources", "PositiveCloud.swift", "AppInfo.plist", "AppIcon60x60@2x.png", "AppIcon60x60@3x.png", "ContentView.swift", "PositiveFingerApp.swift", "PositiveFingerHomeView.swift", "PositiveShopView.swift", "KeyboardThemeCatalog.swift", "PrivacyConsentView.swift", "Assets.xcassets", "Preview Content", "PositiveFinger.entitlements", "PrivacyInfo.xcprivacy"],
+                sources: ["PositiveEngine.swift", "PositiveActivityStore.swift", "PositiveKeyboardTracker.swift", "PrivacyConsent.swift", "PositiveJudgeEngine.swift", "PositiveJudgeLexicon.swift", "PositiveJudgeAdapter.swift"]),
         .testTarget(name: "PositiveFingerCoreTests", dependencies: ["PositiveFingerCore"])
     ]
 )

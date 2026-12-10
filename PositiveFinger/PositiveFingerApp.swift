@@ -24,12 +24,21 @@ private struct PositiveFingerLaunchView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var startup = StartupPlayback()
+    @State private var hasAcceptedPrivacy = PrivacyConsent.isAccepted()
 
     var body: some View {
         ZStack {
-            PositiveFingerHomeView()
-                .allowsHitTesting(startup.finished)
-                .accessibilityHidden(!startup.finished)
+            Group {
+                if hasAcceptedPrivacy {
+                    PositiveFingerHomeView()
+                } else {
+                    PrivacyConsentView {
+                        hasAcceptedPrivacy = true
+                    }
+                }
+            }
+            .allowsHitTesting(startup.finished)
+            .accessibilityHidden(!startup.finished)
 
             if !startup.finished {
                 GeometryReader { geometry in

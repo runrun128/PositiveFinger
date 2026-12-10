@@ -83,6 +83,7 @@ final class KeyboardViewController: UIInputViewController {
                 .allowsHitTesting(false)
                 KeyboardView<AzooKeyKeyboardViewExtension>()
                     .themeEnvironment(theme)
+                    .environment(\.keyboardKeyCornerRadius, KeyboardThemeStore.cornerRadius())
                     .environment(\.userActionManager, KeyboardViewController.action)
                     .environmentObject(KeyboardViewController.variableStates)
             }

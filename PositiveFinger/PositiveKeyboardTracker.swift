@@ -10,6 +10,8 @@ extension Notification.Name {
 final class PositiveKeyboardTracker {
     static let shared = PositiveKeyboardTracker()
     var sensitiveInputCheck: () -> Bool = { true }
+    var consentCheck: () -> Bool = { PrivacyConsent.isAccepted() }
+    var analyzer: PositiveExpressionAnalyzing = PositiveJudgeAdapter.shared
     private let store: PositiveActivityStore
     private let onFeedback: () -> Void
     private var lastFeedbackDate = Date.distantPast
@@ -26,8 +28,9 @@ final class PositiveKeyboardTracker {
 
     @discardableResult
     func processCommittedText(_ text: String, now: Date = Date()) -> Bool {
+        guard consentCheck() else { return false }
         guard !sensitiveInputCheck() else { return false }
-        guard PositiveEngine.shared.analyze(text).isPositive else { return false }
+        guard analyzer.analyze(text).isPositive else { return false }
         if let generation = try? store.snapshot(now: now).salt, generation != storeGeneration {
             recent.removeAll()
             lastFeedbackDate = .distantPast

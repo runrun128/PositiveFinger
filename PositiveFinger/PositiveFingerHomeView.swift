@@ -1,7 +1,7 @@
 import SwiftUI
 import Charts
 
-private enum Pop {
+enum Pop {
     static let ink = Color(red: 0.15, green: 0.13, blue: 0.23)
     static let paper = Color(red: 1, green: 0.98, blue: 0.92)
     static let pink = Color(red: 1, green: 0.43, blue: 0.62)
@@ -18,8 +18,6 @@ struct PositiveFingerHomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var cloud = PositiveCloud.shared
-    @AppStorage("pf_privacy_consent_v1", store: UserDefaults(suiteName: PositiveActivityStore.appGroupID))
-private var hasAcceptedPrivacy = false
     @State private var email = ""
     @State private var password = ""
     @State private var showingCloudAccount = false
@@ -35,10 +33,11 @@ private var hasAcceptedPrivacy = false
     @State private var backgroundChoice = "paper"
     @State private var titleChoice = "none"
     @State private var profileMessage: String?
+    @State private var confirmingAccountDeletion = false
+    @State private var deletingAccount = false
     @State private var showingNotifications = false
     @State private var showingRanking = false
     @State private var readAnnouncementIDs: Set<String> = []
-    @State private var pendingExchange: String?
     #if DEBUG
     @State private var showingDebugMenu = false
     @State private var confirmingDebugReset = false
@@ -46,6 +45,7 @@ private var hasAcceptedPrivacy = false
     #endif
     @State private var showSetup = false
     @State private var showLicenses = false
+    @State private var showPrivacyPolicy = false
     private let store = PositiveActivityStore.shared
 
     var body: some View {
@@ -56,12 +56,6 @@ private var hasAcceptedPrivacy = false
             else { appTabs }
         }
         .tint(Pop.purple).preferredColorScheme(.light)
-        .confirmationDialog("ポイントを使って交換しますか？", isPresented: Binding(get: { pendingExchange != nil }, set: { if !$0 { pendingExchange = nil } }), titleVisibility: .visible) {
-            if let id = pendingExchange {
-                Button("\(PositiveActivityStore.exchangeCosts[id, default: 0]) ptで交換") { redeem(id); pendingExchange = nil }
-            }
-            Button("キャンセル", role: .cancel) { pendingExchange = nil }
-        }
         .onAppear {
             // PositiveFinger deliberately starts with manual conversion, including existing installs.
             let defaults = UserDefaults(suiteName: PositiveActivityStore.appGroupID)
@@ -81,7 +75,7 @@ private var hasAcceptedPrivacy = false
             guard scenePhase == .active, cloud.signedIn else { return }
             Task { await cloud.sync(); refresh() }
         }
-        .onReceive(cloud.$state) { _ in refresh(); loadReadAnnouncements() }
+        .onReceive(cloud.$state) { _ in refresh(); loadReadAnnouncements(); reconcileKeyboardTheme() }
         .onChange(of: cloud.signedIn) { value in if !value { showingCloudAccount=false; showingRanking=false; showingNotifications=false; reveal=nil; nickname=""; password=""; tab=0 } }
         .sheet(isPresented: $showingNotifications) { notifications }
         .sheet(isPresented: $showingRanking) { ranking }
@@ -99,6 +93,7 @@ private var hasAcceptedPrivacy = false
                     .navigationTitle("ライセンス").toolbar { Button("閉じる") { showLicenses = false } }
             }
         }
+        .sheet(isPresented: $showPrivacyPolicy) { PrivacyPolicyView() }
         .sheet(item: Binding(get: { reveal.map { Prize(id: $0) } }, set: { reveal = $0?.id })) { prize in
             prizeView(prize.id).presentationDetents([.medium, .large])
         }
@@ -112,7 +107,8 @@ private var hasAcceptedPrivacy = false
                 if playMode == 0 { arcade } else { liveEvents }
             }.tabItem { Label("あそぶ", systemImage: "sparkles.rectangle.stack.fill") }.tag(1)
             page { collection }.tabItem { Label("ずかん", systemImage: "square.grid.2x2.fill") }.tag(2)
-            page { exchangeShop }.tabItem { Label("交換所", systemImage: "gift.fill") }.tag(3)
+            page { PositiveShopView(cloud: cloud, snapshot: snapshot) { refresh() } }
+                .tabItem { Label("ショップ", systemImage: "gift.fill") }.tag(3)
             NavigationStack { settings }.tabItem { Label("設定", systemImage: "slider.horizontal.3") }.tag(4)
         }
     }
@@ -120,7 +116,7 @@ private var hasAcceptedPrivacy = false
     private func page<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         NavigationStack {
             ScrollView { VStack(alignment: .leading, spacing: 24) { content() }.padding(22) }
-                .background(snapshot.selectedBackground == "sky" ? Pop.colors[1].opacity(0.14) : Pop.paper).foregroundStyle(Pop.ink)
+                .background(roomBackground).foregroundStyle(Pop.ink)
                 .toolbar(.hidden, for: .navigationBar)
                 .refreshable { refresh() }
         }
@@ -143,7 +139,7 @@ private var hasAcceptedPrivacy = false
             HStack(alignment: .top) {
                 Text("ことばが、\nごほうびに。").font(.system(size: 34, weight: .black, design: .rounded)).lineSpacing(3)
                 Spacer(minLength: 0)
-                Text(snapshot.selectedTitle == "wordfriend" ? "ことばの友" : "HELLO!").font(.system(size: 12, weight: .black, design: .rounded)).padding(12)
+                Text(equippedTitleLabel).font(.system(size: 12, weight: .black, design: .rounded)).padding(12)
                     .background(Pop.yellow, in: Capsule()).rotationEffect(.degrees(9)).padding(.top, 12)
             }
             VStack(spacing: 0) {
@@ -366,47 +362,6 @@ private var hasAcceptedPrivacy = false
         }
     }
 
-    private var exchangeShop: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            eyebrow("THE REWARD COUNTER")
-            Text("がんばった分、\nすきなものに。").font(.system(size: 32, weight: .black, design: .rounded))
-            HStack { Text("つかえるポイント").font(.subheadline.bold()); Spacer(); Text("\(snapshot.balance) pt").font(.title2.bold()) }
-                .padding(20).popPanel(Pop.yellow, radius: 22)
-            Text("アプリのごほうび").font(.headline)
-            exchangeItem(id: "wordfriend", title: "称号「ことばの友」", description: "ホームのバッジに、あなたの称号を。", symbol: "rosette", color: Pop.pink.opacity(0.25))
-            exchangeItem(id: "sky", title: "背景「ソーダの空」", description: "ホームやずかんを、さわやかな空色に。", symbol: "cloud.sun.fill", color: Pop.colors[1].opacity(0.3))
-            VStack(alignment: .leading, spacing: 14) {
-                Label("いつか、毎日のうれしいに。", systemImage: "giftcard").font(.headline)
-                Text("ギフト券・他社ポイントへの交換").font(.subheadline.bold())
-                Text("準備中").font(.caption.bold()).padding(.horizontal, 12).padding(.vertical, 6).background(Pop.ink.opacity(0.07), in: Capsule())
-                Text("提携サービスとの接続後に公開します。今のポイントはアプリ内専用で、現金やギフト券への交換はできません。")
-                    .font(.caption).foregroundStyle(.secondary)
-            }.padding(20).popPanel(.white)
-            Text("交換した背景と称号は自動で反映されます。交換済みのものに再びポイントは使いません。").font(.caption).foregroundStyle(.secondary)
-        }
-    }
-
-    private func exchangeItem(id: String, title: String, description: String, symbol: String, color: Color) -> some View {
-        let owned = snapshot.exchanges.contains(id)
-        let cost = PositiveActivityStore.exchangeCosts[id, default: 0]
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 15) {
-                Image(systemName: symbol).font(.system(size: 30)).frame(width: 60, height: 65).background(color, in: RoundedRectangle(cornerRadius: 16))
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(title).font(.headline)
-                    Text(description).font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            Button { pendingExchange = id } label: {
-                HStack { Text(owned ? "交換済み・使用中" : "交換する"); Spacer(); if !owned { Text("\(cost) pt") } else { Image(systemName: "checkmark.circle.fill") } }
-                    .font(.subheadline.bold()).padding(14).foregroundStyle(owned ? Pop.ink : .white)
-                    .background(owned ? Pop.ink.opacity(0.08) : Pop.purple, in: RoundedRectangle(cornerRadius: 13))
-            }.disabled(owned || snapshot.balance < cost).opacity(!owned && snapshot.balance < cost ? 0.45 : 1)
-        }.padding(20).popPanel(.white)
-    }
-
-    private func redeem(_ id:String) { guard cloud.signedIn else { return }; cloudAction("exchange",item:id) }
-
     private var welcome: some View {
         ScrollView {
             VStack(alignment:.leading,spacing:24) {
@@ -490,28 +445,62 @@ private var hasAcceptedPrivacy = false
                 Text("参加中はニックネームと累計のことばポイントを公開します。テスト付与やチェックイン分は順位に含めません。").font(.caption)
             }
             Section { Button("変更を保存") { saveProfile() }.disabled(cloud.busy || !validNickname) }
+            Section("アカウント") {
+                Button("アカウントを削除", role: .destructive) { confirmingAccountDeletion = true }
+                    .disabled(cloud.busy || deletingAccount)
+                Text("サーバー上のアカウント、ポイント、購入・獲得履歴、所有アイテム、ランキング情報を削除します。端末内の記録も削除されます。キーボードの追加と音などの端末設定は残ります。")
+                    .font(.caption)
+            }
             if let profileMessage { Text(profileMessage).font(.caption) }
-        }.navigationTitle("マイページ").onAppear { loadProfileDraft() }
+        }
+        .navigationTitle("マイページ")
+        .onAppear { loadProfileDraft() }
+        .confirmationDialog("アカウントを削除しますか？", isPresented: $confirmingAccountDeletion, titleVisibility: .visible) {
+            Button("削除する", role: .destructive) {
+                deletingAccount = true
+                Task {
+                    defer { deletingAccount = false }
+                    do {
+                        try await cloud.deleteAccount()
+                    } catch {
+                        profileMessage = error.localizedDescription
+                    }
+                }
+            }
+            Button("キャンセル", role: .cancel) { }
+        } message: {
+            Text("この操作は元に戻せません。ログインにも使えなくなります。")
+        }
     }
     private var appearance: some View {
         Form {
-            Section("背景") {
-                Picker("背景",selection:$backgroundChoice) {
-                    Text("いつものクリーム").tag("paper")
-                    if snapshot.exchanges.contains("sky") { Text("ソーダの空").tag("sky") }
+            Section("ルーム") {
+                Picker("ルーム",selection:$backgroundChoice) {
+                    ForEach(outfitOptions) { item in Text(item.name).tag(item.item_id) }
                 }.pickerStyle(.inline)
-                if !snapshot.exchanges.contains("sky") { Text("新しい背景は交換所で入手できます。").font(.caption) }
+                Text("ルームの着せ替えはショップの「着せ替え」から入手できます。").font(.caption)
             }
             Section("称号") {
                 Picker("称号",selection:$titleChoice) {
                     Text("表示しない").tag("none")
-                    if snapshot.exchanges.contains("wordfriend") { Text("ことばの友").tag("wordfriend") }
+                    ForEach(titleOptions) { item in Text(item.name).tag(item.item_id) }
                 }.pickerStyle(.inline)
-                if !snapshot.exchanges.contains("wordfriend") { Text("称号は交換所で入手できます。").font(.caption) }
+                Text("称号はショップ・実績で入手できます。").font(.caption)
             }
             Section { Button("着せ替えを保存") { saveProfile() }.disabled(cloud.busy) }
             if let profileMessage { Text(profileMessage).font(.caption) }
-        }.navigationTitle("称号・背景").onAppear { loadProfileDraft() }
+        }.navigationTitle("称号・ルーム").onAppear { loadProfileDraft() }
+    }
+
+    private var outfitOptions: [PFCloudState.CatalogItem] {
+        let remote = (cloud.state?.catalog ?? []).filter { $0.category == "outfit" }
+        let list = remote.isEmpty ? PositiveShopView.fallbackCatalog.filter { $0.category == "outfit" } : remote
+        return list.filter { $0.cost == 0 || snapshot.ownedItems.contains($0.item_id) }.sorted { $0.sort < $1.sort }
+    }
+    private var titleOptions: [PFCloudState.CatalogItem] {
+        let remote = (cloud.state?.catalog ?? []).filter { $0.category == "title" && $0.item_id != "none" }
+        let list = remote.isEmpty ? PositiveShopView.fallbackCatalog.filter { $0.category == "title" } : remote
+        return list.filter { snapshot.ownedItems.contains($0.item_id) }.sorted { $0.sort < $1.sort }
     }
     private var hasUnreadAnnouncements: Bool { !(cloud.state?.announcements ?? []).filter { !readAnnouncementIDs.contains($0.id) }.isEmpty }
     private func loadReadAnnouncements() {
@@ -569,7 +558,8 @@ private var hasAcceptedPrivacy = false
         Form {
             Section {
                 NavigationLink { myPage } label: { Label("マイページ",systemImage:"person.crop.circle") }
-                NavigationLink { appearance } label: { Label("称号・背景の着せ替え",systemImage:"paintpalette") }
+                NavigationLink { appearance } label: { Label("称号・ルームの着せ替え",systemImage:"paintpalette") }
+                Button { tab = 3 } label: { Label("キーボードの着せ替え",systemImage:"keyboard.badge.ellipsis") }
                 Button { showingRanking=true } label: { Label("ランキング",systemImage:"chart.bar.xaxis") }
                 Button { showingCloudAccount=true } label: { Label("アカウント",systemImage:"person.badge.key") }
             }
@@ -607,6 +597,11 @@ private var hasAcceptedPrivacy = false
             }.font(.caption)
             Section("プライバシー") {
                 Text("入力文を外部に送りません。ログイン時は利用者ID・獲得イベント・ポイント・相棒をサーバーに保存します。全文や入力履歴も保存しません。端末内に回数・ポイント・相棒・設定と、重複判定用のハッシュを保存します。語句の検出は気持ちの評価ではありません。パスワードなどの機密入力は解析対象外です。").font(.caption)
+                Button { showPrivacyPolicy = true } label: { Label("プライバシーポリシー", systemImage: "hand.raised.fill") }
+                if let acceptedAt = PrivacyConsent.acceptedAt() {
+                    Text("同意済み（版 \(PrivacyConsent.acceptedVersion())）・\(acceptedAt.formatted(date: .abbreviated, time: .omitted))")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
                 Button("オープンソースライセンス") { showLicenses = true }
             }
             Text("POSITIVE FINGER / PLAYFUL PROTOTYPE").font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(.secondary)
@@ -639,6 +634,18 @@ private var hasAcceptedPrivacy = false
                         }
                     }
                     Text("テスト追加は通常の獲得上限やクエストの進捗には含みません。残高の上限は1,000,000 ptです。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Section("判定エンジン") {
+                    Picker("モード", selection: Binding(
+                        get: { PositiveJudgeMode.current.rawValue },
+                        set: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.set($0, forKey: PositiveJudgeMode.storageKey) }
+                    )) {
+                        Text("legacy").tag("legacy")
+                        Text("compare").tag("compare")
+                        Text("v2").tag("v2")
+                    }
+                    Text("compareは両方を実行し、ポイントはlegacyで付与します。v2は200文字まで新しい判定を使います。保存されるのは集計カウンタだけで、入力文は保存しません。")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Section("データリセット") {
@@ -716,13 +723,34 @@ private var hasAcceptedPrivacy = false
         do { try store.updateSettings(settings); refresh() } catch { self.error = "設定を保存できませんでした。" }
     }
     private func eyebrow(_ text: String) -> some View { Text(text).font(.system(size: 11, weight: .black, design: .monospaced)).tracking(2).foregroundStyle(Pop.purple) }
+    private var roomBackground: Color {
+        switch snapshot.equippedOutfit {
+        case "sky": Pop.colors[1].opacity(0.16)
+        case "sunset": Color(red: 1, green: 0.88, blue: 0.75)
+        case "forest": Color(red: 0.9, green: 0.95, blue: 0.87)
+        default: Pop.paper
+        }
+    }
+    private var equippedTitleLabel: String {
+        guard snapshot.equippedTitle != "none" else { return "HELLO!" }
+        if let item = (cloud.state?.catalog ?? []).first(where: { $0.item_id == snapshot.equippedTitle }) {
+            return item.name
+        }
+        return snapshot.equippedTitle == "wordfriend" ? "ことばの友" : snapshot.equippedTitle
+    }
+    private func reconcileKeyboardTheme() {
+        guard let profile = cloud.state?.profile else { return }
+        let target = profile.equipped_keyboard_theme ?? "default"
+        let isOwned = (cloud.state?.inventory ?? []).contains { $0.item_id == target }
+        KeyboardThemeStore.reconcile(profileTheme: target, isOwned: isOwned)
+    }
     private var recentDays: [Date] { (-6...0).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: Calendar.current.startOfDay(for: Date())) } }
     private var licenses: String { Bundle.main.url(forResource: "Acknowledgements", withExtension: "txt").flatMap { try? String(contentsOf: $0) } ?? "ライセンスを読み込めませんでした。" }
     private struct Prize: Identifiable { let id: String }
 }
 
 /// A small, vector-drawn finger companion; scales cleanly on iPhone 8 and Dynamic Type layouts.
-private struct Companion: View {
+struct Companion: View {
     let index: Int
     var body: some View {
         GeometryReader { geo in
@@ -743,7 +771,7 @@ private struct Companion: View {
         }.accessibilityElement(children: .ignore).accessibilityLabel("相棒の" + Pop.names[index])
     }
 }
-private extension View {
+extension View {
     func popPanel(_ color: Color, radius: CGFloat = 20) -> some View {
         self.background {
             RoundedRectangle(cornerRadius: radius).fill(color)

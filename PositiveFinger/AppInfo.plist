@@ -32,5 +32,7 @@
 		<key>UIImageRespectsSafeAreaInsets</key>
 		<false/>
 	</dict>
+	<key>PFPrivacyPolicyURL</key>
+	<string>https://positivefinger-studio-ichiki.pluckyskunk129.chatgpt.site/privacy.html</string>
 </dict>
 </plist>

@@ -9,6 +9,10 @@ import Foundation
 
 struct PositiveAnalysisResult {
     let matchedWords: [String]
+    /// Present when the v2 judge ran; nil for the legacy engine.
+    var judgeLabel: String? = nil
+    var judgeReasons: [String] = []
+    var isSarcasm: Bool = false
 
     var isPositive: Bool {
         !matchedWords.isEmpty

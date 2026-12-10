@@ -1,5 +1,17 @@
 import SwiftUI
 
+/// Lets the host app customise the key shape without forking every keyboard view.
+public struct KeyboardKeyCornerRadiusKey: EnvironmentKey {
+    public static let defaultValue: CGFloat = 6
+}
+
+public extension EnvironmentValues {
+    var keyboardKeyCornerRadius: CGFloat {
+        get { self[KeyboardKeyCornerRadiusKey.self] }
+        set { self[KeyboardKeyCornerRadiusKey.self] = newValue }
+    }
+}
+
 struct KeyBackground: View {
     var backgroundColor: Color
     var borderColor: Color
@@ -7,9 +19,10 @@ struct KeyBackground: View {
     var size: CGSize
     var shadow: (color: Color, radius: CGFloat, x: CGFloat, y: CGFloat)
     var blendMode: BlendMode
+    @Environment(\.keyboardKeyCornerRadius) private var cornerRadius
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 6)
+        RoundedRectangle(cornerRadius: max(0, min(18, cornerRadius)))
             .strokeAndFill(
                 fillContent: self.backgroundColor,
                 strokeContent: self.borderColor,

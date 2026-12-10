@@ -37,6 +37,22 @@ final class PositiveActivityStore {
         var questStartCount = 0
         var questProgress = 0
         var questClaimed = false
+        // v0.4 catalog ownership and equipment slots.
+        var ownedItems: Set<String> = []
+        var equippedCharacter = "momo"
+        var favoriteCharacter = "momo"
+        var equippedOutfit = "paper"
+        var equippedTitle = "none"
+        var equippedKeyboardTheme = "default"
+        var recentAcquisitions: [Acquisition] = []
+
+        struct Acquisition: Codable, Identifiable, Equatable {
+            var id = UUID()
+            var itemID: String
+            var kind: String
+            var amount: Int
+            var date: Date
+        }
 
         init() {}
         enum CodingKeys: String, CodingKey {
@@ -44,6 +60,7 @@ final class PositiveActivityStore {
             case cloudUserID, cloudEvents, selectedBackground, selectedTitle
             case lastRewardDate
             case rewardDay, rewardHashes, dailyEarned, collection, equipped, exchanges, questJoined, questStartCount, questProgress, questClaimed
+            case ownedItems, equippedCharacter, favoriteCharacter, equippedOutfit, equippedTitle, equippedKeyboardTheme, recentAcquisitions
             case legacyPoints = "totalPoints"
         }
         init(from decoder: Decoder) throws {
@@ -71,6 +88,15 @@ final class PositiveActivityStore {
             questStartCount = try values.decodeIfPresent(Int.self, forKey: .questStartCount) ?? 0
             questProgress = try values.decodeIfPresent(Int.self, forKey: .questProgress) ?? 0
             questClaimed = try values.decodeIfPresent(Bool.self, forKey: .questClaimed) ?? false
+
+            let decodedItems = try values.decodeIfPresent(Set<String>.self, forKey: .ownedItems) ?? []
+            ownedItems = decodedItems.isEmpty ? Set(collection.keys).union(exchanges) : decodedItems
+            equippedCharacter = try values.decodeIfPresent(String.self, forKey: .equippedCharacter) ?? equipped
+            favoriteCharacter = try values.decodeIfPresent(String.self, forKey: .favoriteCharacter) ?? equippedCharacter
+            equippedOutfit = try values.decodeIfPresent(String.self, forKey: .equippedOutfit) ?? selectedBackground
+            equippedTitle = try values.decodeIfPresent(String.self, forKey: .equippedTitle) ?? selectedTitle
+            equippedKeyboardTheme = try values.decodeIfPresent(String.self, forKey: .equippedKeyboardTheme) ?? "default"
+            recentAcquisitions = try values.decodeIfPresent([Acquisition].self, forKey: .recentAcquisitions) ?? []
         }
         func encode(to encoder: Encoder) throws {
             var values = encoder.container(keyedBy: CodingKeys.self)
@@ -96,6 +122,13 @@ final class PositiveActivityStore {
             try values.encode(questStartCount, forKey: .questStartCount)
             try values.encode(questProgress, forKey: .questProgress)
             try values.encode(questClaimed, forKey: .questClaimed)
+            try values.encode(ownedItems, forKey: .ownedItems)
+            try values.encode(equippedCharacter, forKey: .equippedCharacter)
+            try values.encode(favoriteCharacter, forKey: .favoriteCharacter)
+            try values.encode(equippedOutfit, forKey: .equippedOutfit)
+            try values.encode(equippedTitle, forKey: .equippedTitle)
+            try values.encode(equippedKeyboardTheme, forKey: .equippedKeyboardTheme)
+            try values.encode(recentAcquisitions, forKey: .recentAcquisitions)
         }
     }
     enum StoreError: Error { case unavailable, lockFailed, insufficientPoints, lockedCharacter, invalidReward, alreadyOwned, questNotReady }
@@ -129,6 +162,7 @@ final class PositiveActivityStore {
             guard state.balance >= cost else { throw StoreError.insufficientPoints }
             state.legacyPoints -= cost
             state.exchanges.insert(id)
+            state.ownedItems.insert(id)
         }
     }
 
@@ -155,6 +189,7 @@ final class PositiveActivityStore {
             let character = Self.characters.randomElement()!
             state.legacyPoints -= Self.drawCost
             state.collection[character, default: 0] += 1
+            state.ownedItems.insert(character)
             return character
         }.unwrapDraw()
     }
@@ -163,6 +198,7 @@ final class PositiveActivityStore {
         let valid = try transaction { state in
             guard character == "momo" || state.collection[character, default: 0] > 0 else { return false }
             state.equipped = character
+            state.equippedCharacter = character
             return true
         }
         if !valid { throw StoreError.lockedCharacter }
@@ -192,19 +228,67 @@ final class PositiveActivityStore {
                 state.legacyPoints = 0
                 state.collection = [:]; state.exchanges = []; state.equipped = "momo"
                 state.selectedBackground = "paper"; state.selectedTitle = "none"
+                state.ownedItems = []
+                state.equippedCharacter = "momo"; state.favoriteCharacter = "momo"
+                state.equippedOutfit = "paper"; state.equippedTitle = "none"
+                state.equippedKeyboardTheme = "default"
+                state.recentAcquisitions = []
             }
         }
     }
+
+    /// Removes local account-derived activity after a successful server-side account deletion.
+    /// Keyboard preferences stay on this device, while counts, hashes, points and ownership do not.
+    func eraseAccountData() throws {
+        try transaction { state in
+            let settings = state.settings
+            state = Snapshot()
+            state.settings = settings
+        }
+    }
+
     func acknowledgeCloudEvent(_ id: String) throws {
         try transaction { $0.cloudEvents.removeAll { $0 == id } }
     }
-    func applyCloudState(balance: Int, inventory: [String:Int], background: String = "paper", title: String = "none") throws {
+
+    /// Mirrors the server-authoritative profile. Ownership is derived from the inventory,
+    /// so an item that was never purchased cannot be applied from a stale local cache.
+    func applyCloudState(
+        balance: Int,
+        inventory: [String:Int],
+        background: String = "paper",
+        title: String = "none",
+        character: String = "momo",
+        favorite: String? = nil,
+        outfit: String? = nil,
+        equippedTitle: String? = nil,
+        keyboardTheme: String = "default"
+    ) throws {
         try transaction { state in
             state.legacyPoints = max(0,balance)
-            state.selectedBackground = background == "sky" && inventory["sky"] != nil ? "sky" : "paper"
-            state.selectedTitle = title == "wordfriend" && inventory["wordfriend"] != nil ? "wordfriend" : "none"
+            let owned = Set(inventory.keys)
+            state.ownedItems = owned
             state.collection = inventory.filter { Self.characters.contains($0.key) }
             state.exchanges = Set(inventory.keys.filter { Self.exchangeCosts[$0] != nil })
+
+            let nextCharacter = (character == "momo" || owned.contains(character)) ? character : "momo"
+            state.equipped = nextCharacter
+            state.equippedCharacter = nextCharacter
+            let requestedFavorite = favorite ?? nextCharacter
+            state.favoriteCharacter = owned.contains(requestedFavorite) ? requestedFavorite : nextCharacter
+
+            let requestedOutfit = outfit ?? background
+            let nextOutfit = (requestedOutfit == "paper" || owned.contains(requestedOutfit)) ? requestedOutfit : "paper"
+            state.selectedBackground = nextOutfit
+            state.equippedOutfit = nextOutfit
+
+            let requestedTitle = equippedTitle ?? title
+            let nextTitle = (requestedTitle == "none" || owned.contains(requestedTitle)) ? requestedTitle : "none"
+            state.selectedTitle = nextTitle
+            state.equippedTitle = nextTitle
+
+            state.equippedKeyboardTheme = (keyboardTheme == "default" || owned.contains(keyboardTheme)) ? keyboardTheme : "default"
+
             if state.equipped != "momo", state.collection[state.equipped, default: 0] == 0 { state.equipped = "momo" }
         }
     }

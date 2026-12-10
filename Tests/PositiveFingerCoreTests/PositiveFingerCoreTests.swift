@@ -24,6 +24,45 @@ final class PositiveFingerCoreTests: XCTestCase {
         XCTAssertEqual(try store.snapshot(now: tomorrow).dailyEarned, 5)
     }
 
+    func testPrivacyConsentPersistsVersionAndMigratesLegacyFlag() {
+        let suite = "PositiveFingerConsentTests." + UUID().uuidString
+        guard let defaults = UserDefaults(suiteName: suite) else {
+            return XCTFail("テスト用のUserDefaultsを作成できませんでした")
+        }
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        XCTAssertFalse(PrivacyConsent.isAccepted(in: defaults))
+        XCTAssertEqual(PrivacyConsent.acceptedVersion(in: defaults), 0)
+
+        defaults.set(true, forKey: PrivacyConsent.legacyKey)
+        XCTAssertTrue(PrivacyConsent.isAccepted(in: defaults))
+        XCTAssertEqual(PrivacyConsent.acceptedVersion(in: defaults), 1)
+
+        defaults.set(false, forKey: PrivacyConsent.legacyKey)
+        defaults.set(0, forKey: PrivacyConsent.versionKey)
+        XCTAssertFalse(PrivacyConsent.isAccepted(in: defaults))
+
+        let acceptedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        PrivacyConsent.accept(in: defaults, now: acceptedAt)
+        XCTAssertTrue(PrivacyConsent.isAccepted(in: defaults))
+        XCTAssertEqual(PrivacyConsent.acceptedVersion(in: defaults), PrivacyConsent.currentVersion)
+        XCTAssertEqual(PrivacyConsent.acceptedAt(in: defaults)?.timeIntervalSince1970, acceptedAt.timeIntervalSince1970)
+        XCTAssertTrue(defaults.bool(forKey: PrivacyConsent.legacyKey))
+    }
+
+    func testTrackerRejectsCommittedTextBeforeConsent() throws {
+        let dir = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = PositiveActivityStore(directory: dir)
+        let tracker = PositiveKeyboardTracker(store: store)
+        tracker.sensitiveInputCheck = { false }
+        tracker.consentCheck = { false }
+
+        XCTAssertFalse(tracker.processCommittedText("ありがとう"))
+        XCTAssertEqual(try store.snapshot().detectionCount, 0)
+        XCTAssertEqual(try store.snapshot().balance, 0)
+    }
+
     func testNegatedExpressionsAreNotRewardCandidates() {
         for text in ["楽しくない", "嬉しくない", "好きじゃない", "ありがとうと言えなかった", "大丈夫ではない"] {
             XCTAssertFalse(PositiveEngine.shared.analyze(text).isPositive, text)
@@ -85,6 +124,7 @@ final class PositiveFingerCoreTests: XCTestCase {
         try store.joinPracticeQuest()
         let tracker = PositiveKeyboardTracker(store: store)
         tracker.sensitiveInputCheck = { false }
+        tracker.consentCheck = { true }
         let now = Date()
         XCTAssertTrue(tracker.processCommittedText("ありがとう", now: now))
         try store.debugResetProgress()
@@ -123,6 +163,27 @@ final class PositiveFingerCoreTests: XCTestCase {
         try store.setCloudAccount("account-b")
         XCTAssertEqual(try store.snapshot().balance, 0)
         XCTAssertTrue(try store.snapshot().collection.isEmpty)
+    }
+
+    func testAccountDeletionClearsLocalAccountDataButKeepsKeyboardPreferences() throws {
+        let dir = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = PositiveActivityStore(directory: dir)
+        try store.updateSettings(.init(feedbackEnabled: false, feedbackInterval: 30))
+        try store.setCloudAccount("account-a")
+        _ = try store.recordDetection(text: "ありがとう")
+        try store.applyCloudState(balance: 45, inventory: ["sky": 1, "soda": 2])
+
+        try store.eraseAccountData()
+
+        let state = try store.snapshot()
+        XCTAssertNil(state.cloudUserID)
+        XCTAssertEqual(state.balance, 0)
+        XCTAssertEqual(state.detectionCount, 0)
+        XCTAssertTrue(state.dailyCounts.isEmpty)
+        XCTAssertTrue(state.ownedItems.isEmpty)
+        XCTAssertTrue(state.collection.isEmpty)
+        XCTAssertFalse(state.settings.feedbackEnabled)
     }
 
     private func temporaryDirectory() -> URL {
@@ -208,6 +269,7 @@ final class PositiveFingerCoreTests: XCTestCase {
         let store = PositiveActivityStore(directory: directory)
         var feedbackCount = 0
         let tracker = PositiveKeyboardTracker(store: store) { feedbackCount += 1 }
+        tracker.consentCheck = { true }
         let now = Date()
         // Missing host input traits fail closed before analysis or storage.
         XCTAssertFalse(tracker.processCommittedText("ありがとう", now: now))
@@ -234,9 +296,11 @@ final class PositiveFingerCoreTests: XCTestCase {
         var feedbackCount = 0
         let now = Date()
         let first = PositiveKeyboardTracker(store: PositiveActivityStore(directory: directory)) { feedbackCount += 1 }
+        first.consentCheck = { true }
         first.sensitiveInputCheck = { false }
         XCTAssertTrue(first.processCommittedText("ありがとう", now: now))
         let second = PositiveKeyboardTracker(store: PositiveActivityStore(directory: directory)) { feedbackCount += 1 }
+        second.consentCheck = { true }
         second.sensitiveInputCheck = { false }
         XCTAssertTrue(second.processCommittedText("大好き", now: now.addingTimeInterval(10)))
         XCTAssertEqual(feedbackCount, 1)
@@ -249,6 +313,7 @@ final class PositiveFingerCoreTests: XCTestCase {
         XCTAssertThrowsError(try store.recordDetection(text: "ありがとう"))
         var feedbackCount = 0
         let tracker = PositiveKeyboardTracker(store: store) { feedbackCount += 1 }
+        tracker.consentCheck = { true }
         tracker.sensitiveInputCheck = { false }
         let now = Date()
         XCTAssertTrue(tracker.processCommittedText("ありがとう", now: now))
@@ -278,6 +343,96 @@ final class PositiveFingerCoreTests: XCTestCase {
         try store.applyCloudState(balance: 10, inventory: [:], background: "sky", title: "wordfriend")
         XCTAssertEqual(try store.snapshot().selectedBackground, "paper")
         XCTAssertEqual(try store.snapshot().selectedTitle, "none")
+    }
+
+    func testCatalogOwnershipAndEquipmentSlotsMirrorCloud() throws {
+        let dir = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = PositiveActivityStore(directory: dir)
+        try store.setCloudAccount("account-a")
+        try store.applyCloudState(
+            balance: 40,
+            inventory: ["sky": 1, "wordfriend": 1, "soda": 2, "theme_soda": 1],
+            background: "sky",
+            title: "wordfriend",
+            character: "soda",
+            favorite: "soda",
+            outfit: "sky",
+            equippedTitle: "wordfriend",
+            keyboardTheme: "theme_soda"
+        )
+        var state = try store.snapshot()
+        XCTAssertEqual(state.equippedOutfit, "sky")
+        XCTAssertEqual(state.selectedBackground, "sky")
+        XCTAssertEqual(state.equippedTitle, "wordfriend")
+        XCTAssertEqual(state.selectedTitle, "wordfriend")
+        XCTAssertEqual(state.equippedCharacter, "soda")
+        XCTAssertEqual(state.equipped, "soda")
+        XCTAssertEqual(state.favoriteCharacter, "soda")
+        XCTAssertEqual(state.equippedKeyboardTheme, "theme_soda")
+        XCTAssertEqual(state.ownedItems, ["sky", "wordfriend", "soda", "theme_soda"])
+
+        // Values that are not in the inventory fall back to the free defaults.
+        try store.applyCloudState(balance: 40, inventory: ["sky": 1], character: "peach",
+                                  favorite: "peach", outfit: "sunset", equippedTitle: "title_star",
+                                  keyboardTheme: "night")
+        state = try store.snapshot()
+        XCTAssertEqual(state.equippedCharacter, "momo")
+        XCTAssertEqual(state.favoriteCharacter, "momo")
+        XCTAssertEqual(state.equippedOutfit, "paper")
+        XCTAssertEqual(state.equippedTitle, "none")
+        XCTAssertEqual(state.equippedKeyboardTheme, "default")
+        XCTAssertEqual(state.ownedItems, ["sky"])
+    }
+
+    func testPositiveJudgeHandlesNegationContrastAndSarcasm() {
+        let judge = PositiveJudgeEngine()
+        XCTAssertTrue(judge.judge("今日は本当にありがとう").isPositive)
+        XCTAssertFalse(judge.judge("全然嬉しくない").isPositive)
+        XCTAssertFalse(judge.judge("楽しくない").isPositive)
+        XCTAssertFalse(judge.judge("最高だけど最悪").isPositive)
+        XCTAssertFalse(judge.judge("今日は雨です").isPositive)
+
+        let sarcasm = judge.judge("最高なんて皮肉だ")
+        XCTAssertTrue(sarcasm.isSarcasm)
+        XCTAssertFalse(sarcasm.isPositive)
+        XCTAssertFalse(sarcasm.reasons.isEmpty)
+        XCTAssertTrue(sarcasm.reasonCategories.contains("marker"))
+    }
+
+    func testJudgeAdapterModesAndLongTextFallback() {
+        let adapter = PositiveJudgeAdapter()
+        adapter.legacyAnalyzer = PositiveEngine.shared
+
+        adapter.modeProvider = { .legacy }
+        XCTAssertTrue(adapter.analyze("ありがとう").isPositive)
+        XCTAssertNil(adapter.analyze("ありがとう").judgeLabel)
+
+        adapter.modeProvider = { .v2 }
+        XCTAssertTrue(adapter.analyze("今日は本当にありがとう").isPositive)
+        XCTAssertNotNil(adapter.analyze("今日は本当にありがとう").judgeLabel)
+        XCTAssertFalse(adapter.analyze("全然嬉しくない").isPositive)
+
+        let long = String(repeating: "ありがとう。", count: 50)
+        let fallback = adapter.analyze(long)
+        XCTAssertTrue(fallback.isPositive)
+        XCTAssertNil(fallback.judgeLabel, "200文字を超える入力はlegacyへ戻る")
+    }
+
+    func testLegacySnapshotMigratesSlotsAndExchangeAddsOwnership() throws {
+        let dir = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = PositiveActivityStore(directory: dir)
+        try store.setCloudAccount("account-a")
+        try store.applyCloudState(balance: 60, inventory: [:])
+        try store.exchange("wordfriend")
+        var state = try store.snapshot()
+        XCTAssertEqual(state.balance, 10)
+        XCTAssertTrue(state.ownedItems.contains("wordfriend"))
+        XCTAssertTrue(state.exchanges.contains("wordfriend"))
+        XCTAssertThrowsError(try store.equip("soda"))
+        state = try store.snapshot()
+        XCTAssertEqual(state.equippedCharacter, "momo")
     }
 
 }

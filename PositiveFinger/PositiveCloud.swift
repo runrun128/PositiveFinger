@@ -4,14 +4,44 @@ import AuthenticationServices
 import CryptoKit
 
 struct PFCloudState: Decodable {
-    struct Profile: Decodable { let id: String; let display_name: String; let nickname_set: Bool?; let leaderboard_opt_in: Bool?; let background: String?; let title: String? }
+    struct Profile: Decodable {
+        let id: String; let display_name: String; let nickname_set: Bool?; let leaderboard_opt_in: Bool?
+        let background: String?; let title: String?
+        let equipped_character: String?; let favorite_character: String?
+        let equipped_outfit: String?; let equipped_title: String?; let equipped_keyboard_theme: String?
+    }
     struct Wallet: Decodable { let balance: Int; let daily_earned: Int; let earned_day: String?; let streak: Int; let checkin_day: String? }
     struct Item: Decodable { let item_id: String; let quantity: Int }
+    struct CatalogItem: Decodable, Identifiable {
+        let item_id: String; let category: String; let name: String; let description: String
+        let cost: Int; let rarity: String; let asset: String; let sort: Int
+        var id: String { item_id }
+    }
+    struct Achievement: Decodable, Identifiable {
+        let item_id: String; let name: String; let description: String; let rarity: String; let asset: String
+        let owned: Bool; let unlocked: Bool
+        var id: String { item_id }
+    }
     struct Announcement: Decodable, Identifiable { let id: String; let title: String; let body: String; let kind: String }
     struct Event: Decodable, Identifiable { let id: String; let title: String; let description: String; let goal: Int; let progress: Int; let reward: Int; let starts_at: String; let ends_at: String }
     struct Member: Decodable { let event_id: String; let contribution: Int; let claimed: Bool }
     let profile: Profile; let wallet: Wallet; let inventory: [Item]
     let announcements: [Announcement]; let events: [Event]; let memberships: [Member]; let missions: [String]
+    let catalog: [CatalogItem]?; let achievements: [Achievement]?
+}
+
+struct PFHistoryEntry: Decodable, Identifiable {
+    let kind: String?
+    let itemID: String?
+    let amount: Int
+    let name: String?
+    let createdAt: String
+    var id: String { (itemID ?? name ?? kind ?? "entry") + createdAt + String(amount) }
+    private enum CodingKeys: String, CodingKey {
+        case kind, amount, name
+        case itemID = "item_id"
+        case createdAt = "created_at"
+    }
 }
 
 struct PFLeaderboard: Decodable {
@@ -27,6 +57,7 @@ struct PFLeaderboard: Decodable {
     @Published var message: String?
     @Published var live = false
     @Published var leaderboard: PFLeaderboard?
+    @Published var history: [PFHistoryEntry] = []
     @Published var providers: [String] = []
     private var webAuth: ASWebAuthenticationSession?
     private struct Session: Codable { let access_token: String; let refresh_token: String; let expires_at: Double?; let user: User; struct User: Codable { let id: String } }
@@ -60,7 +91,21 @@ struct PFLeaderboard: Decodable {
         } else if status != errSecSuccess { throw CloudError.text("ログイン情報を保存できません") }
         session = value; signedIn = true
     }
-    enum CloudError: LocalizedError { case text(String); var errorDescription: String? { if case let .text(text) = self { return text }; return nil } }
+    enum CloudError: LocalizedError {
+        case text(String)
+        case server(status: Int, message: String)
+        var errorDescription: String? {
+            switch self {
+            case let .text(text): return text
+            case let .server(_, message): return message
+            }
+        }
+        /// The server answered and definitely did not commit (4xx except timeout/rate limits).
+        var isDefinitive: Bool {
+            guard case let .server(status, _) = self else { return false }
+            return (400..<500).contains(status) && status != 408 && status != 429
+        }
+    }
     private func request(_ path: String, body: [String: Any] = [:], authorized: Bool = true) async throws -> Data {
         if authorized { try await refreshSessionIfNeeded() }
         var req = URLRequest(url: URL(string: base + path)!); req.httpMethod = "POST"; req.timeoutInterval = 20
@@ -71,9 +116,10 @@ struct PFLeaderboard: Decodable {
         let (data, response) = try await URLSession.shared.data(for: req)
         guard let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode) else {
             let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            if authorized, (response as? HTTPURLResponse)?.statusCode == 401 { signOut() }
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if authorized, status == 401 { signOut() }
             let raw = object?["msg"] as? String ?? object?["message"] as? String ?? "通信に失敗しました。もう一度お試しください。"
-            throw CloudError.text(raw)
+            throw CloudError.server(status: status, message: raw)
         }
         return data
     }
@@ -102,6 +148,19 @@ struct PFLeaderboard: Decodable {
         webAuth?.cancel(); webAuth=nil; leaderboard=nil; message=nil; stopLive(); SecItemDelete(keychainQuery as CFDictionary); session = nil; signedIn = false; state = nil
         try? PositiveActivityStore.shared.setCloudAccount(nil)
     }
+
+    /// Deletes the authenticated Supabase user through a server-side Edge Function.
+    /// The service-role key stays only on Supabase and is never shipped in the app.
+    func deleteAccount() async throws {
+        guard !busy else { throw CloudError.text("処理中です") }
+        guard let userID = session?.user.id else { throw CloudError.text("ログインしてください") }
+        busy = true
+        defer { busy = false }
+        _ = try await request("/functions/v1/delete-account")
+        try PositiveActivityStore.shared.eraseAccountData()
+        UserDefaults.standard.removeObject(forKey: "pf.readAnnouncements." + userID)
+        signOut()
+    }
     func sync() async {
         guard signedIn, !syncing else { return }; syncing = true; defer { syncing = false }
         do {
@@ -119,7 +178,18 @@ struct PFLeaderboard: Decodable {
             let value = try JSONDecoder().decode(PFCloudState.self, from:data)
             guard signedIn, self.session?.user.id == value.profile.id else { return }
             state = value
-            try PositiveActivityStore.shared.applyCloudState(balance:value.wallet.balance, inventory:Dictionary(uniqueKeysWithValues:value.inventory.map { ($0.item_id,$0.quantity) }), background:value.profile.background ?? "paper", title:value.profile.title ?? "none")
+            let profile = value.profile
+            try PositiveActivityStore.shared.applyCloudState(
+                balance: value.wallet.balance,
+                inventory: Dictionary(uniqueKeysWithValues: value.inventory.map { ($0.item_id, $0.quantity) }),
+                background: profile.background ?? "paper",
+                title: profile.title ?? "none",
+                character: profile.equipped_character ?? "momo",
+                favorite: profile.favorite_character,
+                outfit: profile.equipped_outfit,
+                equippedTitle: profile.equipped_title,
+                keyboardTheme: profile.equipped_keyboard_theme ?? "default"
+            )
             message = nil
         } catch { message = error.localizedDescription }
     }
@@ -141,9 +211,89 @@ struct PFLeaderboard: Decodable {
             let result = (try JSONSerialization.jsonObject(with:data)) as? [String:Any]
             return result?["item"] as? String
         } catch let error as CloudError {
-            // Server rejected it before committing; an intentional future action may use a new request.
-            UserDefaults.standard.removeObject(forKey:storageKey); throw error
+            // A 5xx/timeout response may have reached the server. Keep this request id so
+            // retrying the same operation remains idempotent instead of spending twice.
+            if error.isDefinitive { UserDefaults.standard.removeObject(forKey: storageKey) }
+            throw error
         }
+    }
+
+    /// Reusable request id for RPCs that must not run twice on an ambiguous failure.
+    private func pendingRequestID(namespace: String, intent: String) throws -> String {
+        guard let session else { throw CloudError.text("ログインしてください") }
+        let storageKey = "pf.pending." + namespace + "." + session.user.id
+        var pending = UserDefaults.standard.dictionary(forKey: storageKey) as? [String:String]
+        if let pending, pending["intent"] != intent {
+            throw CloudError.text("前の操作の結果を確認できていません。同じ操作をもう一度押してください。")
+        }
+        if pending == nil {
+            pending = ["id": UUID().uuidString, "intent": intent]
+            UserDefaults.standard.set(pending, forKey: storageKey)
+        }
+        return pending!["id"]!
+    }
+    private func clearPending(namespace: String) {
+        guard let session else { return }
+        UserDefaults.standard.removeObject(forKey: "pf.pending." + namespace + "." + session.user.id)
+    }
+
+    struct PurchaseResult {
+        let balance: Int
+        let itemID: String
+        let duplicate: Bool
+        let owned: Bool
+    }
+
+    /// Buys a catalog item. The request UUID makes a retry after a dropped connection safe.
+    @discardableResult
+    func purchase(itemID: String) async throws -> PurchaseResult {
+        guard !busy else { throw CloudError.text("処理中です") }; busy = true; defer { busy = false }
+        let requestID = try pendingRequestID(namespace: "purchase", intent: "purchase:" + itemID)
+        do {
+            let data = try await request("/rest/v1/rpc/pf_purchase", body: ["p_item": itemID, "p_request": requestID])
+            clearPending(namespace: "purchase")
+            let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+            await sync()
+            return PurchaseResult(
+                balance: object["balance"] as? Int ?? state?.wallet.balance ?? 0,
+                itemID: object["item"] as? String ?? itemID,
+                duplicate: object["duplicate"] as? Bool ?? false,
+                owned: object["owned"] as? Bool ?? true
+            )
+        } catch let error as CloudError {
+            // Only clear an id when the server definitely rejected the purchase. For a
+            // timeout or 5xx, retry with the same id and let pf_purchase return duplicate.
+            if error.isDefinitive { clearPending(namespace: "purchase") }
+            throw error
+        }
+    }
+
+    /// Claims an achievement title. Safe to retry; the server checks ownership first.
+    func claimAchievement(itemID: String) async throws {
+        guard !busy else { throw CloudError.text("処理中です") }; busy = true; defer { busy = false }
+        let requestID = try pendingRequestID(namespace: "achievement", intent: "achievement:" + itemID)
+        do {
+            _ = try await request("/rest/v1/rpc/pf_claim_achievement", body: ["p_id": itemID, "p_request": requestID])
+            clearPending(namespace: "achievement")
+            await sync()
+        } catch let error as CloudError {
+            if error.isDefinitive { clearPending(namespace: "achievement") }
+            throw error
+        }
+    }
+
+    /// Applies an owned item to a profile slot. No points move here.
+    func equip(slot: String, itemID: String) async throws {
+        guard !busy else { throw CloudError.text("処理中です") }; busy = true; defer { busy = false }
+        _ = try await request("/rest/v1/rpc/pf_equip", body: ["p_slot": slot, "p_item": itemID])
+        await sync()
+    }
+
+    func loadHistory() async {
+        do {
+            history = try JSONDecoder().decode([PFHistoryEntry].self, from: await request("/rest/v1/rpc/pf_history"))
+            message = nil
+        } catch { message = error.localizedDescription }
     }
 
     func updateProfile(name: String, ranking: Bool, background: String, title: String) async throws {
