@@ -419,6 +419,29 @@ final class PositiveFingerCoreTests: XCTestCase {
         XCTAssertNil(fallback.judgeLabel, "200文字を超える入力はlegacyへ戻る")
     }
 
+    func testNewCharactersKeepTheirIdsAndMomIsTheStarter() throws {
+        let dir = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = PositiveActivityStore(directory: dir)
+        try store.setCloudAccount("account-a")
+        try store.applyCloudState(balance: 0, inventory: ["sora": 1], character: "sora", favorite: "sora")
+        var state = try store.snapshot()
+        XCTAssertEqual(state.equippedCharacter, "sora")
+        XCTAssertEqual(state.favoriteCharacter, "sora")
+        XCTAssertTrue(PositiveActivityStore.characters.contains("sora"))
+        XCTAssertTrue(PositiveActivityStore.characters.contains("mochi"))
+        XCTAssertEqual(PositiveActivityStore.characters.count, 10)
+        XCTAssertFalse(PositiveActivityStore.characters.contains("poji"))
+        try store.setCloudAccount("account-b")
+        try store.applyCloudState(balance: 0, inventory: [:], character: "sora", favorite: "sora")
+        state = try store.snapshot()
+        XCTAssertEqual(state.equippedCharacter, "momo")
+        try store.equip("momo")
+        state = try store.snapshot()
+        XCTAssertEqual(state.equipped, "momo")
+        XCTAssertThrowsError(try store.equip("hana"))
+    }
+
     func testLegacySnapshotMigratesSlotsAndExchangeAddsOwnership() throws {
         let dir = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }

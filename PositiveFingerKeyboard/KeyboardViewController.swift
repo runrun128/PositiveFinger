@@ -67,26 +67,35 @@ final class KeyboardViewController: UIInputViewController {
         @State private var storageWarning = false
 
         var body: some View {
-            VStack(spacing: 0) {
-                ZStack {
-                    Color.clear
-                    if storageWarning {
-                        Text("ポイントを共有できません。フルアクセスの設定を確認してください")
-                            .font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
-                    } else if feedbackID != nil {
-                        Label("前向きな表現の候補を見つけました", systemImage: "sparkles")
-                            .font(.caption).foregroundStyle(.secondary)
-                            .transition(.opacity)
+            KeyboardView<AzooKeyKeyboardViewExtension>()
+                .themeEnvironment(theme)
+                .environment(\.keyboardKeyCornerRadius, KeyboardThemeStore.cornerRadius())
+                .environment(\.userActionManager, KeyboardViewController.action)
+                .environmentObject(KeyboardViewController.variableStates)
+                // The extension draws edge-to-edge; any inherited safe-area inset shows up
+                // as unexplained blank space above/below the keys.
+                .ignoresSafeArea()
+                // Feedback floats above the keys without reserving layout height, so the
+                // keyboard keeps exactly the height iOS expects (no top/bottom dead space).
+                .overlay(alignment: .top) {
+                    if storageWarning || feedbackID != nil {
+                        HStack(spacing: 6) {
+                            Image(systemName: storageWarning ? "exclamationmark.triangle.fill" : "sparkles")
+                            Text(storageWarning ? "ポイントを共有できません。フルアクセスを確認してください" : "前向きな表現の候補を見つけました")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .foregroundStyle(storageWarning ? Color.orange : PopKeyboard.ink)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 4)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .overlay(Capsule().stroke(PopKeyboard.ink.opacity(0.08)))
+                        .padding(.top, 2)
+                        .transition(.opacity)
+                        .allowsHitTesting(false)
                     }
                 }
-                .frame(height: 26)
-                .allowsHitTesting(false)
-                KeyboardView<AzooKeyKeyboardViewExtension>()
-                    .themeEnvironment(theme)
-                    .environment(\.keyboardKeyCornerRadius, KeyboardThemeStore.cornerRadius())
-                    .environment(\.userActionManager, KeyboardViewController.action)
-                    .environmentObject(KeyboardViewController.variableStates)
-            }
             .onReceive(NotificationCenter.default.publisher(for: .positiveStorageAvailable)) { _ in
                 storageWarning = false
             }
@@ -109,6 +118,11 @@ final class KeyboardViewController: UIInputViewController {
             }
             .onDisappear { feedbackID = nil }
         }
+    }
+
+    /// Local colour bridge; the keyboard target cannot import the app's `Pop` palette.
+    private enum PopKeyboard {
+        static let ink = Color(red: 0.15, green: 0.13, blue: 0.23)
     }
 
     private var keyboardHeightConstraint: NSLayoutConstraint?
@@ -251,8 +265,22 @@ final class KeyboardViewController: UIInputViewController {
                 || type == .oneTimeCode || type == .creditCardNumber
         }
         let theme = self.getCurrentTheme()
-        let host = KeyboardViewController.keyboardViewHost ?? KeyboardHostingController(rootView: Keyboard(theme: theme))
-        host.rootView.theme = theme
+        let host: KeyboardHostingController<Keyboard>
+        if let existing = KeyboardViewController.keyboardViewHost {
+            if existing.parent === self, existing.view.superview === self.view {
+                existing.rootView.theme = theme
+                return
+            }
+            // A previous controller may have been dismissed without deallocating the host.
+            // Detach it first so the same hosting controller is never added twice.
+            existing.willMove(toParent: nil)
+            existing.view.removeFromSuperview()
+            existing.removeFromParent()
+            existing.rootView.theme = theme
+            host = existing
+        } else {
+            host = KeyboardHostingController(rootView: Keyboard(theme: theme))
+        }
 
         // コントロールセンターを出しにくくする。
         host.setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
@@ -373,10 +401,11 @@ final class KeyboardViewController: UIInputViewController {
         // クリップボード履歴を更新する
         KeyboardViewController.variableStates.clipboardHistoryManager.reload()
         KeyboardViewController.variableStates.clipboardHistoryManager.checkUpdate()
-        // ロード済みのインスタンスの数が増えすぎるとパフォーマンスに悪影響があるので、適当なところで強制終了する
-        // viewDidAppearで強制終了すると再ロードが自然な形で実行される
+        // A keyboard extension must never crash just because iOS created many short-lived
+        // controller instances; that shows up as "the keyboard sometimes does not appear".
+        // Keep the counter for diagnostics only.
         if KeyboardViewController.loadedInstanceCount > 15 {
-            fatalError("Too many instance of KeyboardViewController was created")
+            debug("KeyboardViewController: many instances", KeyboardViewController.loadedInstanceCount)
         }
 
         SemiStaticStates.shared.setNeedsInputModeSwitchKey(self.needsInputModeSwitchKey)

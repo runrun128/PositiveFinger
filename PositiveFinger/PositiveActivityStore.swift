@@ -133,7 +133,9 @@ final class PositiveActivityStore {
     }
     enum StoreError: Error { case unavailable, lockFailed, insufficientPoints, lockedCharacter, invalidReward, alreadyOwned, questNotReady }
     static let drawCost = 25
-    static let characters = ["momo", "soda", "lemon", "mint", "lilac", "peach"]
+    static let characters = ["momo", "soda", "lemon", "mint", "lilac", "peach", "sora", "hana", "yuzu", "mochi"]
+    /// Starter companions are available without an inventory row.
+    static let freeCharacters: Set<String> = ["momo"]
 
     #if DEBUG
     /// Prototype-only helpers are absent from Release builds.
@@ -196,7 +198,7 @@ final class PositiveActivityStore {
 
     func equip(_ character: String) throws {
         let valid = try transaction { state in
-            guard character == "momo" || state.collection[character, default: 0] > 0 else { return false }
+            guard Self.freeCharacters.contains(character) || state.collection[character, default: 0] > 0 else { return false }
             state.equipped = character
             state.equippedCharacter = character
             return true
@@ -271,11 +273,11 @@ final class PositiveActivityStore {
             state.collection = inventory.filter { Self.characters.contains($0.key) }
             state.exchanges = Set(inventory.keys.filter { Self.exchangeCosts[$0] != nil })
 
-            let nextCharacter = (character == "momo" || owned.contains(character)) ? character : "momo"
+            let nextCharacter = (Self.freeCharacters.contains(character) || owned.contains(character)) ? character : "momo"
             state.equipped = nextCharacter
             state.equippedCharacter = nextCharacter
             let requestedFavorite = favorite ?? nextCharacter
-            state.favoriteCharacter = owned.contains(requestedFavorite) ? requestedFavorite : nextCharacter
+            state.favoriteCharacter = (Self.freeCharacters.contains(requestedFavorite) || owned.contains(requestedFavorite)) ? requestedFavorite : nextCharacter
 
             let requestedOutfit = outfit ?? background
             let nextOutfit = (requestedOutfit == "paper" || owned.contains(requestedOutfit)) ? requestedOutfit : "paper"

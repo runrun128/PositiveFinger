@@ -50,7 +50,7 @@ begin
       when new.reason = 'expression' then 'expression'
       when new.reason = 'checkin' then 'checkin'
       when new.reason in ('sky','wordfriend') then 'exchange'
-      when new.reason in ('momo','soda','lemon','mint','lilac','peach') then 'gacha'
+      when new.reason in ('momo','soda','lemon','mint','lilac','peach','sora','hana','yuzu','mochi') then 'gacha'
       when new.reason in ('first_word','five_words') then 'mission'
       when new.reason = 'purchase' then 'purchase'
       when new.reason = 'achievement' then 'achievement'
@@ -60,7 +60,7 @@ begin
   end if;
   if new.item_id is null then
     new.item_id := case
-      when new.reason in ('sky','wordfriend','momo','soda','lemon','mint','lilac','peach','first_word','five_words') then new.reason
+      when new.reason in ('sky','wordfriend','momo','soda','lemon','mint','lilac','peach','sora','hana','yuzu','mochi','first_word','five_words') then new.reason
       else null
     end;
   end if;
@@ -76,13 +76,13 @@ set kind = case
       when reason = 'expression' then 'expression'
       when reason = 'checkin' then 'checkin'
       when reason in ('sky','wordfriend') then 'exchange'
-      when reason in ('momo','soda','lemon','mint','lilac','peach') then 'gacha'
+      when reason in ('momo','soda','lemon','mint','lilac','peach','sora','hana','yuzu','mochi') then 'gacha'
       when reason in ('first_word','five_words') then 'mission'
       when reason = 'admin_test' then 'admin_test'
       else 'other'
     end,
     item_id = case
-      when reason in ('sky','wordfriend','momo','soda','lemon','mint','lilac','peach','first_word','five_words') then reason
+      when reason in ('sky','wordfriend','momo','soda','lemon','mint','lilac','peach','sora','hana','yuzu','mochi','first_word','five_words') then reason
       else item_id
     end
 where kind = 'legacy';
@@ -315,6 +315,10 @@ insert into public.pf_catalog (item_id, category, name, description, cost, rarit
   ('mint', 'character', 'ミント', 'いつものことばに、深呼吸。', 200, 'rare', 'character.mint', 140, true, null),
   ('lilac', 'character', 'ライラック', '今日はどんなことばに会える？', 200, 'rare', 'character.lilac', 150, true, null),
   ('peach', 'character', 'ピーチ', 'ありがとうって、あったかい。', 300, 'epic', 'character.peach', 160, true, null),
+  ('sora', 'character', 'そら', '雲よりも高く、気分は晴れ。', 180, 'rare', 'character.sora', 170, true, null),
+  ('hana', 'character', 'はな', '小さな花を、毎日に。', 220, 'rare', 'character.hana', 180, true, null),
+  ('yuzu', 'character', 'ゆず', 'すっぱくても、あったかい。', 260, 'epic', 'character.yuzu', 190, true, null),
+  ('mochi', 'character', 'もち', 'ふわふわ、やさしい手ざわり。', 320, 'epic', 'character.mochi', 200, true, null),
   ('paper', 'outfit', 'いつものクリーム', 'あたたかい、いつもの部屋。', 0, 'common', 'outfit.paper', 210, true, null),
   ('sky', 'outfit', 'ソーダの空', 'ホームやずかんを、さわやかな空色に。', 100, 'common', 'outfit.sky', 220, true, null),
   ('sunset', 'outfit', '夕焼けの部屋', '一日の終わりに、あたたかな色。', 150, 'rare', 'outfit.sunset', 230, true, null),

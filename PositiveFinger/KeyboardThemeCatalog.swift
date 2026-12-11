@@ -93,9 +93,9 @@ struct KeyboardThemeSpec: Identifiable, Hashable {
 
 enum KeyboardThemeCatalog {
     static let all: [KeyboardThemeSpec] = [
-        .init(id: "default", name: "いつものキーボード", subtitle: "標準のキーボード配色。",
-              backgroundColor: "F6F3EA", keyFillColor: "FFFFFF", specialKeyFillColor: "E6E1D6",
-              textColor: "262139", cornerRadius: 6, borderWidth: 0, shadow: false, pattern: .none, bold: false),
+        .init(id: "default", name: "いつものキーボード", subtitle: "標準的な白いキーと、やわらかな影。",
+              backgroundColor: "F1EEE6", keyFillColor: "FFFFFF", specialKeyFillColor: "DDD8CC",
+              textColor: "221E33", cornerRadius: 8, borderWidth: 0.5, shadow: true, pattern: .none, bold: false),
         .init(id: "theme_soda", name: "ソーダ", subtitle: "しゅわっと軽やかなキーボード。",
               backgroundColor: "E8F7FB", keyFillColor: "FFFFFF", specialKeyFillColor: "CDEEF7",
               textColor: "133A4A", cornerRadius: 10, borderWidth: 0, shadow: false, pattern: .dots, bold: false),
@@ -121,7 +121,7 @@ enum KeyboardThemeStore {
     static var defaults: UserDefaults? { UserDefaults(suiteName: PositiveActivityStore.appGroupID) }
 
     static func cornerRadius() -> CGFloat {
-        guard let value = defaults?.object(forKey: cornerRadiusKey) as? Double else { return 6 }
+        guard let value = defaults?.object(forKey: cornerRadiusKey) as? Double else { return 8 }
         return CGFloat(max(0, min(16, value)))
     }
 
@@ -145,7 +145,7 @@ enum KeyboardThemeStore {
     static func resetToDefault() {
         var manager = ThemeIndexManager.load()
         manager.select(at: 0)
-        defaults?.set(6.0, forKey: cornerRadiusKey)
+        defaults?.set(8.0, forKey: cornerRadiusKey)
         defaults?.set("default", forKey: selectedThemeKey)
     }
 
@@ -174,36 +174,43 @@ extension Color {
 }
 
 /// A lightweight mock so shoppers can compare themes without summoning the keyboard.
+/// It scales to whatever frame the caller gives it (large card or small owned row).
 struct KeyboardThemePreview: View {
     let spec: KeyboardThemeSpec
 
     private let rows = [["あ", "か", "さ", "た", "な"], ["は", "ま", "や", "ら", "わ"]]
 
     var body: some View {
-        VStack(spacing: 7) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                HStack(spacing: 6) {
-                    ForEach(row, id: \.self) { key in
-                        Text(key)
-                            .font(.system(size: 15, weight: spec.bold ? .bold : .regular, design: .rounded))
-                            .foregroundStyle(spec.text)
-                            .frame(maxWidth: .infinity, minHeight: 34)
-                            .background(spec.keyFill, in: RoundedRectangle(cornerRadius: spec.cornerRadius))
-                            .overlay(RoundedRectangle(cornerRadius: spec.cornerRadius)
-                                .stroke(spec.borderWidth > 0 ? spec.text.opacity(0.15) : .clear, lineWidth: spec.borderWidth))
+        GeometryReader { geo in
+            let padding = max(4, min(12, geo.size.width * 0.06))
+            let spacing = max(2, min(7, geo.size.height * 0.045))
+            let keyHeight = max(6, (geo.size.height - padding * 2 - spacing * 3) / 3)
+            let fontSize = max(7, min(16, keyHeight * 0.46))
+
+            VStack(spacing: spacing) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    HStack(spacing: spacing) {
+                        ForEach(row, id: \.self) { key in
+                            keyCap(key, height: keyHeight, fontSize: fontSize)
+                        }
                     }
+                    .frame(height: keyHeight)
                 }
+                HStack(spacing: spacing) {
+                    Text("ABC")
+                    Text("space").frame(maxWidth: .infinity)
+                    Text("return")
+                }
+                .font(.system(size: max(6, fontSize * 0.72), weight: .bold, design: .rounded))
+                .foregroundStyle(spec.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity, minHeight: keyHeight, maxHeight: keyHeight)
+                .background(spec.specialFill, in: RoundedRectangle(cornerRadius: min(spec.cornerRadius, keyHeight * 0.35)))
             }
-            HStack(spacing: 6) {
-                Text("ABC").font(.system(size: 11, weight: .bold, design: .rounded))
-                Text("space").font(.system(size: 11, weight: .bold, design: .rounded)).frame(maxWidth: .infinity)
-                Text("return").font(.system(size: 11, weight: .bold, design: .rounded))
-            }
-            .foregroundStyle(spec.text)
-            .frame(height: 30)
-            .background(spec.specialFill, in: RoundedRectangle(cornerRadius: spec.cornerRadius))
+            .padding(padding)
         }
-        .padding(12)
         .background {
             ZStack {
                 spec.background
@@ -212,9 +219,23 @@ struct KeyboardThemePreview: View {
                 }
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("キーボードテーマ、\(spec.name)")
+    }
+
+    private func keyCap(_ key: String, height: CGFloat, fontSize: CGFloat) -> some View {
+        Text(key)
+            .font(.system(size: fontSize, weight: spec.bold ? .bold : .regular, design: .rounded))
+            .foregroundStyle(spec.text)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
+            .background(spec.keyFill, in: RoundedRectangle(cornerRadius: min(spec.cornerRadius, height * 0.35)))
+            .overlay(
+                RoundedRectangle(cornerRadius: min(spec.cornerRadius, height * 0.35))
+                    .stroke(spec.borderWidth > 0 ? spec.text.opacity(0.15) : .clear, lineWidth: spec.borderWidth)
+            )
     }
 }
 

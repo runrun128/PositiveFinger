@@ -36,6 +36,19 @@ struct PrivacyConsentView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                HStack(spacing: 12) {
+                    Image("BrandMark")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 56, height: 56)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Pop.ink.opacity(0.08)))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("PositiveFinger").font(.system(size: 18, weight: .black, design: .rounded))
+                        Text("ポジティブフィンガー").font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+
                 Text("PRIVACY FIRST")
                     .font(.system(size: 11, weight: .black, design: .monospaced))
                     .tracking(3)

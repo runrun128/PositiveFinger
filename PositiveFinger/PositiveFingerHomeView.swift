@@ -8,9 +8,11 @@ enum Pop {
     static let yellow = Color(red: 1, green: 0.84, blue: 0.26)
     static let purple = Color(red: 0.45, green: 0.33, blue: 0.85)
     static let colors: [Color] = [pink, Color(red: 0.48, green: 0.78, blue: 1), yellow,
-                                   Color(red: 0.44, green: 0.83, blue: 0.68), Color(red: 0.75, green: 0.63, blue: 1), Color(red: 1, green: 0.67, blue: 0.43)]
-    static let names = ["もも", "ソーダ", "レモン", "ミント", "ライラック", "ピーチ"]
-    static let notes = ["のんびり、きみのペースで。", "ちょっとひと息、しゅわっと。", "小さなできたを、ひとつずつ。", "いつものことばに、深呼吸。", "今日はどんなことばに会える？", "ありがとうって、あったかい。"]
+                                   Color(red: 0.44, green: 0.83, blue: 0.68), Color(red: 0.75, green: 0.63, blue: 1), Color(red: 1, green: 0.67, blue: 0.43),
+                                   Color(red: 0.55, green: 0.82, blue: 0.98), Color(red: 1, green: 0.58, blue: 0.75),
+                                   Color(red: 0.98, green: 0.79, blue: 0.28), Color(red: 0.96, green: 0.92, blue: 0.84)]
+    static let names = ["もも", "ソーダ", "レモン", "ミント", "ライラック", "ピーチ", "そら", "はな", "ゆず", "もち"]
+    static let notes = ["のんびり、きみのペースで。", "ちょっとひと息、しゅわっと。", "小さなできたを、ひとつずつ。", "いつものことばに、深呼吸。", "今日はどんなことばに会える？", "ありがとうって、あったかい。", "雲よりも高く、気分は晴れ。", "小さな花を、毎日に。", "すっぱくても、あったかい。", "ふわふわ、やさしい手ざわり。"]
     static func index(_ id: String) -> Int { PositiveActivityStore.characters.firstIndex(of: id) ?? 0 }
 }
 
@@ -146,10 +148,25 @@ struct PositiveFingerHomeView: View {
                 HStack {
                     Text("きょうの相棒").font(.caption.bold())
                     Spacer()
-                    Text("NO. 0\(Pop.index(snapshot.equipped) + 1)").font(.system(.caption, design: .monospaced).bold())
+                    Text("Lv.\(companionLevel)").font(.system(.caption, design: .monospaced).bold())
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(.white.opacity(0.7), in: Capsule())
+                    Text("NO. \(String(format: "%02d", Pop.index(snapshot.equipped) + 1))").font(.system(.caption, design: .monospaced).bold())
                 }
                 Companion(index: Pop.index(snapshot.equipped)).frame(height: 155).padding(.vertical, 8)
-                Text(Pop.notes[Pop.index(snapshot.equipped)]).font(.subheadline.bold()).padding(.bottom, 18)
+                Text(Pop.notes[Pop.index(snapshot.equipped)]).font(.subheadline.bold()).padding(.bottom, 10)
+                VStack(spacing: 6) {
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(.white.opacity(0.55))
+                            Capsule().fill(Pop.purple.opacity(0.55)).frame(width: geo.size.width * companionProgress)
+                        }
+                    }.frame(height: 6)
+                    Text(companionLevel >= 99 ? "いちばんの相棒" : "ことばを届けると、すこしずつ育つよ")
+                        .font(.caption2).foregroundStyle(Pop.ink.opacity(0.55))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.bottom, 16)
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("つかえるポイント").font(.caption.bold())
@@ -205,7 +222,7 @@ struct PositiveFingerHomeView: View {
         VStack(alignment: .leading, spacing: 22) {
             eyebrow("THE CAPSULE CLUB")
             Text("次は、だれに\n会えるかな？").font(.system(size: 32, weight: .black, design: .rounded))
-            HStack { Text("相棒カプセル").font(.headline); Spacer(); Text("全6種").font(.caption.bold()).padding(8).background(.white, in: Capsule()) }
+            HStack { Text("相棒カプセル").font(.headline); Spacer(); Text("全10種").font(.caption.bold()).padding(8).background(.white, in: Capsule()) }
             ZStack {
                 RoundedRectangle(cornerRadius: 36).fill(Pop.colors[1].opacity(0.28))
                 VStack(spacing: 0) {
@@ -234,7 +251,7 @@ struct PositiveFingerHomeView: View {
                 .opacity(snapshot.balance < 25 ? 0.5 : 1)
             Text(snapshot.balance < 25 ? "あと \(25 - snapshot.balance) pt でまわせるよ。" : "いま \(snapshot.balance) pt ／ 1回 25 pt")
                 .font(.subheadline.bold()).frame(maxWidth: .infinity)
-            Text("全6種・各1/6の確率。重複あり。出会った相棒はずかんに残ります。ポイントの購入はありません。")
+            Text("全10種・同じ確率。重複あり。出会った相棒はずかんに残ります。ポイントの購入はありません。")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -245,12 +262,12 @@ struct PositiveFingerHomeView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("相棒ずかん").font(.system(size: 32, weight: .black, design: .rounded))
                 Spacer()
-                Text("\(PositiveActivityStore.characters.filter { $0 == "momo" || snapshot.collection[$0, default: 0] > 0 }.count) / 6").font(.headline)
+                Text("\(PositiveActivityStore.characters.filter { PositiveActivityStore.freeCharacters.contains($0) || snapshot.collection[$0, default: 0] > 0 }.count) / \(PositiveActivityStore.characters.count)").font(.headline)
             }
             Text("集めて、選んで。ホームでいっしょに。").font(.subheadline).foregroundStyle(.secondary)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
                 ForEach(Array(PositiveActivityStore.characters.enumerated()), id: \.element) { i, id in
-                    let unlocked = id == "momo" || snapshot.collection[id, default: 0] > 0
+                    let unlocked = PositiveActivityStore.freeCharacters.contains(id) || snapshot.collection[id, default: 0] > 0
                     Button {
                         do { try store.equip(id); refresh() } catch { self.error = "相棒を選べませんでした。" }
                     } label: {
@@ -371,7 +388,8 @@ struct PositiveFingerHomeView: View {
                 Picker("アカウント",selection:$signingUp) { Text("ログイン").tag(false); Text("新規登録").tag(true) }.pickerStyle(.segmented)
                 VStack(alignment:.leading,spacing:16) {
                     Text("メールアドレス").font(.caption.bold())
-                    TextField("you@example.com",text:$email).textContentType(.username).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled().padding(14).background(Pop.paper,in:RoundedRectangle(cornerRadius:12))
+                    TextField("メールアドレスを入力",text:$email).textContentType(.username).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled().padding(14).background(Pop.paper,in:RoundedRectangle(cornerRadius:12))
+                    Text("例：you@example.com").font(.caption2).foregroundStyle(.secondary)
                     Text("パスワード").font(.caption.bold())
                     SecureField(signingUp ? "8文字以上" : "パスワード",text:$password).textContentType(signingUp ? .newPassword : .password).padding(14).background(Pop.paper,in:RoundedRectangle(cornerRadius:12))
                     Button { authenticate(signingUp) } label: {
@@ -592,7 +610,7 @@ struct PositiveFingerHomeView: View {
                 }.chartYScale(domain: 0...max(1, recentDays.map { snapshot.dailyCounts[PositiveActivityStore.dayKey($0), default: 0] }.max() ?? 0)).frame(height: 130)
             }
             Section("ポイントについて") {
-                Text("対象の表現を確定すると5 pt。1日100 ptまで。ガチャは25 pt、全6種が同じ確率で出ます。相棒の重複はずかんで確認できます。")
+                Text("対象の表現を確定すると5 pt。1日100 ptまで。ガチャは25 pt、全10種が同じ確率で出ます。相棒の重複はずかんで確認できます。")
                 Text("ポイントはPositiveFinger内専用です。ログイン時はアカウントで共有されます。換金・他社ポイントへの交換・購入には対応していません。")
             }.font(.caption)
             Section("プライバシー") {
@@ -645,8 +663,15 @@ struct PositiveFingerHomeView: View {
                         Text("compare").tag("compare")
                         Text("v2").tag("v2")
                     }
-                    Text("compareは両方を実行し、ポイントはlegacyで付与します。v2は200文字まで新しい判定を使います。保存されるのは集計カウンタだけで、入力文は保存しません。")
+                    Text("compareはlegacyが前向きと判断した短い入力だけを新判定と照合し、ポイントはlegacyで付与します。v2は200文字まで新しい判定を使います。保存されるのは集計カウンタだけで、入力文は保存しません。")
                         .font(.caption).foregroundStyle(.secondary)
+                    LabeledContent("解析", value: "端末内・形態素解析（NLTagger）")
+                        .font(.caption)
+                    LabeledContent("比較した入力", value: "\(judgeCounter("pf_judge_samples")) 件").font(.caption)
+                    LabeledContent("legacyとの不一致", value: "\(judgeCounter("pf_judge_disagreements")) 件").font(.caption)
+                    LabeledContent("皮肉の可能性", value: "\(judgeCounter("pf_judge_sarcasm")) 件").font(.caption)
+                    Text("否定・逆接・皮肉の手がかり・過去の出来事との類似度を端末内で見ています。カウンタはこの端末のApp Groupにだけ保存します。")
+                        .font(.caption2).foregroundStyle(.secondary)
                 }
                 Section("データリセット") {
                     Button("プレイデータをリセット", role: .destructive) { confirmingDebugReset = true }
@@ -723,6 +748,15 @@ struct PositiveFingerHomeView: View {
         do { try store.updateSettings(settings); refresh() } catch { self.error = "設定を保存できませんでした。" }
     }
     private func eyebrow(_ text: String) -> some View { Text(text).font(.system(size: 11, weight: .black, design: .monospaced)).tracking(2).foregroundStyle(Pop.purple) }
+    private func judgeCounter(_ key: String) -> Int {
+        UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.integer(forKey: key) ?? 0
+    }
+    private var companionLevel: Int {
+        max(1, min(99, snapshot.detectionCount / 25 + 1))
+    }
+    private var companionProgress: Double {
+        companionLevel >= 99 ? 1 : Double(snapshot.detectionCount % 25) / 25
+    }
     private var roomBackground: Color {
         switch snapshot.equippedOutfit {
         case "sky": Pop.colors[1].opacity(0.16)
@@ -767,6 +801,20 @@ struct Companion: View {
                 Text(index == 2 ? "⌣" : "ᴗ").font(.system(size: h * 0.19, weight: .bold, design: .rounded)).offset(y: h * 0.14)
                 if index == 4 { Image(systemName: "star.fill").font(.system(size: h * 0.15)).foregroundStyle(Pop.yellow).offset(x: h * 0.25, y: -h * 0.3) }
                 if index == 3 { Image(systemName: "leaf.fill").font(.system(size: h * 0.18)).foregroundStyle(Pop.purple).rotationEffect(.degrees(-20)).offset(x: h * 0.2, y: -h * 0.32) }
+                if index == 6 {
+                    Image(systemName: "cloud.fill").font(.system(size: h * 0.2)).foregroundStyle(.white.opacity(0.9)).offset(x: h * 0.24, y: -h * 0.3)
+                }
+                if index == 7 {
+                    Image(systemName: "camera.macro").font(.system(size: h * 0.2)).foregroundStyle(Pop.pink).offset(x: h * 0.24, y: -h * 0.31)
+                }
+                if index == 8 {
+                    Image(systemName: "leaf.fill").font(.system(size: h * 0.18)).foregroundStyle(Color(red: 0.36, green: 0.62, blue: 0.28)).rotationEffect(.degrees(28)).offset(x: h * 0.2, y: -h * 0.33)
+                }
+                if index == 9 {
+                    HStack(spacing: h * 0.22) {
+                        ForEach(0..<2) { _ in Ellipse().fill(Pop.pink.opacity(0.5)).frame(width: h * 0.1, height: h * 0.06) }
+                    }.offset(y: h * 0.19)
+                }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }.accessibilityElement(children: .ignore).accessibilityLabel("相棒の" + Pop.names[index])
     }

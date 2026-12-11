@@ -14,7 +14,7 @@ struct PositiveShopView: View {
             switch self {
             case .recommended: "おすすめ"
             case .titles: "称号"
-            case .characters: "キャラ"
+            case .characters: "相棒"
             case .dressUp: "着せ替え"
             case .owned: "所持"
             }
@@ -29,6 +29,18 @@ struct PositiveShopView: View {
 
     /// Free starter items always behave as owned even if the wallet never inserted them.
     private var owned: Set<String> { snapshot.ownedItems.union(["momo", "paper", "default"]) }
+
+    private var categoryBlurb: String {
+        switch category {
+        case .recommended: "いまおすすめのごほうび。購入前にポイントを確認できます。"
+        case .titles: "プロフィールやホームに表示できる称号。実績で解放されるものもあります。"
+        case .characters: "ホームでいっしょに過ごす相棒。購入後はお気に入りにも設定できます。"
+        case .dressUp: dressUpTab == 0
+            ? "ホームの部屋の色を着せ替え。購入したものは何度でも付け替えられます。"
+            : "キーボードの色・柄・角丸を着せ替え。プレビューで確認してから購入できます。"
+        case .owned: "持っているアイテムの確認と付け替え。ポイントは追加で減りません。"
+        }
+    }
 
     private var catalog: [PFCloudState.CatalogItem] {
         if let remote = cloud.state?.catalog, !remote.isEmpty { return remote }
@@ -72,10 +84,24 @@ struct PositiveShopView: View {
                 .padding(18).popPanel(Pop.yellow, radius: 20)
             }
 
-            Picker("カテゴリ", selection: $category) {
-                ForEach(Category.allCases) { Text($0.label).tag($0) }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Category.allCases) { item in
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.18)) { category = item }
+                        } label: {
+                            Text(item.label)
+                                .font(.subheadline.bold())
+                                .padding(.horizontal, 14).padding(.vertical, 9)
+                                .foregroundStyle(category == item ? .white : Pop.ink)
+                                .background(category == item ? Pop.purple : Color.white, in: Capsule())
+                                .overlay(Capsule().stroke(Pop.ink.opacity(category == item ? 0 : 0.1)))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(category == item ? .isSelected : [])
+                    }
+                }
             }
-            .pickerStyle(.segmented)
 
             if category == .dressUp {
                 Picker("着せ替え", selection: $dressUpTab) {
@@ -84,6 +110,11 @@ struct PositiveShopView: View {
                 }
                 .pickerStyle(.segmented)
             }
+
+            Text(categoryBlurb)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineSpacing(3)
 
             if category == .owned {
                 ownedSection
@@ -194,6 +225,13 @@ struct PositiveShopView: View {
                     .padding(.vertical, 4)
                 }
             }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Label("ポイントのつかいみち", systemImage: "giftcard").font(.subheadline.bold())
+                Text("商品券・割引券・PayPayなどの電子マネーへの交換は、提携先との調整後に公開します。ベータ版ではアプリ内アイテムだけに使えます。")
+                    .font(.caption).foregroundStyle(.secondary).lineSpacing(3)
+            }
+            .padding(16).popPanel(Pop.paper)
         }
         .task { if cloud.history.isEmpty { await cloud.loadHistory() } }
     }
@@ -205,9 +243,14 @@ struct PositiveShopView: View {
         let claimable = !isOwned && item.cost == 0 && (achievement?.unlocked ?? false)
         let achievementLocked = !isOwned && item.cost == 0 && achievement != nil && achievement?.unlocked == false
         return VStack(alignment: .leading, spacing: 10) {
-            ZStack(alignment: .topLeading) {
+            ZStack(alignment: .top) {
                 preview(for: item).frame(height: 104).frame(maxWidth: .infinity)
-                rarityBadge(item.rarity).padding(6)
+                HStack(alignment: .top) {
+                    rarityBadge(item.rarity)
+                    Spacer(minLength: 4)
+                    categoryBadge(item.category)
+                }
+                .padding(6)
             }
             Text(item.name).font(.subheadline.bold()).lineLimit(1)
             Text(item.description).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
@@ -259,8 +302,15 @@ struct PositiveShopView: View {
                 RoundedRectangle(cornerRadius: 14).fill(Pop.ink.opacity(0.06))
             }
         case "outfit":
-            RoundedRectangle(cornerRadius: 14).fill(outfitColor(item.item_id))
-                .overlay(Image(systemName: "paintbrush.pointed.fill").font(.title2).foregroundStyle(Pop.ink.opacity(0.45)))
+            ZStack {
+                RoundedRectangle(cornerRadius: 14).fill(outfitColor(item.item_id))
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    Companion(index: Pop.index(snapshot.equipped)).frame(height: 54)
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 8)
+            }
         default:
             RoundedRectangle(cornerRadius: 14).fill(Pop.pink.opacity(0.16))
                 .overlay(Image(systemName: "rosette").font(.system(size: 34)).foregroundStyle(Pop.pink))
@@ -272,6 +322,24 @@ struct PositiveShopView: View {
             .font(.system(size: 9, weight: .black, design: .monospaced))
             .padding(.horizontal, 7).padding(.vertical, 4)
             .background(rarityColor(rarity), in: Capsule())
+    }
+
+    private func categoryBadge(_ category: String) -> some View {
+        Text(categoryLabel(category))
+            .font(.system(size: 9, weight: .bold, design: .rounded))
+            .padding(.horizontal, 7).padding(.vertical, 4)
+            .foregroundStyle(Pop.ink.opacity(0.7))
+            .background(.white.opacity(0.82), in: Capsule())
+    }
+
+    private func categoryLabel(_ category: String) -> String {
+        switch category {
+        case "title": "称号"
+        case "character": "相棒"
+        case "outfit": "ルーム"
+        case "keyboard_theme": "キーボード"
+        default: ""
+        }
     }
 
     private func equippedRow(_ title: String, _ value: String, _ symbol: String) -> some View {
@@ -424,6 +492,10 @@ struct PositiveShopView: View {
         .init(item_id: "mint", category: "character", name: "ミント", description: "いつものことばに、深呼吸。", cost: 200, rarity: "rare", asset: "character.mint", sort: 140),
         .init(item_id: "lilac", category: "character", name: "ライラック", description: "今日はどんなことばに会える？", cost: 200, rarity: "rare", asset: "character.lilac", sort: 150),
         .init(item_id: "peach", category: "character", name: "ピーチ", description: "ありがとうって、あったかい。", cost: 300, rarity: "epic", asset: "character.peach", sort: 160),
+        .init(item_id: "sora", category: "character", name: "そら", description: "雲よりも高く、気分は晴れ。", cost: 180, rarity: "rare", asset: "character.sora", sort: 170),
+        .init(item_id: "hana", category: "character", name: "はな", description: "小さな花を、毎日に。", cost: 220, rarity: "rare", asset: "character.hana", sort: 180),
+        .init(item_id: "yuzu", category: "character", name: "ゆず", description: "すっぱくても、あったかい。", cost: 260, rarity: "epic", asset: "character.yuzu", sort: 190),
+        .init(item_id: "mochi", category: "character", name: "もち", description: "ふわふわ、やさしい手ざわり。", cost: 320, rarity: "epic", asset: "character.mochi", sort: 200),
         .init(item_id: "paper", category: "outfit", name: "いつものクリーム", description: "あたたかい、いつもの部屋。", cost: 0, rarity: "common", asset: "outfit.paper", sort: 210),
         .init(item_id: "sky", category: "outfit", name: "ソーダの空", description: "ホームやずかんを、さわやかな空色に。", cost: 100, rarity: "common", asset: "outfit.sky", sort: 220),
         .init(item_id: "sunset", category: "outfit", name: "夕焼けの部屋", description: "一日の終わりに、あたたかな色。", cost: 150, rarity: "rare", asset: "outfit.sunset", sort: 230),
@@ -447,11 +519,51 @@ private struct ShopPurchaseSheet: View {
 
     private var shortfall: Int { max(0, item.cost - balance) }
 
+    @ViewBuilder
+    private var preview: some View {
+        switch item.category {
+        case "keyboard_theme":
+            if let spec = KeyboardThemeCatalog.spec(id: item.item_id) {
+                KeyboardThemePreview(spec: spec)
+                    .frame(height: 132)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+            }
+        case "character":
+            ZStack {
+                RoundedRectangle(cornerRadius: 14).fill(Pop.colors[Pop.index(item.item_id)].opacity(0.2))
+                Companion(index: Pop.index(item.item_id)).padding(.vertical, 8)
+            }
+            .frame(height: 132)
+        case "outfit":
+            ZStack {
+                RoundedRectangle(cornerRadius: 14).fill(outfitColor(item.item_id))
+                Companion(index: 0).frame(height: 64)
+            }
+            .frame(height: 92)
+        default:
+            RoundedRectangle(cornerRadius: 14).fill(Pop.pink.opacity(0.14))
+                .frame(height: 82)
+                .overlay(Image(systemName: "rosette").font(.system(size: 34)).foregroundStyle(Pop.pink))
+        }
+    }
+
+    private func outfitColor(_ id: String) -> Color {
+        switch id {
+        case "sky": Pop.colors[1].opacity(0.45)
+        case "sunset": Color(red: 1, green: 0.76, blue: 0.55)
+        case "forest": Color(red: 0.72, green: 0.86, blue: 0.68)
+        default: Pop.paper
+        }
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
             Text("PURCHASE CHECK").font(.system(size: 10, weight: .black, design: .monospaced)).tracking(2).foregroundStyle(Pop.purple)
             Text(item.name).font(.title2.bold())
             Text(item.description).font(.subheadline).foregroundStyle(.secondary)
+
+            preview
 
             VStack(spacing: 10) {
                 HStack { Text("必要ポイント"); Spacer(); Text("\(item.cost) pt").bold() }
@@ -494,9 +606,10 @@ private struct ShopPurchaseSheet: View {
 
             Button("キャンセル") { dismiss() }.font(.subheadline.bold()).frame(maxWidth: .infinity)
                 .disabled(working)
+            }
+            .padding(24)
         }
-        .padding(24)
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
         .preferredColorScheme(.light)
     }
 }

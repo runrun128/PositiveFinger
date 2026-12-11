@@ -33,6 +33,11 @@ final class PositiveJudgeAdapter: PositiveExpressionAnalyzing {
             return legacyAnalyzer.analyze(text)
         case .compare:
             let legacy = legacyAnalyzer.analyze(text)
+            // Keep typing responsive: only run the morphological judge on short inputs that
+            // the legacy engine already found positive. Rewards still come from legacy.
+            guard legacy.isPositive, text.count <= PositiveJudgeOptions.default.maxCharacters else {
+                return legacy
+            }
             let judged = engine.judge(text)
             counters.record(legacy: legacy, judged: judged)
             return legacy

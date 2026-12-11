@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Lets the host app customise the key shape without forking every keyboard view.
 public struct KeyboardKeyCornerRadiusKey: EnvironmentKey {
-    public static let defaultValue: CGFloat = 6
+    public static let defaultValue: CGFloat = 8
 }
 
 public extension EnvironmentValues {
