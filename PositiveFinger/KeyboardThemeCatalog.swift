@@ -2,7 +2,60 @@ import Foundation
 import SwiftUI
 import UIKit
 import AzooKeyUtils
+import KeyboardViews
 import KeyboardThemes
+
+/// Small adapter around azooKey's layout setting so the rest of the app can offer
+/// flick or tap (QWERTY) input without importing azooKey everywhere.
+enum KeyboardLayoutPreferences {
+    enum Layout: String, CaseIterable, Identifiable {
+        case flick
+        case qwerty
+
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .flick: "フリック"
+            case .qwerty: "ローマ字（タップ）"
+            }
+        }
+    }
+
+    @MainActor
+    static var japanese: Layout {
+        get { japaneseLayout(JapaneseKeyboardLayout.value) }
+        set { JapaneseKeyboardLayout.value = layoutValue(newValue) }
+    }
+
+    @MainActor
+    static var english: Layout {
+        get { japaneseLayout(EnglishKeyboardLayout.value) }
+        set { EnglishKeyboardLayout.value = layoutValue(newValue) }
+    }
+
+    /// Keep first-launch defaults in one place; a value the user already chose is never overwritten.
+    @MainActor
+    static func applyDefaults() {
+        guard let defaults = UserDefaults(suiteName: PositiveActivityStore.appGroupID) else { return }
+        if defaults.object(forKey: "keyboard_type") == nil {
+            JapaneseKeyboardLayout.value = .qwerty
+        }
+        if defaults.object(forKey: "keyboard_type_en") == nil {
+            EnglishKeyboardLayout.value = .qwerty
+        }
+    }
+
+    private static func japaneseLayout(_ value: LanguageLayout) -> Layout {
+        value == .qwerty ? .qwerty : .flick
+    }
+
+    private static func layoutValue(_ value: Layout) -> LanguageLayout {
+        switch value {
+        case .flick: .flick
+        case .qwerty: .qwerty
+        }
+    }
+}
 
 /// A portable description of a keyboard look. The same colours drive the in-app
 /// preview and the real azooKey theme, so what the user buys is what they see.

@@ -251,7 +251,7 @@ struct PositiveFingerHomeView: View {
                 .opacity(snapshot.balance < 25 ? 0.5 : 1)
             Text(snapshot.balance < 25 ? "あと \(25 - snapshot.balance) pt でまわせるよ。" : "いま \(snapshot.balance) pt ／ 1回 25 pt")
                 .font(.subheadline.bold()).frame(maxWidth: .infinity)
-            Text("全10種・同じ確率。重複あり。出会った相棒はずかんに残ります。ポイントの購入はありません。")
+            Text("全10種・各10%。重複あり。出会った相棒はずかんに残ります。ポイントの購入はありません。")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -583,6 +583,24 @@ struct PositiveFingerHomeView: View {
             }
             Section("キーボード") {
                 Button("キーボードの追加・使い方") { showSetup = true }
+                Picker("日本語キーボード", selection: Binding(
+                    get: { KeyboardLayoutPreferences.japanese },
+                    set: { KeyboardLayoutPreferences.japanese = $0 }
+                )) {
+                    Text("フリック").tag(KeyboardLayoutPreferences.Layout.flick)
+                    Text("ローマ字（タップ）").tag(KeyboardLayoutPreferences.Layout.qwerty)
+                }
+                .pickerStyle(.segmented)
+                Text("ローマ字を選ぶと、英語キーボードと同じQWERTY配列で、キーをタップして日本語を入力できます。変更後はキーボードを一度切り替えてください。")
+                    .font(.caption).foregroundStyle(.secondary)
+                Picker("英語キーボード", selection: Binding(
+                    get: { KeyboardLayoutPreferences.english },
+                    set: { KeyboardLayoutPreferences.english = $0 }
+                )) {
+                    Text("QWERTY").tag(KeyboardLayoutPreferences.Layout.qwerty)
+                    Text("フリック").tag(KeyboardLayoutPreferences.Layout.flick)
+                }
+                .pickerStyle(.segmented)
                 Toggle("タイプ音", isOn: Binding(
                     get: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.bool(forKey: "sound_enable_setting") ?? false },
                     set: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.set($0, forKey: "sound_enable_setting"); refresh() }
@@ -593,6 +611,8 @@ struct PositiveFingerHomeView: View {
                     get: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.bool(forKey: "enable_key_haptics") ?? false },
                     set: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.set($0, forKey: "enable_key_haptics"); refresh() }
                 ))
+                Text("振動にはキーボードの「フルアクセスを許可」が必要です。オンにしても振動しない場合は、iPhoneの設定 → 一般 → キーボード → キーボード → ポジティブフィンガー でフルアクセスを確認してください。")
+                    .font(.caption2).foregroundStyle(.secondary)
                 Toggle("入力中の自動変換", isOn: Binding(
                     get: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.bool(forKey: "live_conversion") ?? false },
                     set: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.set($0, forKey: "live_conversion"); refresh() }
@@ -610,7 +630,7 @@ struct PositiveFingerHomeView: View {
                 }.chartYScale(domain: 0...max(1, recentDays.map { snapshot.dailyCounts[PositiveActivityStore.dayKey($0), default: 0] }.max() ?? 0)).frame(height: 130)
             }
             Section("ポイントについて") {
-                Text("対象の表現を確定すると5 pt。1日100 ptまで。ガチャは25 pt、全10種が同じ確率で出ます。相棒の重複はずかんで確認できます。")
+                Text("対象の表現を確定すると5 pt。1日100 ptまで。ガチャは25 pt、全10種が各10%で出ます。相棒の重複はずかんで確認できます。")
                 Text("ポイントはPositiveFinger内専用です。ログイン時はアカウントで共有されます。換金・他社ポイントへの交換・購入には対応していません。")
             }.font(.caption)
             Section("プライバシー") {

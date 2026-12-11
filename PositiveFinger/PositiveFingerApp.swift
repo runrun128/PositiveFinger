@@ -11,10 +11,29 @@ import AVFoundation
 @main
 struct PositiveFingerApp: App {
 
+    init() {
+        KeyboardDefaults.apply()
+    }
+
     var body: some Scene {
 
         WindowGroup {
             PositiveFingerLaunchView()
+        }
+    }
+}
+
+/// First-launch defaults for the shared keyboard settings. Existing choices are kept.
+@MainActor
+private enum KeyboardDefaults {
+    static func apply() {
+        KeyboardLayoutPreferences.applyDefaults()
+        guard let defaults = UserDefaults(suiteName: PositiveActivityStore.appGroupID) else { return }
+        if defaults.object(forKey: "sound_enable_setting") == nil {
+            defaults.set(true, forKey: "sound_enable_setting")
+        }
+        if defaults.object(forKey: "enable_key_haptics") == nil {
+            defaults.set(true, forKey: "enable_key_haptics")
         }
     }
 }
