@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; script-src-elem 'self' https://cdn.jsdelivr.net 'sha256-QX2aU3zyf3GnAe/hJI/0vbBc2IqPDkWs6YC4k7XyLk0='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://ctyzaihzltcncspujmnb.supabase.co">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#CB6A9C">
+<title>ポジティブフィンガー まなびモード</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --main:#CB6A9C; --main-dark:#A34E7B; --main-light:#FCEEF5; --main-mid:#F2C4DB;
+  --yellow:#FFD32D; --yellow-dark:#DDB000; --yellow-light:#FFF6D1;
+  --ink:#3B3340; --sub:#8A7F8E; --line:#EFE6EC; --kb:#EFE8EC; --key-sh:#CFC3CB;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#F4ECF1}
+body{font-family:"M PLUS Rounded 1c","Meiryo","Hiragino Maru Gothic ProN",sans-serif;color:var(--ink);
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;overflow:hidden;
+  word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none;padding:0}
+#app{position:relative;max-width:480px;height:100dvh;margin:0 auto;background:#FFFBFD;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 40px rgba(163,78,123,.12)}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+/* header */
+.head{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + var(--safe-t)) 16px 10px;background:var(--main);color:#fff}
+.logo{display:flex;align-items:center;gap:8px}
+.logo .mark{width:36px;height:36px;border-radius:10px;background:#fff;color:var(--main);font-weight:800;font-size:22px;display:grid;place-items:center;box-shadow:0 3px 0 var(--main-dark)}
+.logo b{font-size:15px;line-height:1.15;display:block}
+.logo small{font-size:10px;opacity:.9;font-weight:700;letter-spacing:.1em}
+.pt{background:var(--yellow);color:#5A4300;border-radius:99px;padding:5px 12px 5px 8px;font-weight:800;font-size:15px;display:flex;align-items:center;gap:4px;box-shadow:0 3px 0 var(--yellow-dark)}
+
+/* tabs */
+.tabs{display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
+.tabs button{flex:1;padding:8px 0 10px;font-size:11px;font-weight:800;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+.tabs button .ti{font-size:22px;line-height:1.2}
+.tabs button.on{color:var(--main)}
+.tabs button.on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:4px;border-radius:0 0 4px 4px;background:var(--main)}
+
+/* home: tree */
+.treecard{margin:14px 14px 4px;border-radius:24px;background:linear-gradient(#FFF7FB,#FDEAF3);border:2px solid var(--line);padding:12px 12px 6px;position:relative;overflow:hidden}
+.treecard .tc-top{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:15px;color:var(--main-dark);padding:0 4px}
+.treecard .tc-top span{background:#fff;border-radius:99px;padding:3px 10px;font-size:13px;border:2px solid var(--main-mid)}
+.tree{display:block;width:100%;height:auto}
+.tree .fl{transform-box:fill-box;transform-origin:center}
+.tree .fl.new{animation:bloom .9s cubic-bezier(.3,1.6,.6,1) both}
+@keyframes bloom{from{transform:scale(0) rotate(-90deg)}to{transform:scale(1) rotate(0)}}
+.talk{display:flex;align-items:flex-end;gap:6px;margin:4px 14px 6px}
+.talk .say{flex:1;background:#fff;border:2px solid var(--main-mid);border-radius:18px 18px 18px 4px;padding:10px 14px;font-weight:700;font-size:15px;line-height:1.55}
+.cta{margin:8px 14px 18px}
+.sec-title{font-size:16px;font-weight:800;margin:6px 18px 10px;display:flex;align-items:center;gap:6px}
+.ucard{margin:0 14px 14px;background:#fff;border:2px solid var(--line);border-radius:20px;overflow:hidden}
+.ucard .uh{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:2px dashed var(--line)}
+.ucard .uh .ui{width:44px;height:44px;border-radius:14px;background:var(--main-light);display:grid;place-items:center;font-size:24px;flex:none}
+.ucard .uh .un{font-size:11px;font-weight:800;color:var(--main)}
+.ucard .uh .ut{font-size:16px;font-weight:800;line-height:1.35}
+.ucard .uh .ub{margin-left:auto;font-size:12px;font-weight:800;color:var(--sub);white-space:nowrap}
+.lrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;text-align:left;border-top:1px solid var(--line)}
+.lrow:first-of-type{border-top:none}
+.lrow:active{background:var(--main-light)}
+.lrow .li{font-size:26px;width:34px;text-align:center}
+.lrow .lt{flex:1;font-weight:800;font-size:16px;line-height:1.4}
+.lrow .lt small{display:block;font-size:12px;color:var(--sub);font-weight:700}
+.lrow .chev{color:var(--main);font-size:22px;font-weight:800}
+.lrow.next{background:var(--yellow-light)}
+.lrow .tag{background:var(--main);color:#fff;font-size:11px;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:2px}
+
+/* buttons */
+.btn{display:block;width:100%;padding:15px;border-radius:18px;font-size:18px;font-weight:800;text-align:center;letter-spacing:.04em;transition:transform .08s}
+.btn:active{transform:translateY(3px)}
+.btn-main{background:var(--main);color:#fff;box-shadow:0 4px 0 var(--main-dark)}
+.btn-yellow{background:var(--yellow);color:#5A4300;box-shadow:0 4px 0 var(--yellow-dark)}
+.btn-ghost{background:#fff;color:var(--main);border:2px solid var(--main-mid)}
+.btn-red{background:#E0525A;color:#fff;box-shadow:0 4px 0 #B8383F}
+
+/* lesson: chat */
+.lhead{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--safe-t)) 12px 10px;background:#fff;border-bottom:1px solid var(--line)}
+.lhead .back{font-size:15px;font-weight:800;color:var(--main);padding:6px 4px;white-space:nowrap}
+.lhead .who{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.lhead .who b{font-size:14px;display:block;line-height:1.2}
+.lhead .who small{font-size:11px;color:var(--sub);font-weight:700}
+.seeds{display:flex;gap:2px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);justify-content:center}
+.seeds span{width:30px;height:30px;display:grid;place-items:center;font-size:18px;border-radius:50%}
+.seeds span.now{background:var(--yellow-light);box-shadow:0 0 0 2px var(--yellow) inset}
+.seeds span.todo{font-size:10px;color:var(--key-sh)}
+.chatlog{flex:1;overflow-y:auto;padding:14px 12px 20px;background:#FBF4F8;display:flex;flex-direction:column;gap:12px}
+.msg{display:flex;gap:8px;align-items:flex-start;animation:msgin .3s ease both}
+@keyframes msgin{from{opacity:0;transform:translateY(10px)}}
+.msg .av{flex:none;width:40px;height:40px;border-radius:50%;background:#fff;border:2px solid var(--main-mid);display:grid;place-items:center;overflow:hidden}
+.msg .bb{background:#fff;border-radius:4px 18px 18px 18px;padding:12px 14px;font-size:17px;font-weight:700;line-height:1.6;max-width:84%;box-shadow:0 1px 0 var(--line);position:relative}
+.msg .bb .qt{display:inline-block;font-size:11px;font-weight:800;color:var(--main);background:var(--main-light);padding:2px 8px;border-radius:99px;margin-bottom:4px}
+.msg .bb .q{font-size:19px;font-weight:800;display:block}
+.msg .bb .spk{margin-top:8px;font-size:12px;font-weight:800;color:var(--main);border:2px solid var(--main-mid);border-radius:99px;padding:3px 10px;display:inline-flex;align-items:center;gap:4px}
+.msg.me{justify-content:flex-end}
+.msg.me .bb{background:var(--main);color:#fff;border-radius:18px 4px 18px 18px;box-shadow:none}
+.msg.good .bb{background:var(--yellow-light);border:2px solid var(--yellow)}
+.msg.oops .bb{background:#fff;border:2px dashed var(--main-mid)}
+.msg .bb .ans{display:block;font-size:14px;color:var(--main-dark);font-weight:800;margin-bottom:2px}
+.inner-card{margin:10px 0 2px;border-radius:14px;padding:12px;text-align:center}
+.inner-word{background:var(--main-light);font-size:24px;font-weight:800;border:2px solid var(--main-mid)}
+.inner-chat{background:#F4F1F3;text-align:left;display:flex;gap:8px;align-items:flex-start}
+.inner-chat .fa{width:34px;height:34px;border-radius:50%;background:#FFF4CC;display:grid;place-items:center;font-size:20px;flex:none}
+.inner-chat .fa.st{background:#E6E6E6}
+.inner-chat small{display:block;font-size:11px;color:var(--sub)}
+.inner-chat .fm{font-size:16px}
+.inner-bad{background:#FFF1F1;border:2px dashed #E78C92;color:#B8383F;font-size:21px;font-weight:800}
+
+/* keyboard */
+.kb{background:var(--kb);padding:8px 8px calc(10px + var(--safe-b));border-top:1px solid #E2D8DE;position:relative}
+.kb .kbbar{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:800;color:var(--sub);padding:0 4px 6px}
+.kb .kbbar .pf{display:flex;align-items:center;gap:4px;color:var(--main)}
+.kb .kbbar .pf i{font-style:normal;width:18px;height:18px;border-radius:5px;background:var(--main);color:#fff;display:grid;place-items:center;font-size:11px}
+.inbar{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.inbox{flex:1;min-height:46px;background:#fff;border-radius:23px;padding:8px 16px;font-size:16px;font-weight:800;display:flex;align-items:center;flex-wrap:wrap;gap:4px;border:2px solid transparent}
+.inbox.on{border-color:var(--main-mid)}
+.inbox .ph{color:#BDB2BA;font-weight:700;font-size:14px}
+.send{width:46px;height:46px;border-radius:50%;background:var(--main);color:#fff;font-size:20px;display:grid;place-items:center;flex:none;box-shadow:0 3px 0 var(--main-dark)}
+.send:disabled{background:#D9CFD5;box-shadow:0 3px 0 #C3B8BF}
+.bs{width:46px;height:46px;border-radius:12px;background:#D9CFD5;font-size:18px;display:grid;place-items:center;flex:none;box-shadow:0 2px 0 var(--key-sh)}
+.keys{display:flex;flex-direction:column;gap:7px}
+.keys.row{flex-direction:row}
+.keys.wrap{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.key{background:#fff;border-radius:10px;box-shadow:0 2px 0 var(--key-sh);padding:12px 14px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:10px;text-align:left;line-height:1.4;transition:transform .05s}
+.key:active{transform:translateY(2px);box-shadow:0 0 0 var(--key-sh)}
+.key .em{font-size:24px;flex:none}
+.key.on{background:var(--main-light);box-shadow:0 0 0 2px var(--main) inset,0 2px 0 var(--key-sh);color:var(--main-dark)}
+.key.used{opacity:.3;pointer-events:none}
+.keys.row .key{flex:1;flex-direction:column;justify-content:center;padding:14px 6px;font-size:18px;gap:2px}
+.keys.row .key .em{font-size:38px}
+.keys.row .key small{font-size:11px;color:var(--sub)}
+.keys.wrap .key{padding:12px 16px;font-size:19px}
+.key.next{background:var(--yellow);box-shadow:0 3px 0 var(--yellow-dark);justify-content:center;font-size:19px;padding:15px}
+.toast{margin:0 0 8px;background:#fff;border:2px solid var(--yellow);border-radius:16px;padding:8px 12px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;box-shadow:0 6px 16px rgba(163,78,123,.18);animation:toastin .45s cubic-bezier(.3,1.5,.6,1) both}
+.toast .tp{background:var(--yellow);color:#5A4300;border-radius:10px;padding:4px 10px;font-size:18px}
+@keyframes toastin{from{opacity:0;transform:translateY(14px) scale(.95)}}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+
+/* result */
+.result{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:radial-gradient(circle at 50% 35%,#FFF6D1 0,#FFFBFD 60%)}
+.result h1{color:var(--main);font-size:28px;margin:6px 0;font-weight:800}
+.result p{color:var(--sub);font-weight:700;line-height:1.7;margin:0}
+.bigflower{width:170px;height:170px;animation:bloom 1s cubic-bezier(.3,1.6,.6,1) both}
+.rrow{display:flex;gap:10px;margin:20px 0 6px;width:100%}
+.rbox{flex:1;background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 4px}
+.rbox b{display:block;font-size:24px;color:var(--main)}
+.rbox span{font-size:12px;color:var(--sub);font-weight:800}
+.newwords{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.newwords span{background:var(--main-light);border:2px solid var(--main-mid);color:var(--main-dark);padding:4px 10px;border-radius:99px;font-size:13px;font-weight:800}
+.foot{padding:12px 20px calc(16px + var(--safe-b));display:flex;flex-direction:column;gap:10px}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+.confetti i{position:absolute;top:-20px;font-style:normal;font-size:20px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110dvh) rotate(540deg)}}
+
+/* modal */
+.modal-bg{position:absolute;inset:0;background:rgba(59,51,64,.45);display:flex;align-items:center;justify-content:center;padding:24px;z-index:40;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.modal{background:#fff;width:100%;border-radius:24px;padding:22px 20px 20px;text-align:center;animation:pop .3s cubic-bezier(.3,1.5,.6,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.modal h3{margin:6px 0;font-size:21px;font-weight:800}
+.modal p{margin:0 0 16px;color:var(--sub);font-weight:700;line-height:1.6}
+.modal .btns{display:flex;flex-direction:column;gap:10px}
+
+/* records */
+.page{padding:16px 14px 30px}
+.card{background:#fff;border:2px solid var(--line);border-radius:20px;padding:14px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 10px;font-weight:800;display:flex;align-items:center;gap:6px}
+.card h2 small{margin-left:auto;font-size:12px;color:var(--sub)}
+.stamp{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.stamp .wd{font-size:11px;font-weight:800;color:var(--sub)}
+.stamp .wd:first-child{color:#E0525A}.stamp .wd:last-child{color:#3BA7E8}
+.stamp .d{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#BDB2BA;border:2px dashed var(--line)}
+.stamp .d.blank{border:none}
+.stamp .d.on{border:none;background:var(--main);color:#fff;font-size:15px;transform:rotate(-8deg);box-shadow:0 0 0 3px var(--main-light)}
+.stamp .d.today{border-color:var(--yellow);color:var(--ink)}
+.bouquet{display:flex;flex-wrap:wrap;gap:8px}
+.bouquet span{display:inline-flex;align-items:center;gap:4px;background:var(--main-light);color:var(--main-dark);border-radius:14px;padding:6px 10px;font-weight:800;font-size:14px}
+.stickers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sticker{text-align:center;font-size:11px;font-weight:800;line-height:1.35;color:var(--sub)}
+.sticker .sc{width:66px;height:66px;margin:0 auto 4px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:#F2EEF0;filter:grayscale(1);opacity:.45}
+.sticker.on{color:var(--ink)}
+.sticker.on .sc{filter:none;opacity:1;background:#fff;border:3px solid var(--yellow);box-shadow:0 3px 0 var(--yellow-dark);transform:rotate(-6deg)}
+.empty{color:var(--sub);font-weight:700;font-size:14px;margin:0;line-height:1.6}
+
+/* guide */
+.guide{user-select:text;-webkit-user-select:text}
+.guide h3{font-size:15px;margin:0 0 8px;color:var(--main);font-weight:800}
+.guide p,.guide li,.guide td{font-size:14px;line-height:1.8;font-family:"Meiryo","Hiragino Sans",sans-serif;color:#4a4250;word-break:normal}
+.guide p{margin:0}
+.guide ul{padding-left:20px;margin:0}
+.guide table{width:100%;border-collapse:collapse}
+.guide td{border-bottom:1px solid var(--line);padding:8px 4px;vertical-align:top;font-size:13px}
+.guide td:first-child{white-space:nowrap;font-weight:700;color:var(--main-dark);padding-right:8px}
+.setting{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-weight:700;font-size:15px}
+.toggle{width:52px;height:30px;border-radius:99px;background:#DDD3D9;position:relative;transition:.2s;flex:none}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.toggle.on{background:var(--main)}.toggle.on::after{left:25px}
+.reset{margin-top:14px;color:#E0525A;font-weight:800;font-size:14px;text-decoration:underline}
+</style>
+<link rel="stylesheet" href="learning-account.css">
+</head>
+<body>
+<div id="learning-shell">
+  <div id="learning-account"></div>
+  <div id="app"><p role="status" style="padding:1rem">教材を開いています…</p></div>
+</div>
+<script src="learning-account.js"></script>
+<script>
+/* =========================================================
+   ポジティブフィンガー まなびモード（情報モラル学習機能）
+   宮崎県立日南高等学校 チーム CAN GO→
+   ========================================================= */
+const UNITS = [
+ { icon:"☁️", title:"ふわふわことば と チクチクことば", goal:"言葉には相手の心を温かくする言葉と、傷つける言葉があることに気づく。",
+   lessons:[
+   { title:"ことばの きもち", qs:[
+     {t:"choice", q:"ともだちに「ありがとう」って いわれたら、どんな きもち？", opts:[["😊","うれしい"],["😢","かなしい"],["😠","おこりたく なる"]], a:0, ex:"「ありがとう」は こころが ぽかぽか する ふわふわことば だよ。"},
+     {t:"sort", w:"ありがとう", a:"fuwa", ex:"いわれると うれしく なる ことばは ふわふわことば！"},
+     {t:"sort", w:"へたくそ", a:"chiku", ex:"いわれると こころが チクッと いたく なるね。"},
+     {t:"sort", w:"すごいね！", a:"fuwa", ex:"ほめられると げんきが でるね。"},
+     {t:"sort", w:"あっち いって", a:"chiku", ex:"なかまはずれに された きもちに なっちゃうね。"},
+     {t:"sort", w:"だいじょうぶ？", a:"fuwa", ex:"しんぱい してくれる やさしい ことばだね。"}
+   ]},
+   { title:"ふわふわことばを さがそう", qs:[
+     {t:"choice", q:"ふわふわことば は どれ？", opts:[["✨","いっしょに あそぼう"],["💢","うるさい"],["👎","つまらない"]], a:0, ex:"さそって もらえると うれしいね。"},
+     {t:"sort", w:"うざい", a:"chiku", ex:"とても きずつく ことばだよ。つかわないように しよう。"},
+     {t:"sort", w:"がんばったね", a:"fuwa", ex:"がんばりを みとめて もらえると うれしいね。"},
+     {t:"order", q:"ふわふわことばを つくろう", words:["すてきな","え","だね","へんな"], a:["すてきな","え","だね"], ex:"「すてきな え だね」で ともだちも にっこり！"},
+     {t:"choice", q:"チクチクことばを いわれた ともだちは、どんな かお かな？", opts:[["😢","かなしい かお"],["😄","にこにこ かお"],["🤩","わくわく かお"]], a:0, ex:"ことばで こころが いたく なる ことが あるんだ。"},
+     {t:"ox", q:"ふわふわことばを つかうと、みんなが うれしく なる。", a:true, ex:"いった ひとも いわれた ひとも うれしく なるよ。"}
+   ]}
+ ]},
+ { icon:"🔄", title:"ことばを いいかえよう", goal:"きつい言い方を、相手を思いやる言い方に言いかえる力を身につける。",
+   lessons:[
+   { title:"やさしく いいかえ", qs:[
+     {t:"reword", bad:"おそい！", opts:[["🐢","ゆっくりで だいじょうぶ だよ"],["⏩","はやく してよ"],["😤","もう いいよ"]], a:0, ex:"あいての ペースを たいせつに しよう。"},
+     {t:"reword", bad:"へんな え", opts:[["🎨","おもしろい え だね"],["👎","へたっぴ"],["🙈","みせないで"]], a:0, ex:"いいところを みつけて つたえよう。"},
+     {t:"reword", bad:"なんで できないの？", opts:[["🤝","いっしょに やって みよう"],["😒","もう しらない"],["👎","だめだなあ"]], a:0, ex:"「いっしょに」は とても つよい ふわふわことば！"},
+     {t:"order", q:"「ちがうよ！」を やさしく いいかえよう", words:["こうすると","いいかも","だめ","ね"], a:["こうすると","いいかも","ね"], ex:"アイデアと して つたえると やさしいね。"},
+     {t:"ox", q:"おこって いる ときは、すぐに ことばに しないで ひと いき つくと いい。", a:true, ex:"しんこきゅう してから はなすと、やさしい ことばが えらべるよ。"}
+   ]},
+   { title:"ありがとう と ごめんね", qs:[
+     {t:"chat", from:"たけるさん", av:"👦", msg:"けしゴム かして あげるね", q:"なんて へんじ する？", opts:[["😊","ありがとう！ たすかるよ"],["😐","べつに いらない"],["🙄","ふーん"]], a:0, ex:"「ありがとう」を つたえると あいても うれしいよ。"},
+     {t:"choice", q:"ともだちの ノートを うっかり やぶっちゃった。なんて いう？", opts:[["🙇","ごめんね"],["🙄","しらない"],["😝","わざとじゃ ないもん"]], a:0, ex:"まずは すなおに「ごめんね」。きもちが つたわるよ。"},
+     {t:"reword", bad:"まけたのは きみの せい！", opts:[["💪","つぎは いっしょに がんばろう"],["😠","もう いっしょに やらない"],["👉","きみが わるい"]], a:0, ex:"だれかの せいに しないで、つぎを かんがえよう。"},
+     {t:"order", q:"ありがとうの きもちを つたえよう", words:["てつだって","くれて","ありがとう","うるさい"], a:["てつだって","くれて","ありがとう"], ex:"なにが うれしかったか いうと もっと つたわるね。"},
+     {t:"sort", w:"ごめんね", a:"fuwa", ex:"あやまる ことばも、なかなおりの ふわふわことば。"},
+     {t:"sort", w:"おまえ なんか きらい", a:"chiku", ex:"とても こころが いたく なる ことばだね。"}
+   ]}
+ ]},
+ { icon:"💬", title:"ネットの むこうにも ひとが いる", goal:"文字だけのやり取りでは気持ちが伝わりにくいことを知り、送る前に読み返す習慣をつける。",
+   lessons:[
+   { title:"メッセージの きもち", qs:[
+     {t:"ox", q:"メッセージでは、あいての かおが みえない。", a:true, ex:"かおや こえが わからないから、ことば だけで きもちが つたわるよ。"},
+     {t:"ox", q:"じょうだんの つもり なら「ばか」と おくっても だいじょうぶ。", a:false, ex:"じょうだんの つもりでも、あいては ほんとうに かなしく なる ことが あるよ。"},
+     {t:"chat", from:"ゆいさん", av:"👧", msg:"きょうの しあい、まけちゃった…", q:"なんて へんじ する？", opts:[["📣","ざんねん だったね。つぎも おうえん するね"],["😏","よわいね"],["😶","ふーん"]], a:0, ex:"あいての きもちを かんがえて へんじ しよう。"},
+     {t:"choice", q:"メッセージを おくる まえに する ことは？", opts:[["👀","もういちど よみかえす"],["💨","すぐに おくる"],["🙈","よまずに おくる"]], a:0, ex:"よみかえすと、きつい ことばに きづけるよ。"},
+     {t:"choice", q:"ともだちから へんじが こない。どう かんがえる？", opts:[["⏰","いそがしいの かも。まって みよう"],["😠","むし された！ おこる"],["📱","なんかいも おくる"]], a:0, ex:"あいてにも じじょうが あるよ。あせらず まとう。"}
+   ]},
+   { title:"グループの なかで", qs:[
+     {t:"choice", q:"グループで「あの こ なかまはずれに しよう」と いわれたら？", opts:[["🙅","それは やめよう と いう"],["👍","さんせい する"],["🤐","だまって みてる"]], a:0, ex:"いえない ときは、おうちの ひとや せんせいに そうだん しよう。"},
+     {t:"ox", q:"ネットに かいた ことばは、けしても のこる ことが ある。", a:true, ex:"だれかが がめんを ほぞん していると、ずっと のこるよ。"},
+     {t:"chat", from:"3くみ グループ", av:"👥", msg:"あした こうえんで おにごっこ しよう！", q:"どの へんじが ふわふわ かな？", opts:[["🙌","たのしそう！ いきたい！"],["😒","そんなの つまんない"],["🙅","やだ"]], a:0, ex:"さそって くれた ひとが うれしく なる へんじだね。"},
+     {t:"order", q:"グループに やさしい メッセージを おくろう", words:["あしたも","よろしく","ね","じゃま"], a:["あしたも","よろしく","ね"], ex:"あいさつの メッセージで みんな にっこり！"},
+     {t:"sort", w:"すてきな しゃしん だね", a:"fuwa", ex:"ほめる コメントは ふわふわことば！"},
+     {t:"sort", w:"みんなで むし しよう", a:"chiku", ex:"むしは ことば いがいの いじめに なるよ。"}
+   ]}
+ ]},
+ { icon:"🔒", title:"じぶんの ことを まもろう", goal:"名前・住所・学校名・写真などの個人情報をネットに出さないことを理解する。",
+   lessons:[
+   { title:"ひみつの じょうほう", qs:[
+     {t:"choice", q:"ネットに かいては いけない ものは？", opts:[["🏠","いえの じゅうしょ"],["🍓","すきな くだもの"],["🌈","すきな いろ"]], a:0, ex:"じゅうしょが わかると、しらない ひとが くるかも しれないよ。"},
+     {t:"ox", q:"じぶんの なまえや がっこうの なまえは、ネットに かかない。", a:true, ex:"なまえや がっこうから、どこの だれか わかって しまうよ。"},
+     {t:"ox", q:"パスワードは、なかよしの ともだちに おしえても いい。", a:false, ex:"パスワードは おうちの ひと いがいには ひみつ だよ。"},
+     {t:"choice", q:"ネットに かいても だいじょうぶ なのは どれ？", opts:[["🍛","きょうの きゅうしょく おいしかった"],["📞","でんわばんごう"],["🏫","がっこうの なまえ"]], a:0, ex:"じぶんや かぞくが わからない ことなら だいじょうぶ。"},
+     {t:"chat", from:"しらない ひと", av:"❔", stranger:true, msg:"きみ どこに すんでるの？ おしえて！", q:"どうする？", opts:[["🛡️","おしえない。おうちの ひとに みせる"],["📍","○○まち だよ"],["📷","しゃしんを おくる"]], a:0, ex:"しらない ひとには ぜったいに おしえないでね。"}
+   ]},
+   { title:"しゃしんの やくそく", qs:[
+     {t:"ox", q:"ともだちの しゃしんを かってに ネットに のせても いい。", a:false, ex:"のせる まえに かならず「のせても いい？」と きこう。"},
+     {t:"choice", q:"しゃしんを のせる まえに する ことは？", opts:[["🗣️","うつって いる ひとに きく"],["🤷","なにも しない"],["📤","すぐ のせる"]], a:0, ex:"いやだと いう ひとも いるよ。"},
+     {t:"ox", q:"せいふくや いえの まえの しゃしんから、ばしょが わかる ことが ある。", a:true, ex:"うしろに うつった ものにも ちゅうい しよう。"},
+     {t:"order", q:"ともだちに きいて みよう", words:["しゃしん","のせても","いい？","かってに"], a:["しゃしん","のせても","いい？"], ex:"きく ことで、ともだちを たいせつに できるね。"},
+     {t:"choice", q:"あんぜんな ニックネームは どれ？", opts:[["⭐","ほしの こ"],["📛","やまだ はなこ"],["🏫","ひなたしょう 2ねん"]], a:0, ex:"ほんとうの なまえや がっこうが わからない なまえに しよう。"}
+   ]}
+ ]},
+ { icon:"🆘", title:"こまったら おとなに そうだん", goal:"困ったとき・怖いと感じたときは、一人で抱えずに大人に相談できるようにする。",
+   lessons:[
+   { title:"へんな がめん", qs:[
+     {t:"choice", q:"「おめでとう！ あたりました！ ここを おしてね」と でてきたら？", opts:[["🙅","おさないで おとなに いう"],["👆","すぐ おす"],["📝","なまえを いれる"]], a:0, ex:"うれしそうな がめんでも、わなの ことが あるよ。"},
+     {t:"ox", q:"ゲームで おかねを つかう ときは、おうちの ひとに きく。", a:true, ex:"かってに つかうと、たくさん おかねが かかる ことが あるよ。"},
+     {t:"chat", from:"しらない ひと", av:"❔", stranger:true, msg:"いっしょに ゲーム しよう！ こんど あおうよ", q:"どうする？", opts:[["🛡️","あわない。おうちの ひとに みせる"],["👋","いいよ！ あおう"],["📷","しゃしん おくるね"]], a:0, ex:"ネットで しりあった ひとと あうのは とても あぶないよ。"},
+     {t:"choice", q:"こわい がめんや へんな どうがを みちゃった。どうする？", opts:[["🗣️","おうちの ひとや せんせいに はなす"],["🤐","だれにも いわない"],["🔁","もういちど みる"]], a:0, ex:"すぐに がめんを とじて、おとなに おしえてね。"},
+     {t:"ox", q:"こまった ときに そうだん するのは はずかしい こと。", a:false, ex:"そうだん できるのは えらいこと！ おとなは みかた だよ。"}
+   ]},
+   { title:"わるぐちを みつけたら", qs:[
+     {t:"choice", q:"ネットで じぶんの わるぐちを みつけた。どうする？", opts:[["🗣️","おとなに そうだん する"],["💢","わるぐちを かきかえす"],["😶","ひとりで がまん する"]], a:0, ex:"かきかえすと もっと ひどく なるよ。おとなに そうだんしよう。"},
+     {t:"choice", q:"ともだちが ネットで わるぐちを いわれて いた。どうする？", opts:[["🤝","「だいじょうぶ？」と こえを かけて おとなに いう"],["😆","いっしょに わらう"],["🔁","ほかの ひとに ひろめる"]], a:0, ex:"やさしい ひとことが ともだちを たすけるよ。"},
+     {t:"ox", q:"わるぐちを ひろめると、ひろめた ひとも だれかを きずつけて しまう。", a:true, ex:"「いいね」や ひろめる ことも、わるぐちに さんかした ことに なるよ。"},
+     {t:"order", q:"ともだちを はげまそう", words:["いつでも","みかた","だよ","ばか"], a:["いつでも","みかた","だよ"], ex:"ともだちが ほっと する ことばだね。"},
+     {t:"sort", w:"きみは わるく ないよ", a:"fuwa", ex:"こまって いる ひとを ささえる ことばだね。"},
+     {t:"sort", w:"ネットに かいて ひろめちゃえ", a:"chiku", ex:"ひとを きずつける ことに なるよ。"}
+   ]}
+ ]},
+ { icon:"📱", title:"スマホと なかよく", goal:"使う時間や場所のルールを家族と決め、スマホと上手につき合う。ふわふわことばを広げる意識をもつ。",
+   lessons:[
+   { title:"じかんの やくそく", qs:[
+     {t:"ox", q:"スマホを つかう じかんは、おうちの ひとと きめる。", a:true, ex:"やくそくを きめると あんしんして つかえるよ。"},
+     {t:"choice", q:"ねる まえは どうする？", opts:[["🛏️","スマホを おいて ねる"],["📱","ふとんで ずっと みる"],["🎮","よなかまで ゲーム"]], a:0, ex:"よく ねると からだも こころも げんきに なるよ。"},
+     {t:"ox", q:"あるきながら スマホを みても だいじょうぶ。", a:false, ex:"ころんだり ぶつかったり して あぶないよ。"},
+     {t:"choice", q:"やくそくの じかんに なったよ。どうする？", opts:[["⏰","「おしまい」して かたづける"],["😤","「あと すこし」を くりかえす"],["🙈","かくれて つづける"]], a:0, ex:"じぶんで おしまい できるのは かっこいい！"},
+     {t:"order", q:"やくそくを ことばに しよう", words:["じかんを","まもって","つかうね","ずっと"], a:["じかんを","まもって","つかうね"], ex:"おうちの ひとにも つたえて みよう。"}
+   ]},
+   { title:"ポジティブフィンガーの やくそく", qs:[
+     {t:"choice", q:"ポジティブフィンガーが ふやしたい ことばは どれ？", opts:[["☁️","ふわふわことば"],["🌵","チクチクことば"],["🔇","なにも いわない"]], a:0, ex:"ふわふわことばを つかうと ポイントが たまるよ！"},
+     {t:"sort", w:"おうえん してるよ", a:"fuwa", ex:"あいての こころを あたためる ことばだね。"},
+     {t:"sort", w:"きもい", a:"chiku", ex:"みじかくても とても きずつく ことばだよ。"},
+     {t:"reword", bad:"へたくそ", opts:[["🌱","れんしゅう したら もっと よく なるね"],["👎","ほんとに へた"],["🙅","もう やめれば"]], a:0, ex:"これからを おうえん する ことばに かえよう。"},
+     {t:"chat", from:"おかあさん", av:"👩", msg:"きょう がっこう どうだった？", q:"なんて へんじ する？", opts:[["😊","たのしかったよ！ きいてくれて ありがとう"],["😑","べつに"],["😠","うるさい"]], a:0, ex:"かぞくにも ふわふわことばを つかおう。"},
+     {t:"ox", q:"やさしい ことばは、つかう ほど みんなに ひろがる。", a:true, ex:"やさしさの バトンを わたそう！"}
+   ]}
+ ]}
+];
+
+
+const TYPE_LABEL = {sort:"ふわふわ？ チクチク？", choice:"えらんでね", ox:"○ か × か", chat:"へんじを しよう", reword:"いいかえ チャレンジ", order:"ことばを くみたてよう"};
+const PRAISE = ["やったね！","すてき！","せいかい！","ばっちり！","さすが！"];
+const PT_PER = 5, PT_CLEAR = 10;
+
+const LESSONS = [];
+UNITS.forEach((u,ui)=>u.lessons.forEach((l,li)=>LESSONS.push({ui,li,id:`u${ui}l${li}`})));
+
+/* ---------- 保存 ---------- */
+const dkey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const today = () => dkey(new Date());
+let S = {pt:0, done:{}, words:[], days:[], perfect:0, clears:0, lastBloom:null, settings:{sound:true, autoread:false}};
+function save(){PFLearning.save(S);}
+
+/* ---------- 音・読み上げ ---------- */
+let AC=null;
+function tone(seq){
+  if(!S.settings.sound) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    let t=AC.currentTime;
+    seq.forEach(([f,d,type])=>{
+      const o=AC.createOscillator(), g=AC.createGain();
+      o.type=type||"sine"; o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.16,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d+.02); t+=d*.8;
+    });
+  }catch(e){}
+}
+const SND = {
+  key:()=>tone([[880,.04,"triangle"]]),
+  send:()=>tone([[660,.06,"triangle"],[990,.08,"triangle"]]),
+  ok:()=>tone([[1047,.1],[1319,.1],[1568,.22]]),
+  oops:()=>tone([[440,.15,"triangle"],[392,.2,"triangle"]]),
+  bloom:()=>tone([[523,.12],[659,.12],[784,.12],[1047,.12],[1319,.35]])
+};
+const stripEmoji = s => s.replace(/\p{Extended_Pictographic}|️/gu,"");
+function speak(text){
+  try{
+    if(!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(stripEmoji(text));
+    u.lang="ja-JP"; u.rate=.85; u.pitch=1.15;
+    const v=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang)); if(v) u.voice=v;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+// ---------- マスコット「ポジ」 ----------
+function mascot(mood="happy", size=110){
+  const P="#CB6A9C", D="#A34E7B";
+  const thumb=(x,y,flip)=>`<g transform="translate(${x} ${y}) ${flip?'scale(-1 1)':''}"><rect x="-9" y="-6" width="18" height="15" rx="6" fill="${D}"/><rect x="-4" y="-18" width="8" height="15" rx="4" fill="${D}"/></g>`;
+  let arms, mouth, extra="";
+  if(mood==="cheer"){
+    arms=`<path d="M26 66 L10 38" stroke="${D}" stroke-width="9" stroke-linecap="round"/>${thumb(10,34,true)}<path d="M94 66 L110 38" stroke="${D}" stroke-width="9" stroke-linecap="round"/>${thumb(110,34)}`;
+    mouth=`<path d="M48 74 Q60 92 72 74 Z" fill="#5B2340"/><path d="M53 80 Q60 86 67 80" fill="#F59BB8"/>`;
+  }else if(mood==="sad"){
+    arms=`<path d="M26 74 L16 92" stroke="${D}" stroke-width="9" stroke-linecap="round"/><path d="M94 74 L104 92" stroke="${D}" stroke-width="9" stroke-linecap="round"/>`;
+    mouth=`<path d="M50 82 Q60 74 70 82" stroke="#5B2340" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    extra=`<path d="M38 66 q-4 8 0 11 q4 -3 0 -11z" fill="#6EC3F5"/>`;
+  }else{
+    arms=`<path d="M26 74 L16 90" stroke="${D}" stroke-width="9" stroke-linecap="round"/><path d="M94 70 L110 50" stroke="${D}" stroke-width="9" stroke-linecap="round"/>${thumb(110,46)}`;
+    mouth=`<path d="M49 75 Q60 87 71 75" stroke="#5B2340" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  }
+  const eyeY = mood==="sad"?60:56;
+  return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true">
+    <ellipse cx="60" cy="113" rx="30" ry="5" fill="rgba(0,0,0,.08)"/>
+    ${arms}
+    <rect x="24" y="24" width="72" height="86" rx="36" fill="${P}"/>
+    <ellipse cx="60" cy="88" rx="22" ry="15" fill="#E79DC3"/>
+    <path d="M60 8 l4.5 9.5 10.5 1.3-7.7 7.2 2 10.4-9.3-5.1-9.3 5.1 2-10.4-7.7-7.2 10.5-1.3z" fill="#FFD32D" stroke="#DDB000" stroke-width="1.5"/>
+    <circle cx="46" cy="${eyeY}" r="10" fill="#fff"/><circle cx="74" cy="${eyeY}" r="10" fill="#fff"/>
+    <circle cx="47" cy="${eyeY+2}" r="5.5" fill="#3B2333"/><circle cx="75" cy="${eyeY+2}" r="5.5" fill="#3B2333"/>
+    <circle cx="49" cy="${eyeY}" r="2" fill="#fff"/><circle cx="77" cy="${eyeY}" r="2" fill="#fff"/>
+    <ellipse cx="34" cy="72" rx="6" ry="4" fill="#F7B8D4"/><ellipse cx="86" cy="72" rx="6" ry="4" fill="#F7B8D4"/>
+    ${mouth}${extra}
+  </svg>`;
+}
+
+/* ---------- 花・木 ---------- */
+function flower(cx,cy,r,col,cls=""){
+  let p="";
+  for(let k=0;k<5;k++){const a=k*72*Math.PI/180-Math.PI/2;p+=`<circle cx="${(cx+Math.cos(a)*r*.62).toFixed(1)}" cy="${(cy+Math.sin(a)*r*.62).toFixed(1)}" r="${(r*.5).toFixed(1)}" fill="${col}"/>`;}
+  return `<g class="fl ${cls}">${p}<circle cx="${cx}" cy="${cy}" r="${(r*.36).toFixed(1)}" fill="#FFD32D"/></g>`;
+}
+const SPOTS=[[150,38],[108,52],[192,52],[70,88],[230,88],[128,84],[172,84],[150,118],[96,126],[204,126],[124,150],[178,150]];
+function treeSVG(){
+  let s=`<svg class="tree" viewBox="0 0 300 250" aria-label="ふわふわの き">
+    <ellipse cx="150" cy="238" rx="110" ry="10" fill="#F3D7E5"/>
+    <path d="M138 240 C140 205 136 185 128 165 L150 172 L172 165 C164 185 160 205 162 240Z" fill="#B98563"/>
+    <path d="M150 175 C150 160 140 150 128 145 M150 180 C155 165 168 156 180 152" stroke="#B98563" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <g fill="#F9DCEA"><circle cx="150" cy="90" r="78"/><circle cx="84" cy="110" r="52"/><circle cx="216" cy="110" r="52"/><circle cx="112" cy="58" r="48"/><circle cx="188" cy="58" r="48"/><circle cx="150" cy="140" r="44"/></g>
+    <g fill="#F4C9DE" opacity=".7"><circle cx="110" cy="130" r="24"/><circle cx="200" cy="75" r="20"/><circle cx="160" cy="45" r="16"/></g>`;
+  LESSONS.forEach((l,i)=>{
+    const [x,y]=SPOTS[i];
+    if(S.done[l.id]) s+=flower(x,y,16,i%3===2?"#E890BC":"#CB6A9C", S.lastBloom===l.id?"new":"");
+    else s+=`<circle cx="${x}" cy="${y+4}" r="5" fill="#E7BCD1"/><path d="M${x} ${y+4} q-5 -9 0 -12 q5 3 0 12" fill="#9CCB8A"/>`;
+  });
+  return s+`</svg>`;
+}
+
+/* ---------- 共通 ---------- */
+const $app=document.getElementById("app");
+let TAB="tree", L=null;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const doneCount=()=>LESSONS.filter(l=>S.done[l.id]).length;
+const nextLesson=()=>LESSONS.find(l=>!S.done[l.id]);
+function head(){
+  return `<div class="head"><div class="logo"><div class="mark">ポ</div><div><b>ポジティブフィンガー</b><small>まなびモード</small></div></div>
+    <div class="pt">⭐ ${S.pt}pt</div></div>`;
+}
+function tabs(){
+  const b=(k,ic,t)=>`<button class="${TAB===k?'on':''}" onclick="go('${k}')"><span class="ti">${ic}</span>${t}</button>`;
+  return `<nav class="tabs">${b("tree","🌸","ふわふわの き")}${b("record","📒","きろく")}${b("guide","👪","おうちのかたへ")}</nav>`;
+}
+function go(t){TAB=t;SND.key();render();}
+function render(){ if(TAB==="tree") renderHome(); else if(TAB==="record") renderRecord(); else renderGuide(); }
+function modal(body,btns){
+  closeModal();
+  const d=document.createElement("div"); d.className="modal-bg"; d.id="modal";
+  d.innerHTML=`<div class="modal">${body}<div class="btns">${btns.map(([t,c,a])=>`<button class="btn ${c}" onclick="${a}">${t}</button>`).join("")}</div></div>`;
+  d.addEventListener("click",e=>{if(e.target===d)closeModal();});
+  $app.appendChild(d);
+}
+function closeModal(){const m=document.getElementById("modal"); if(m) m.remove();}
+function petals(){
+  const c=document.createElement("div"); c.className="confetti";
+  const em=["🌸","✨","💗","⭐","🌷"];
+  for(let k=0;k<36;k++){const i=document.createElement("i");i.textContent=em[k%em.length];i.style.left=Math.random()*100+"%";
+    i.style.animationDuration=(2.2+Math.random()*1.8)+"s";i.style.animationDelay=(Math.random()*.8)+"s";c.appendChild(i);}
+  $app.appendChild(c); setTimeout(()=>c.remove(),5000);
+}
+
+/* ---------- ホーム：ふわふわの き ---------- */
+function renderHome(){
+  const n=nextLesson(), dc=doneCount();
+  const hint = !n ? "ぜんぶの はなが さいたね！ ふわふわことば マスターだよ！"
+    : dc===0 ? "ぼく ポジ！ ふわふわことばを まなぶと、この きに はなが さくよ。いっしょに やってみよう！"
+    : `はなが ${dc}こ さいたよ！ つぎは「${UNITS[n.ui].lessons[n.li].title}」に ちょうせん しよう！`;
+  let units="";
+  UNITS.forEach((u,ui)=>{
+    const ud=u.lessons.filter((l,li)=>S.done[`u${ui}l${li}`]).length;
+    units+=`<div class="ucard"><div class="uh"><div class="ui">${u.icon}</div><div><div class="un">テーマ ${ui+1}</div><div class="ut">${u.title}</div></div><div class="ub">🌸 ${ud}/${u.lessons.length}</div></div>`;
+    u.lessons.forEach((l,li)=>{
+      const id=`u${ui}l${li}`, d=S.done[id], isNext=n&&n.id===id;
+      units+=`<button class="lrow ${isNext?'next':''}" onclick="askStart(${ui},${li})"><span class="li">${d?"🌸":"🌱"}</span>
+        <span class="lt">${l.title}${isNext?'<span class="tag">つぎは これ！</span>':''}<small>${l.qs.length}もん${d?" ・ クリア":""}</small></span><span class="chev">›</span></button>`;
+    });
+    units+=`</div>`;
+  });
+  $app.innerHTML=`<div class="screen">${head()}<div class="scroll">
+    <div class="treecard"><div class="tc-top">ふわふわの き<span>🌸 ${dc} / ${LESSONS.length}</span></div>${treeSVG()}</div>
+    <div class="talk">${mascot(n?"happy":"cheer",58)}<div class="say">${hint}</div></div>
+    ${n?`<div class="cta"><button class="btn btn-main" onclick="startLesson(${n.ui},${n.li})">💬 ポジと はなす（つづきから）</button></div>`:'<div style="height:14px"></div>'}
+    <div class="sec-title">🌱 テーマを えらぶ</div>${units}</div>${tabs()}</div>`;
+  if(S.lastBloom){ S.lastBloom=null; save(); }
+}
+function askStart(ui,li){
+  SND.key();
+  const l=UNITS[ui].lessons[li], d=S.done[`u${ui}l${li}`];
+  modal(`${mascot("happy",80)}<h3>${l.title}</h3><p>テーマ ${ui+1}「${UNITS[ui].title}」<br>${l.qs.length}もん ${d?"・ もういちど チャレンジ":""}</p>`,
+    [["💬 はじめる","btn-main",`closeModal();startLesson(${ui},${li})`],["あとで","btn-ghost","closeModal()"]]);
+}
+
+/* ---------- レッスン：ポジとチャット ---------- */
+function startLesson(ui,li){
+  const l=UNITS[ui].lessons[li];
+  L={ui,li,id:`u${ui}l${li}`,l,queue:l.qs.map((q,i)=>({...q,_i:i})),total:l.qs.length,res:l.qs.map(()=>null),
+     mistakes:0,gained:0,newWords:[],log:[],phase:"answer"};
+  addPozi(`こんにちは！ きょうは「${l.title}」を いっしょに かんがえよう。こたえは したの キーボードで えらんで、➤ で おくってね。`, null, "intro");
+  nextQ(true);
+}
+function addPozi(html, sayText, kind=""){ L.log.push({who:"pozi",html,say:sayText||stripTags(html),kind}); }
+function addMe(text){ L.log.push({who:"me",html:text}); }
+const stripTags=h=>h.replace(/<[^>]+>/g," ").replace(/\s+/g," ");
+function qCard(q){
+  if(q.t==="sort") return `<div class="inner-card inner-word">「${q.w}」</div>`;
+  if(q.t==="chat") return `<div class="inner-card inner-chat"><span class="fa ${q.stranger?'st':''}">${q.av}</span><div><small>${q.from}</small><span class="fm">${q.msg}</span></div></div>`;
+  if(q.t==="reword") return `<div class="inner-card inner-bad">🌵 ${q.bad}</div>`;
+  return "";
+}
+function qPrompt(q){
+  if(q.t==="sort") return "この ことばは ふわふわことば？ チクチクことば？";
+  if(q.t==="reword") return "この ことばを、ふわふわに いいかえると？";
+  if(q.t==="chat") return `${q.from}から メッセージが きたよ。${q.q}`;
+  return q.q;
+}
+function qSay(q){
+  const o=q.opts? "。"+q.opts.map(x=>x[1]).join("。"):"";
+  if(q.t==="sort") return qPrompt(q)+" "+q.w;
+  if(q.t==="chat") return `${q.from}から、${q.msg}。${q.q}${o}`;
+  if(q.t==="reword") return `${q.bad}。${qPrompt(q)}${o}`;
+  if(q.t==="ox") return q.q+"。まる か ばつ か。";
+  return q.q+o;
+}
+function nextQ(first){
+  if(L.res.every(r=>r===true)){ finishLesson(); return; }
+  const q=L.queue.shift(); L.q=q; L.sel=null; L.picked=[]; L.phase="answer";
+  if(q.opts) L.kOrder=shuffle(q.opts.map((o,i)=>i));
+  if(q.t==="order") L.bank=shuffle(q.words.map((w,i)=>i));
+  const again=q._retry?`<span class="qt">🔁 もういちど</span> `:`<span class="qt">${TYPE_LABEL[q.t]}</span>`;
+  addPozi(`${again}<span class="q">${qPrompt(q)}</span>${qCard(q)}`, qSay(q), "q");
+  renderLesson();
+  if(S.settings.autoread) setTimeout(()=>speak(qSay(q)),350);
+}
+function seeds(){
+  return `<div class="seeds">${L.res.map((r,i)=>{
+    if(r===true) return `<span>🌸</span>`;
+    if(L.q && L.q._i===i && L.phase==="answer") return `<span class="now">🌱</span>`;
+    return `<span class="todo">●</span>`;
+  }).join("")}</div>`;
+}
+function selText(){
+  const q=L.q;
+  if(q.t==="order") return L.picked.map(i=>q.words[i]).join(" ");
+  if(L.sel===null) return "";
+  if(q.t==="sort") return L.sel==="fuwa"?"☁️ ふわふわことば":"🌵 チクチクことば";
+  if(q.t==="ox") return L.sel?"⭕ まる":"❌ ばつ";
+  return q.opts[L.sel][0]+" "+q.opts[L.sel][1];
+}
+function keyboard(){
+  const q=L.q;
+  const bar=`<div class="kbbar"><span class="pf"><i>ポ</i>ポジティブフィンガー キーボード</span><span>${L.phase==="answer"?"こたえを えらんでね":""}</span></div>`;
+  if(L.phase==="next"){
+    return `<div class="kb" id="kb">${bar}${L.toast||""}<div class="keys"><button class="key next" onclick="SND.key();nextQ()">${L.res.every(r=>r===true)?"🌸 はなを さかせる":"つぎへ ▶"}</button></div></div>`;
+  }
+  const txt=selText(), can=!!txt;
+  const inbar=`<div class="inbar">${q.t==="order"?`<button class="bs" onclick="backspace()" aria-label="けす">⌫</button>`:""}
+    <div class="inbox ${can?'on':''}">${can?txt:'<span class="ph">ここに こたえが はいるよ</span>'}</div>
+    <button class="send" ${can?"":"disabled"} onclick="send()" aria-label="おくる">➤</button></div>`;
+  let keys;
+  if(q.t==="sort") keys=`<div class="keys row"><button class="key ${L.sel==='fuwa'?'on':''}" onclick="pick('fuwa')"><span class="em">☁️</span>ふわふわ<small>うれしい ことば</small></button><button class="key ${L.sel==='chiku'?'on':''}" onclick="pick('chiku')"><span class="em">🌵</span>チクチク<small>いたい ことば</small></button></div>`;
+  else if(q.t==="ox") keys=`<div class="keys row"><button class="key ${L.sel===true?'on':''}" onclick="pick(true)"><span class="em">⭕</span>まる</button><button class="key ${L.sel===false?'on':''}" onclick="pick(false)"><span class="em">❌</span>ばつ</button></div>`;
+  else if(q.t==="order") keys=`<div class="keys wrap">${L.bank.map(wi=>`<button class="key ${L.picked.includes(wi)?'used':''}" onclick="pickWord(${wi})">${q.words[wi]}</button>`).join("")}</div>`;
+  else keys=`<div class="keys">${L.kOrder.map(oi=>`<button class="key ${L.sel===oi?'on':''}" onclick="pick(${oi})"><span class="em">${q.opts[oi][0]}</span>${q.opts[oi][1]}</button>`).join("")}</div>`;
+  return `<div class="kb" id="kb">${bar}${inbar}${keys}</div>`;
+}
+function renderLesson(){
+  const log=L.log.map((m,k)=>{
+    if(m.who==="me") return `<div class="msg me"><div class="bb">${m.html}</div></div>`;
+    const cls=m.kind==="good"?"good":m.kind==="oops"?"oops":"";
+    const face=m.kind==="good"?"cheer":"happy";
+    return `<div class="msg ${cls}"><div class="av">${mascot(face,38)}</div><div class="bb">${m.html}${m.kind==="q"?`<br><button class="spk" onclick="speak(L.log[${k}].say)">🔊 よみあげ</button>`:""}</div></div>`;
+  }).join("");
+  $app.innerHTML=`<div class="screen">
+    <div class="lhead"><button class="back" onclick="quitAsk()">‹ やめる</button>
+      <div class="who">${mascot("happy",34)}<div><b>ポジ</b><small>${L.l.title}</small></div></div></div>
+    ${seeds()}
+    <div class="chatlog" id="log">${log}</div>
+    ${keyboard()}</div>`;
+  const lg=document.getElementById("log"); lg.scrollTop=lg.scrollHeight;
+}
+function refreshKb(){ const kb=document.getElementById("kb"); if(kb) kb.outerHTML=keyboard(); }
+function pick(v){ L.sel=v; SND.key(); refreshKb(); }
+function pickWord(wi){ L.picked.push(wi); SND.key(); refreshKb(); }
+function backspace(){ L.picked.pop(); SND.key(); refreshKb(); }
+function correctText(q){
+  if(q.t==="order") return q.a.join(" ");
+  if(q.t==="sort") return q.a==="fuwa"?"☁️ ふわふわことば":"🌵 チクチクことば";
+  if(q.t==="ox") return q.a?"⭕ まる":"❌ ばつ";
+  return q.opts[q.a][0]+" "+q.opts[q.a][1];
+}
+function send(){
+  const q=L.q, txt=selText(); if(!txt) return;
+  SND.send(); addMe(txt);
+  let ok;
+  if(q.t==="order") ok = L.picked.map(i=>q.words[i]).join(" ")===q.a.join(" ");
+  else ok = L.sel===q.a;
+  L.toast=null;
+  if(ok){
+    L.res[q._i]=true;
+    const pts = q._retry?0:PT_PER;
+    L.gained+=pts; S.pt+=pts;
+    let w=null;
+    if(q.t==="sort"&&q.a==="fuwa") w=q.w;
+    if(q.t==="reword"||(q.t==="chat")) w=q.opts[q.a][1];
+    if(q.t==="order") w=q.a.join(" ");
+    if(w && !S.words.includes(w)){ S.words.push(w); L.newWords.push(w); }
+    addPozi(`<b>${PRAISE[Math.floor(Math.random()*PRAISE.length)]}</b><br>${q.ex}`, null, "good");
+    if(pts) L.toast=`<div class="toast"><span class="tp">+${pts}pt</span>ふわふわポイント ゲット！</div>`;
+    setTimeout(()=>SND.ok(),120);
+  }else{
+    L.mistakes++; L.res[q._i]=false;
+    L.queue.push({...q,_retry:true});
+    addPozi(`<span class="ans">こたえ：${correctText(q)}</span>${q.ex}<br><small>この もんだいは あとで もういちど でるよ。</small>`, null, "oops");
+    setTimeout(()=>SND.oops(),120);
+  }
+  L.phase="next"; save(); renderLesson();
+}
+function quitAsk(){
+  modal(`${mascot("sad",80)}<h3>とちゅうで やめる？</h3><p>いま やめると、はなは さかないよ。<br>ためた ポイントは のこるよ。</p>`,
+    [["つづける","btn-main","closeModal()"],["やめる","btn-ghost","closeModal();L=null;TAB='tree';renderHome()"]]);
+}
+function finishLesson(){
+  const first=!S.done[L.id], perfect=L.mistakes===0;
+  const bonus=PT_CLEAR+(perfect?5:0);
+  S.pt+=bonus; L.gained+=bonus;
+  S.done[L.id]=true; S.clears++; if(perfect) S.perfect++;
+  if(first) S.lastBloom=L.id;
+  if(!S.days.includes(today())) S.days.push(today());
+  save(); PFLearning.complete(L.id, 100); SND.bloom();
+  const nw=L.newWords;
+  $app.innerHTML=`<div class="screen"><div class="result">
+    <svg class="bigflower" viewBox="0 0 100 100">${flower(50,50,34,"#CB6A9C")}</svg>
+    <h1>${first?"はなが さいたよ！":"また さいたね！"}</h1>
+    <p>「${L.l.title}」${perfect?"を ぜんもん せいかい！":"を クリア したよ。"}<br>${first?"ふわふわの きに はなが ふえたよ。":"ふくしゅう できて えらいね！"}</p>
+    <div class="rrow">
+      <div class="rbox"><b>+${L.gained}</b><span>ポイント</span></div>
+      <div class="rbox"><b>${L.total}/${L.total+L.mistakes}</b><span>いっかいで せいかい</span></div>
+      <div class="rbox"><b>${S.days.length}</b><span>スタンプ</span></div>
+    </div>
+    ${nw.length?`<p style="margin-top:10px">ことばの はなたばに はいったよ</p><div class="newwords">${nw.map(w=>`<span>🌷 ${w}</span>`).join("")}</div>`:""}
+  </div><div class="foot"><button class="btn btn-main" onclick="L=null;TAB='tree';renderHome()">🌸 ふわふわの きを みる</button></div></div>`;
+  petals();
+}
+
+/* ---------- きろく ---------- */
+const STICKERS=[
+  {i:"🌱", t:"はじめての はな", ok:()=>S.clears>=1},
+  {i:"☁️", t:"ふわふわ はかせ", ok:()=>S.done.u0l0&&S.done.u0l1},
+  {i:"🔄", t:"いいかえ めいじん", ok:()=>S.done.u1l0&&S.done.u1l1},
+  {i:"💬", t:"メッセージ じょうず", ok:()=>S.done.u2l0&&S.done.u2l1},
+  {i:"🛡️", t:"じぶんを まもる", ok:()=>S.done.u3l0&&S.done.u3l1},
+  {i:"🆘", t:"そうだん できる", ok:()=>S.done.u4l0&&S.done.u4l1},
+  {i:"📱", t:"スマホと なかよし", ok:()=>S.done.u5l0&&S.done.u5l1},
+  {i:"⭐", t:"ぜんもん せいかい", ok:()=>S.perfect>=1},
+  {i:"🌳", t:"まんかいの き", ok:()=>doneCount()===LESSONS.length}
+];
+function stampCard(){
+  const now=new Date(), y=now.getFullYear(), m=now.getMonth();
+  const first=new Date(y,m,1).getDay(), last=new Date(y,m+1,0).getDate();
+  let g=["にち","げつ","か","すい","もく","きん","ど"].map(w=>`<div class="wd">${w}</div>`).join("");
+  for(let i=0;i<first;i++) g+=`<div class="d blank"></div>`;
+  for(let d=1;d<=last;d++){
+    const k=dkey(new Date(y,m,d)), on=S.days.includes(k), td=k===today();
+    g+=`<div class="d ${on?'on':''} ${td&&!on?'today':''}">${on?"ポ":d}</div>`;
+  }
+  return {g, label:`${m+1}がつ`, count:S.days.filter(k=>k.startsWith(`${y}-${String(m+1).padStart(2,"0")}`)).length};
+}
+function renderRecord(){
+  const sc=stampCard();
+  $app.innerHTML=`<div class="screen">${head()}<div class="scroll"><div class="page">
+    <div class="card"><h2>📅 ${sc.label}の スタンプカード<small>${sc.count}こ</small></h2><div class="stamp">${sc.g}</div>
+      <p class="empty" style="margin-top:8px;font-size:12px">レッスンを クリアした ひに スタンプが おされるよ。</p></div>
+    <div class="card"><h2>💐 ことばの はなたば<small>${S.words.length}こ</small></h2>
+      <div class="bouquet">${S.words.length?S.words.map(w=>`<span>🌷 ${w}</span>`).join(""):`<p class="empty">せいかい した ふわふわことばが ここに あつまるよ。</p>`}</div></div>
+    <div class="card"><h2>🏅 シール</h2><div class="stickers">${STICKERS.map(s=>`<div class="sticker ${s.ok()?'on':''}"><div class="sc">${s.i}</div>${s.t}</div>`).join("")}</div></div>
+  </div></div>${tabs()}</div>`;
+}
+
+/* ---------- おうちの方・先生方へ ---------- */
+function renderGuide(){
+  const tg=(k,label)=>`<div class="setting"><span>${label}</span><button class="toggle ${S.settings[k]?'on':''}" onclick="toggleSet('${k}')" aria-label="${label}"></button></div>`;
+  $app.innerHTML=`<div class="screen">${head()}<div class="scroll"><div class="page guide">
+    <div class="card" style="display:flex;gap:12px;align-items:center;background:var(--main-light);border-color:var(--main-mid)">${mascot("happy",64)}
+      <p><b>おうちの方・先生方へ</b><br>「ポジティブフィンガー」の情報モラル学習機能です。小学校低学年のお子さんが、スマートフォンで1回3〜5分、マスコットの「ポジ」とチャットしながら学べるようにしています。</p></div>
+    <div class="card"><h3>ねらい</h3>
+      <p>ネット上の誹謗中傷が社会問題となり、スマホを持ち始める年齢も下がっています。ポジティブフィンガーは「ことばを、ごほうびに。」をコンセプトに、前向きな言葉（ふわふわことば）を使う習慣づくりを目指しています。この機能では、SNSを使い始める前の段階から、相手を思いやる言葉づかいとネットを安全に使うための土台を育てます。</p></div>
+    <div class="card"><h3>学習テーマ</h3>
+      <table>${UNITS.map((u,i)=>`<tr><td>${u.icon} テーマ${i+1}</td><td><b>${u.title}</b><br>${u.goal}</td></tr>`).join("")}</table></div>
+    <div class="card"><h3>しくみ</h3><ul>
+      <li>ポジの質問に、画面下の「ポジティブフィンガー キーボード」で答えを選んで送信します。キーボードアプリ本体と同じ操作感にしています。</li>
+      <li>1回目で正解すると＋5pt（アプリ本体と同じ加算）。レッスンをクリアすると「ふわふわの き」に花が咲きます。</li>
+      <li>間違えても減点はありません。解説のあと、同じ問題がレッスンの最後にもう一度出ます。</li>
+      <li>問題はひらがな中心・分かち書きで、🔊ボタンで読み上げができます。テーマはどこからでも始められます。</li>
+      <li>学習記録はこの端末のブラウザ内にだけ保存し、外部には送信しません。</li></ul></div>
+    <div class="card"><h3>声かけの例</h3><ul>
+      <li>「きろく」の「ことばの はなたば」を一緒に見て、「今日使えたふわふわことばはある？」と聞いてみる。</li>
+      <li>テーマ6のあとに、スマホを使う時間や場所の約束を家族で話し合う。</li>
+      <li>学級では、集めたふわふわことばを掲示して、実際に使ってみる。</li></ul></div>
+    <div class="card"><h3>設定</h3>
+      ${tg("sound","こうかおん")}${tg("autoread","もんだいを じどうで よみあげる")}
+      <button class="reset" onclick="resetAsk()">学習記録をリセットする</button></div>
+    <p style="font-size:12px;color:var(--sub);text-align:center">宮崎県立日南高等学校 チーム CAN GO→ ／ ポジティブフィンガー</p>
+  </div></div>${tabs()}</div>`;
+}
+function toggleSet(k){ S.settings[k]=!S.settings[k]; save(); SND.key(); renderGuide(); }
+function resetAsk(){
+  modal(`<h3>記録をリセットしますか？</h3><p>ポイント・花・スタンプ・集めたことばがすべて消えます。</p>`,
+    [["リセットする","btn-red","doReset()"],["やめる","btn-ghost","closeModal()"]]);
+}
+async function doReset(){
+  if(!await PFLearning.reset()) return;
+  const settings=S.settings;
+  S={pt:0,done:{},words:[],days:[],perfect:0,clears:0,lastBloom:null,settings};
+  save(); closeModal(); TAB="tree"; render();
+}
+
+if("speechSynthesis" in window){try{speechSynthesis.getVoices();}catch(e){}}
+PFLearning.start({
+  course: "lower",
+  storageKey: "posifinger-manabi-v2",
+  loadLocal: state => { if(state) Object.assign(S, state); },
+  restoreProgress: rows => {
+    const completed = new Set(rows.map(row => row.lesson_id));
+    S.done = Object.fromEntries(LESSONS.filter(lesson => completed.has(lesson.id)).map(lesson => [lesson.id, true]));
+    if(!S.done[S.lastBloom]) S.lastBloom = null;
+    save();
+  },
+  render,
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; script-src-elem 'self' https://cdn.jsdelivr.net 'sha256-lPQDEUYMcTBFvFJjWA2mcAKb7HshphpA//tbARXZunI='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://ctyzaihzltcncspujmnb.supabase.co">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#CB6A9C">
+<title>ポジティブフィンガー ミッション（高学年）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --main:#CB6A9C; --main-dark:#9E4A77; --main-deep:#6E3354; --main-light:#FBEFF5; --main-mid:#EFC3D8;
+  --yellow:#FFD32D; --yellow-dark:#D9AE00; --yellow-light:#FFF7D6;
+  --ink:#2F2833; --sub:#7F7484; --line:#EEE5EB; --bg:#F7F2F5;
+  --ok:#2E9E62; --ng:#D9485F;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#EDE4EA}
+body{font-family:"Zen Kaku Gothic New","Meiryo","Hiragino Sans",sans-serif;color:var(--ink);overflow:hidden;
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none;padding:0}
+textarea{font-family:inherit;-webkit-user-select:text;user-select:text}
+ruby rt{font-size:.5em;font-weight:700;color:var(--sub)}
+#app{position:relative;max-width:480px;height:100dvh;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 40px rgba(110,51,84,.15)}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+/* header */
+.head{background:linear-gradient(135deg,var(--main) 0%,var(--main-dark) 100%);color:#fff;padding:calc(12px + var(--safe-t)) 16px 14px}
+.head-row{display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:8px}
+.logo .mark{width:34px;height:34px;border-radius:9px;background:#fff;color:var(--main);font-weight:900;font-size:21px;display:grid;place-items:center}
+.logo b{font-size:15px;font-weight:900;display:block;line-height:1.15}
+.logo small{font-size:10px;font-weight:700;opacity:.85;letter-spacing:.12em}
+.ptchip{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:5px 12px;font-weight:900;font-size:14px}
+.ptchip b{color:var(--yellow)}
+.lvcard{margin-top:12px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.lvcard .lvn{font-size:11px;font-weight:700;opacity:.9}
+.lvcard .lvt{font-size:17px;font-weight:900}
+.lvbar{height:8px;border-radius:99px;background:rgba(0,0,0,.18);margin-top:6px;overflow:hidden}
+.lvbar i{display:block;height:100%;background:var(--yellow);border-radius:99px}
+.lvcard .lvr{font-size:11px;opacity:.9;margin-top:3px;font-weight:700}
+
+/* nav */
+.nav{display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
+.nav button{flex:1;padding:8px 0 9px;font-size:10.5px;font-weight:900;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:3px}
+.nav button .ni{font-size:20px;line-height:1}
+.nav button.on{color:var(--main)}
+
+/* home */
+.sec{padding:16px 14px 4px;font-size:13px;font-weight:900;color:var(--sub);letter-spacing:.08em}
+.labbanner{margin:12px 14px 0;border-radius:18px;background:#fff;border:2px solid var(--yellow);padding:12px 14px;display:flex;align-items:center;gap:12px;width:calc(100% - 28px);text-align:left}
+.labbanner b{display:block;font-size:16px;font-weight:900}
+.labbanner span{font-size:12.5px;color:var(--sub);font-weight:700;line-height:1.5}
+.labbanner .go{margin-left:auto;background:var(--yellow);color:#5A4300;font-weight:900;border-radius:10px;padding:7px 10px;font-size:13px;white-space:nowrap}
+.chap{margin:10px 14px;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 0 var(--line)}
+.chap-h{display:flex;gap:12px;align-items:center;padding:14px 14px 10px}
+.chap-ic{width:46px;height:46px;border-radius:13px;background:var(--main-light);display:grid;place-items:center;font-size:24px;flex:none}
+.chap-no{font-size:11px;font-weight:900;color:var(--main);letter-spacing:.1em}
+.chap-t{font-size:17px;font-weight:900;line-height:1.35}
+.chap-d{font-size:12.5px;color:var(--sub);font-weight:700;padding:0 14px 10px;line-height:1.6}
+.mrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;border-top:1px solid var(--line)}
+.mrow:active{background:var(--main-light)}
+.mrow .mn{width:28px;height:28px;border-radius:8px;background:var(--main);color:#fff;font-weight:900;font-size:13px;display:grid;place-items:center;flex:none}
+.mrow .mn.clear{background:var(--yellow);color:#5A4300}
+.mrow .mt{flex:1;font-weight:900;font-size:15px;line-height:1.4}
+.mrow .mt small{display:block;font-size:11.5px;color:var(--sub);font-weight:700}
+.stars{font-size:15px;letter-spacing:1px;color:#E3D8DF;white-space:nowrap}
+.stars .s{color:var(--yellow-dark)}
+
+/* buttons */
+.btn{display:block;width:100%;padding:15px;border-radius:14px;font-size:17px;font-weight:900;text-align:center;letter-spacing:.04em;transition:transform .08s}
+.btn:active{transform:translateY(2px)}
+.btn-main{background:var(--main);color:#fff;box-shadow:0 4px 0 var(--main-deep)}
+.btn-yellow{background:var(--yellow);color:#4D3900;box-shadow:0 4px 0 var(--yellow-dark)}
+.btn-ghost{background:#fff;color:var(--main);border:2px solid var(--main-mid)}
+.btn-red{background:var(--ng);color:#fff}
+.btn:disabled{background:#E2D9DF;color:#A99EA6;box-shadow:0 4px 0 #CFC4CB}
+
+/* mission */
+.mtop{background:#fff;padding:calc(10px + var(--safe-t)) 14px 10px;border-bottom:1px solid var(--line)}
+.mtop-row{display:flex;align-items:center;gap:10px}
+.mtop .close{font-size:24px;color:var(--sub);width:30px;height:30px;font-weight:700}
+.mtop .mtitle{flex:1;font-size:13px;font-weight:900;color:var(--sub);line-height:1.3}
+.mtop .mtitle b{display:block;color:var(--ink);font-size:15px}
+.mtop .cnt{font-size:14px;font-weight:900;color:var(--main)}
+.segs{display:flex;gap:4px;margin-top:10px}
+.segs i{flex:1;height:6px;border-radius:99px;background:var(--line)}
+.segs i.ok{background:var(--main)}.segs i.ng{background:#E9A8BC}.segs i.now{background:var(--yellow)}
+.mbody{flex:1;overflow-y:auto;padding:16px 16px 24px}
+.qkind{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:900;color:#fff;background:var(--main-deep);padding:4px 10px;border-radius:6px;letter-spacing:.06em}
+.qtext{font-size:20px;font-weight:900;line-height:1.6;margin:10px 0 14px}
+.qtext .spk{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--main-light);font-size:15px;vertical-align:middle;margin-left:4px}
+.fade{animation:fade .3s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+
+.post{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:16px;box-shadow:0 2px 0 var(--line)}
+.post-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.post-h .pa{width:38px;height:38px;border-radius:50%;background:var(--main-light);display:grid;place-items:center;font-size:20px}
+.post-h b{font-size:14px;display:block}
+.post-h small{font-size:11px;color:var(--sub);font-weight:700}
+.post-b{font-size:17px;font-weight:700;line-height:1.75}
+.post-f{display:flex;gap:16px;margin-top:10px;font-size:12px;color:var(--sub);font-weight:700}
+.seg{display:inline;padding:2px 3px;border-radius:6px;cursor:pointer;border-bottom:2px dotted #D9C9D3;transition:background .15s}
+.seg.on{background:var(--yellow);border-bottom-color:var(--yellow-dark)}
+.seg.hit{background:#FFE0E6;border-bottom:2px solid var(--ng);color:var(--ng)}
+.seg.miss{background:#fff;outline:2px dashed var(--ng);color:var(--ng)}
+.seg.false{background:#eee;text-decoration:line-through}
+
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:flex-start;gap:12px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:13px 14px;font-size:16px;font-weight:700;line-height:1.55;text-align:left}
+.opt .ab{flex:none;width:26px;height:26px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:900;color:var(--sub)}
+.opt.sel{border-color:var(--main);background:var(--main-light)}
+.opt.sel .ab{background:var(--main);border-color:var(--main);color:#fff}
+.opt.right{border-color:var(--ok);background:#E6F5EC}
+.opt.right .ab{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--ng);background:#FDE8EC}
+.opt.wrong .ab{background:var(--ng);border-color:var(--ng);color:#fff}
+.ox{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ox .opt{flex-direction:column;align-items:center;font-size:18px;padding:20px 8px}
+.ox .opt .big{font-size:44px;line-height:1}
+.j3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.j3 .opt{flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 4px;font-size:14px}
+.j3 .opt .big{font-size:30px}
+.j3 .opt small{font-size:10.5px;color:var(--sub)}
+
+.badmsg{background:#FFF1F4;border:2px dashed #E7A2B4;color:#A2304A;border-radius:14px;padding:12px 14px;font-size:18px;font-weight:900;margin-bottom:12px}
+.badmsg small{display:block;font-size:11px;color:var(--sub);font-weight:700;margin-bottom:2px}
+.editor{background:#fff;border:2px solid var(--main-mid);border-radius:14px;padding:4px}
+.editor textarea{width:100%;min-height:88px;border:none;outline:none;resize:none;font-size:17px;font-weight:700;padding:10px;line-height:1.6;background:transparent;color:var(--ink)}
+.hints{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hints button{background:var(--yellow-light);border:1px solid var(--yellow);border-radius:99px;padding:6px 11px;font-size:13px;font-weight:900;color:#6A5000}
+.hints .hl{width:100%;font-size:11px;color:var(--sub);font-weight:700}
+
+/* meter */
+.meter{background:#fff;border-radius:16px;padding:14px;border:1px solid var(--line);margin-top:14px}
+.meter-bar{position:relative;height:14px;border-radius:99px;background:linear-gradient(90deg,#E86A85 0%,#F1C6D2 40%,#EEE 50%,#FCE7A6 60%,#FFD32D 100%)}
+.meter-bar .nd{position:absolute;top:-6px;width:6px;height:26px;border-radius:3px;background:var(--ink);transform:translateX(-50%);transition:left .6s cubic-bezier(.3,1.4,.6,1)}
+.meter-lb{display:flex;justify-content:space-between;font-size:11px;font-weight:900;color:var(--sub);margin-top:6px}
+.verdict{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:900;font-size:17px}
+.verdict .vi{font-size:28px}
+.found{margin-top:8px;font-size:13px;font-weight:700;line-height:1.8}
+.found .p{background:#FFF2BF;padding:1px 6px;border-radius:5px;margin-right:4px;display:inline-block}
+.found .n{background:#FFDDE5;color:#A2304A;padding:1px 6px;border-radius:5px;margin-right:4px;display:inline-block}
+
+/* answer panel */
+.mfoot{background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(14px + var(--safe-b))}
+.panel{padding:14px 16px calc(14px + var(--safe-b));animation:up .25s ease both;border-top:4px solid}
+@keyframes up{from{transform:translateY(40%);opacity:0}}
+.panel.ok{background:#F0FAF4;border-color:var(--ok)}
+.panel.ng{background:#FFF1F4;border-color:var(--ng)}
+.panel .ph{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:900;margin-bottom:6px}
+.panel.ok .ph{color:var(--ok)}.panel.ng .ph{color:var(--ng)}
+.panel .ph .pp{margin-left:auto;background:var(--yellow);color:#4D3900;font-size:13px;padding:3px 10px;border-radius:99px}
+.panel .ans{font-size:14px;font-weight:900;margin-bottom:4px}
+.panel .ex{font-size:14.5px;font-weight:700;line-height:1.7;margin:0 0 12px;max-height:30dvh;overflow:auto}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+
+/* result */
+.result{flex:1;overflow-y:auto;padding:calc(28px + var(--safe-t)) 20px 20px;text-align:center;background:linear-gradient(180deg,var(--main) 0,var(--main-dark) 220px,var(--bg) 220px)}
+.rcard{background:#fff;border-radius:22px;padding:20px 16px;box-shadow:0 6px 24px rgba(110,51,84,.18)}
+.rcard h1{margin:8px 0 2px;font-size:24px;font-weight:900;color:var(--main)}
+.rcard .rs{font-size:40px;letter-spacing:4px;color:#E8DEE4;margin:6px 0}
+.rcard .rs .s{color:var(--yellow);text-shadow:0 2px 0 var(--yellow-dark);display:inline-block;animation:starpop .5s cubic-bezier(.3,1.6,.6,1) both}
+@keyframes starpop{from{transform:scale(0) rotate(-120deg)}}
+.rgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px}
+.rgrid div{background:var(--bg);border-radius:12px;padding:10px 4px}
+.rgrid b{display:block;font-size:21px;color:var(--main-deep)}
+.rgrid span{font-size:11px;font-weight:900;color:var(--sub)}
+.review{text-align:left;margin-top:16px}
+.review h3{font-size:14px;font-weight:900;margin:0 0 6px}
+.review li{font-size:13px;font-weight:700;line-height:1.7;color:#5a4f5e}
+.lvup{margin-top:14px;background:var(--yellow-light);border:2px solid var(--yellow);border-radius:14px;padding:10px;font-weight:900;color:#6A5000}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+.confetti i{position:absolute;top:-16px;width:8px;height:12px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110dvh) rotate(600deg)}}
+
+/* lab */
+.page{padding:14px 14px 30px}
+.card{background:#fff;border-radius:18px;padding:14px;margin-bottom:14px;box-shadow:0 2px 0 var(--line)}
+.card h2{font-size:16px;font-weight:900;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.card h2 small{margin-left:auto;font-size:12px;color:var(--sub)}
+.card p.note{font-size:12.5px;color:var(--sub);font-weight:700;line-height:1.65;margin:0 0 10px}
+.hist{list-style:none;padding:0;margin:0}
+.hist li{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:14px;font-weight:700;line-height:1.5}
+.hist li:first-child{border-top:none}
+.hist .hv{flex:none;font-size:18px}
+.empty{font-size:13px;color:var(--sub);font-weight:700;margin:0}
+.toast{position:absolute;left:50%;top:calc(16px + var(--safe-t));transform:translateX(-50%);background:#fff;border:2px solid var(--yellow);border-radius:14px;padding:8px 14px;font-weight:900;box-shadow:0 8px 20px rgba(0,0,0,.12);z-index:50;white-space:nowrap;animation:toast 2.2s ease both}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-12px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+
+/* records */
+.mast{display:flex;flex-direction:column;gap:10px}
+.mast .mr{display:grid;grid-template-columns:28px 1fr 44px;gap:8px;align-items:center;font-size:13px;font-weight:900}
+.mast .mb{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px}
+.mast .mb i{display:block;height:100%;background:var(--main);border-radius:99px}
+.mast .pc{text-align:right;color:var(--main)}
+.titles{display:flex;flex-direction:column;gap:8px}
+.titles div{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg);font-weight:900;font-size:14px;color:#B7ABB3}
+.titles div.on{background:var(--yellow-light);color:var(--ink);border:1px solid var(--yellow)}
+.titles div small{margin-left:auto;font-size:11px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi div{background:var(--bg);border-radius:12px;padding:10px 4px;text-align:center}
+.kpi b{display:block;font-size:20px;color:var(--main-deep)}
+.kpi span{font-size:11px;font-weight:900;color:var(--sub)}
+
+/* modal */
+.modal-bg{position:absolute;inset:0;background:rgba(47,40,51,.5);display:flex;align-items:center;justify-content:center;padding:22px;z-index:40;animation:fade .2s}
+.modal{background:#fff;width:100%;border-radius:20px;padding:20px;text-align:center}
+.modal h3{margin:6px 0;font-size:19px;font-weight:900}
+.modal p{margin:0 0 16px;color:var(--sub);font-weight:700;line-height:1.65;font-size:14px}
+.modal .btns{display:flex;flex-direction:column;gap:10px}
+
+/* guide */
+.guide{-webkit-user-select:text;user-select:text}
+.guide p,.guide li,.guide td{font-size:14px;line-height:1.8;color:#4a4050;word-break:normal;font-weight:500}
+.guide p{margin:0}
+.guide ul{margin:0;padding-left:20px}
+.guide table{width:100%;border-collapse:collapse}
+.guide td{border-bottom:1px solid var(--line);padding:8px 4px;vertical-align:top;font-size:13px}
+.guide td:first-child{white-space:nowrap;font-weight:900;color:var(--main-dark);padding-right:8px}
+.setting{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-weight:900;font-size:14px}
+.toggle{width:50px;height:28px;border-radius:99px;background:#DDD3D9;position:relative;transition:.2s;flex:none}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.toggle.on{background:var(--main)}.toggle.on::after{left:25px}
+.reset{margin-top:12px;color:var(--ng);font-weight:900;font-size:13px;text-decoration:underline}
+</style>
+<link rel="stylesheet" href="learning-account.css">
+</head>
+<body>
+<div id="learning-shell">
+  <div id="learning-account"></div>
+  <div id="app"><p role="status" style="padding:1rem">教材を開いています…</p></div>
+</div>
+<script src="learning-account.js"></script>
+<script>
+/* =========================================================
+   ポジティブフィンガー ミッション（小学校高学年向け 情報モラル学習）
+   宮崎県立日南高等学校 チーム CAN GO→
+   表記: {漢字|よみ} はふりがな付きで表示
+   ========================================================= */
+
+/* ---------- ポジネガ判定辞書（アプリ本体と同じく端末内で判定） ---------- */
+const POS_PHRASE = ["無理しないで","むりしないで","気にしないで","きにしないで","心配しないで","しんぱいしないで","いいと思う","いいとおもう","話きく","話聞く","はなしきく"];
+const POS = ["ありがと","ありがとう","すごい","すてき","素敵","いいね","がんば","頑張","たすか","助か","うれし","嬉し","たのし","楽し","おもしろ","面白","大丈夫","だいじょうぶ","応援","おうえん","一緒","いっしょ","好き","すき","最高","さいこう","かっこいい","かわいい","おめでと","ナイス","上手","じょうず","よかった","良かった","尊敬","感謝","やさし","優し","似合","なるほど","ドンマイ","どんまい","ごめん","おつかれ","お疲れ","さすが","天才","えらい","わかりやすかった","手伝","てつだ","おやすみ","うれしい","笑顔","えがお","次は","つぎは","練習つきあう"];
+const NEG = ["うざ","ウザ","きもい","きもっ","キモ","しね","死ね","氏ね","消えろ","きえろ","消えれば","きえれば","ばか","バカ","馬鹿","あほ","アホ","ブス","ぶす","デブ","でぶ","へたくそ","下手くそ","ヘタクソ","むかつ","ムカつ","ムカツ","最悪","さいあく","つまらな","つまんな","くだらな","嫌い","きらい","邪魔","じゃま","ださ","ダサ","だまれ","黙れ","来るな","くるな","ざまあ","ザマァ","ありえない","ありえねー","調子に乗","ちょうしにの","才能ない","才能ねー","おまえのせい","お前のせい","ゴミ","カス","ブサイク","ぶさいく","いらない","いなくなれ","笑笑"];
+const NEUTRAL = ["ばかり","バカンス","きもち","きもの","くださ","しねん","うざい日"];
+function judge(text){
+  let t=text.replace(/\s+/g," ");
+  const pos=[], neg=[];
+  NEUTRAL.forEach(p=>{ t=t.split(p).join("□"); });
+  POS_PHRASE.forEach(p=>{ if(t.includes(p)){ pos.push(p); t=t.split(p).join("■"); } });
+  NEG.forEach(w=>{ if(t.includes(w) && !neg.some(n=>n.includes(w)||w.includes(n))) neg.push(w); });
+  POS.forEach(w=>{ if(t.includes(w) && !pos.some(n=>n.includes(w)||w.includes(n))) pos.push(w); });
+  const score=Math.max(-3,Math.min(3,pos.length-neg.length*2));
+  const type = neg.length ? "chiku" : pos.length ? "fuwa" : "normal";
+  return {pos,neg,score,type};
+}
+
+/* ---------- 学習データ ---------- */
+const CHAPTERS = [
+ {icon:"💬", title:"ことばの力", desc:"SNSのコメントひとつで、相手の気持ちは大きく変わる。伝わる言い方を考えよう。",
+  goal:"文字だけのコミュニケーションの特徴を知り、相手を思いやる表現を選んだり作ったりできる。",
+  missions:[
+  {title:"コメントの重さ", qs:[
+    {t:"judge", text:"ダンスの動画に「才能ないね笑」", a:"chiku", ex:"「笑」をつけても、言われた人は深く傷つきます。軽い気持ちのコメントほど注意しよう。"},
+    {t:"judge", text:"「この前の発表、わかりやすかった！」", a:"fuwa", ex:"どこがよかったのか具体的に伝えると、相手はもっとうれしくなります。"},
+    {t:"judge", text:"「〇〇小の田中さんの家の近くで見たよ」", a:"info", ex:"学校名や家の場所など、他人の個人情報を書くのはやめよう。本人に危険がおよぶことがあります。"},
+    {t:"choice", q:"SNSのメッセージが誤解されやすい理由として、最もあてはまるものは？", opts:["表情や声の調子が伝わらないから","文字が小さくて読みにくいから","送るのが速すぎるから","絵文字が使えないから"], a:0, ex:"対面なら表情や声で伝わる「冗談だよ」という気持ちも、文字だけでは伝わらないことがあります。"},
+    {t:"rewrite", bad:"なんでそんなこともできないの？", hints:["大丈夫？","一緒に","やってみよう","手伝うよ"], sample:"大丈夫？一緒にやってみよう！", ex:"できないことを責めるより、「一緒に」と寄りそう言葉のほうが相手は前に進めます。"}
+  ]},
+  {title:"ポジティブに伝える", qs:[
+    {t:"choice", q:"友だちの絵にアドバイスしたい。いちばん気持ちよく伝わる言い方は？", opts:["「色がすてき！背景も描くともっとよくなりそう」","「背景がないからダメだね」","「ふつうかな」","「もっとうまい人いるよ」"], a:0, ex:"よいところを先に伝えてから提案すると、アドバイスが受け取りやすくなります。"},
+    {t:"rewrite", bad:"その服ダサくない？", hints:["似合ってる","いいね","新しい","すてき"], sample:"その服、新しいね！似合ってるよ", ex:"感じ方は人それぞれ。否定するより、いいところを見つけて伝えよう。"},
+    {t:"ox", q:"ポジティブフィンガーは言葉の辞書で判定するので、「すごいね（笑）」のような{皮肉|ひにく}は見分けにくい。", a:true, ex:"ほめ言葉でも、使い方しだいで相手を傷つける皮肉になります。最後は自分の心で「この言葉で大丈夫？」と考えることが大切です。"},
+    {t:"judge", text:"「ドンマイ！次いっしょに練習しよ」", a:"fuwa", ex:"失敗した人を元気づける、すてきな言葉です。"},
+    {t:"post", post:{name:"5年2組グループ",icon:"👥",text:"（Aさんの発表の失敗を笑うスタンプが、次々に送られている）",meta:"既読 24"}, q:"このグループで、あなたはどうする？", opts:["「話題変えよう！」と流れを変え、あとでAさんに声をかける","同じスタンプを送って合わせる","スクショして別のグループに送る","何も言わずにグループをぬけて終わり"], a:0, ex:"流れを止める一言や、本人へのやさしい声かけが、いじめを防ぐ力になります。むずかしいときは大人に相談しよう。"}
+  ]}
+ ]},
+ {icon:"⚖️", title:"ネットの{誹謗中傷|ひぼうちゅうしょう}", desc:"ネットの悪口は、人を深く傷つけ、法律の問題にもなる。見かけたときの行動も考えよう。",
+  goal:"誹謗中傷の意味と、それが法律で罰せられることもあると知り、見かけたとき・されたときの対処を考える。",
+  missions:[
+  {title:"誹謗中傷ってなに？", qs:[
+    {t:"choice", q:"{誹謗中傷|ひぼうちゅうしょう}にあたるものは？", opts:["根拠のない悪口やうわさで、人を傷つける投稿","映画を見た自分の感想の投稿","お店の料理がおいしかったという投稿","今日の天気についての投稿"], a:0, ex:"事実でない悪口やうわさ、人格を否定する言葉で相手を傷つけることを誹謗中傷といいます。"},
+    {t:"ox", q:"名前を出さない{匿名|とくめい}の書きこみなら、だれが書いたかは絶対にわからない。", a:false, ex:"通信の記録などから、書きこんだ人を調べる仕組みがあります。匿名でも{特定|とくてい}されることがあります。"},
+    {t:"ox", q:"ネットの悪口でも、法律で罰せられることがある。", a:true, ex:"{侮辱罪|ぶじょくざい}や{名誉毀損|めいよきそん}罪などにあたることがあります。2022年には侮辱罪が重くなりました。"},
+    {t:"choice", q:"悪口の投稿に「いいね」やシェアをすると、どうなる？", opts:["悪口を広げることに加わってしまう","何も問題はない","投稿した人だけが悪いので関係ない","書かれた人が喜ぶ"], a:0, ex:"「いいね」や{拡散|かくさん}も、悪口を大きくする行動です。見た人がふえるほど、傷つく気持ちも大きくなります。"},
+    {t:"judge", text:"「あいつ消えればいいのに」", a:"chiku", ex:"存在を否定する言葉は、もっとも人を傷つける言葉のひとつです。"}
+  ]},
+  {title:"もしも見かけたら", qs:[
+    {t:"post", post:{name:"？？？（匿名アカウント）",icon:"👤",text:"5年のBってほんとウザい。みんなで無視しよーぜ",meta:"♡ 12　↻ 5"}, q:"クラスのBさんの悪口を書くアカウントを見つけた。どうする？", opts:["保護者や先生に相談し、アプリの通報機能も使う","Bさんに教えて、一緒に言い返す","自分もコメントで書きこむ","おもしろいので友だちに教える"], a:0, ex:"言い返すと争いが大きくなります。大人に相談し、通報機能を使うのが安全な方法です。"},
+    {t:"choice", q:"もし自分が悪口を書かれたら、最初にすることは？", opts:["画面を保存して記録し、信頼できる大人に相談する","すぐに言い返す","自分のアカウントを全部消す","だれにも言わずにがまんする"], a:0, ex:"画面の記録は、相談するときの大切な{証拠|しょうこ}になります。一人でかかえこまないでね。"},
+    {t:"ox", q:"大人に相談するのは「告げ口」だから、しないほうがいい。", a:false, ex:"相談は、自分や友だちを守るための勇気ある行動です。"},
+    {t:"rewrite", bad:"負けたのはおまえのせい。もう来るな", hints:["次は","一緒に","がんばろう","ドンマイ"], sample:"ドンマイ！次は一緒にがんばろう", ex:"だれかのせいにするより、チームとして次を考える言葉にかえよう。"},
+    {t:"judge", text:"「つらかったら話きくよ」", a:"fuwa", ex:"つらい気持ちに寄りそう言葉は、大きな支えになります。"}
+  ]}
+ ]},
+ {icon:"🔐", title:"個人情報とデジタルタトゥー", desc:"一度ネットに出た情報は消せないことがある。投稿する前にチェックしよう。",
+  goal:"個人情報の種類と危険性、ネットに出た情報が消えにくいこと（デジタルタトゥー）を理解する。",
+  missions:[
+  {title:"投稿チェック", qs:[
+    {t:"spot", q:"この投稿で、出さないほうがいい情報を<b>すべて</b>タップしよう。", segs:[["今日は",0],["日南小5年2組の",1],["みんなと",0],["駅前の公園で",1],["遊んだ！",0],["明日も16時に集合〜",1],["楽しかった！",0]], ex:"学校名・クラス、よく行く場所、これからの予定がわかると、知らない人に会いに来られる危険があります。"},
+    {t:"spot", q:"この投稿で、出さないほうがいい情報を<b>すべて</b>タップしよう。", segs:[["誕生日プレゼント",0],["もらった！",0],["住所は〇〇市△△町1-2だから",1],["年賀状ちょうだい",0],["電話は090-1234-xxxx",1],["よろしく！",0]], ex:"住所や電話番号は、友だちだけに伝えたつもりでも広がってしまうことがあります。"},
+    {t:"ox", q:"スマホで撮った写真には、撮った場所の情報が記録されることがある。", a:true, ex:"位置情報がついたまま投稿すると、家や学校の場所がわかってしまうことがあります。設定を保護者と確認しよう。"},
+    {t:"choice", q:"パスワードとして、いちばん安全なのは？", opts:["英字・数字・記号をまぜた長いもの","自分の誕生日","自分の名前","1234"], a:0, ex:"推測されにくい長いパスワードにし、家族以外には教えないようにしよう。"},
+    {t:"choice", q:"ゲームで知り合った人に「今度会おう」と言われた。どうする？", opts:["会わずに保護者に相談する","友だちと一緒なら会う","昼間なら会う","先に写真を送ってもらう"], a:0, ex:"ネットのプロフィールは、うそかもしれません。会う約束はせず、すぐに大人に相談しよう。"}
+  ]},
+  {title:"デジタルタトゥー", qs:[
+    {t:"choice", q:"「デジタルタトゥー」とは、どんなこと？", opts:["一度ネットに出た情報が、消えずに残り続けること","スマホにはるシール","ゲームの中のアイテム","電子マネーの一種"], a:0, ex:"タトゥー（いれずみ）のように消しにくいことから、こうよばれます。将来の進学や仕事に影響することもあります。"},
+    {t:"ox", q:"自分で消した投稿でも、だれかが保存していれば広がり続けることがある。", a:true, ex:"スクリーンショットやコピーは一瞬でできます。「消せばいい」ではなく「出す前に考える」が大切です。"},
+    {t:"post", post:{name:"わたし（下書き）",icon:"📷",text:"〇〇の変顔写真、めっちゃウケる！みんなに見せよ〜",meta:"投稿する前"}, q:"友だちの変顔写真をのせたら盛り上がりそう。どうする？", opts:["本人に聞いて、いやならのせない","のせてから本人に聞く","顔の一部をかくせばのせてOK","鍵アカウントならのせてOK"], a:0, ex:"自分はおもしろくても、本人はいやかもしれません。のせる前に必ず本人の気持ちを確かめよう。"},
+    {t:"ox", q:"鍵アカウント（非公開）なら、投稿が外に広がることはない。", a:false, ex:"フォロワーがスクリーンショットをとれば、外にも広がります。"},
+    {t:"judge", text:"「〇〇ちゃんの家、△△マンションの3階だよ」", a:"info", ex:"他人の住所は絶対に書かないようにしよう。"}
+  ]}
+ ]},
+ {icon:"©️", title:"{著作権|ちょさくけん}と{肖像権|しょうぞうけん}", desc:"作品や写真には、作った人・写った人の権利がある。ルールを守って楽しもう。",
+  goal:"著作権・肖像権の基本を知り、他人の作品や写真を使うときのルールを守る。",
+  missions:[
+  {title:"作品のルール", qs:[
+    {t:"choice", q:"{著作権|ちょさくけん}とは、どんな権利？", opts:["作品を作った人が持つ権利","作品を買った人が持つ権利","有名な人だけが持つ権利","本屋さんが持つ権利"], a:0, ex:"文章・絵・音楽・写真・動画などを作った人に、自動的に生まれる権利です。"},
+    {t:"ox", q:"好きなマンガのページを撮影して、SNSにのせるのは自由だ。", a:false, ex:"作者の許可なくのせると、著作権の{侵害|しんがい}になることがあります。"},
+    {t:"ox", q:"自分で描いた絵や撮った写真にも、著作権がある。", a:true, ex:"プロでなくても、作った人にはみんな著作権があります。あなたの作品も守られています。"},
+    {t:"choice", q:"自分の動画にBGMを使いたい。正しいのは？", opts:["使ってよいと許可されている音楽を使う","人気の曲をそのまま使う","CDから録音して使う","曲名を書いておけば使ってよい"], a:0, ex:"「フリー素材」などでも、使い方のルールがあることが多いので確認しよう。"},
+    {t:"choice", q:"調べ学習で、ネットの文章を使いたい。正しい使い方は？", opts:["自分の文章と区別し、どこから持ってきたか（{出典|しゅってん}）を書く","丸ごとコピーして自分の文章にする","少し言葉をかえれば自分の文章になる","ばれなければ問題ない"], a:0, ex:"ルールを守って一部を使うことを{引用|いんよう}といいます。出典を書くのがマナーです。"}
+  ]},
+  {title:"写真とマナー", qs:[
+    {t:"choice", q:"{肖像権|しょうぞうけん}とは、どんな権利？", opts:["自分の顔や姿を、勝手に撮られたり公開されたりしない権利","写真を自由に撮る権利","カメラを持つ権利","芸能人だけが持つ権利"], a:0, ex:"だれにでもある権利です。友だちの写真をのせるときも、本人の許可が必要です。"},
+    {t:"ox", q:"知らない人が写りこんだ写真を、そのまま公開しても問題ない。", a:false, ex:"写りこんだ人の顔がわかる場合は、ぼかすなどの工夫をしよう。"},
+    {t:"post", post:{name:"わたし（下書き）",icon:"🏃",text:"運動会おつかれさま！クラス全員の集合写真だよ📸",meta:"投稿する前"}, q:"クラス全員が写った写真をSNSにのせたい。どうする？", opts:["写っている人とその保護者の許可をとる","みんな笑顔だから大丈夫","小さく写っているから大丈夫","いいねが多くつけば大丈夫"], a:0, ex:"顔だけでなく、体操服の名前や学校名から個人がわかることもあります。"},
+    {t:"rewrite", bad:"勝手にのせたけど、別にいいでしょ", hints:["ごめんね","聞かなくて","すぐ消すね","ありがとう"], sample:"聞かなくてごめんね。すぐ消すね", ex:"まちがえたときは、すぐにあやまって対応することが信頼につながります。"},
+    {t:"ox", q:"有名人の写真なら、だれでも自由に使ってよい。", a:false, ex:"有名人にも肖像権があり、写真には撮った人の著作権もあります。"}
+  ]}
+ ]},
+ {icon:"🔍", title:"情報を見きわめる", desc:"ネットの情報は本当とはかぎらない。広げる前に、立ち止まって確かめよう。",
+  goal:"ネットの情報の信頼性を確かめる方法を知り、不確かな情報を広げないようにする。",
+  missions:[
+  {title:"本当？ウソ？", qs:[
+    {t:"post", post:{name:"まわってきたメッセージ",icon:"📢",text:"【拡散希望】明日〇〇市に大地震が来るらしい！みんなに回して！！",meta:"↻ 1,284"}, q:"このメッセージが届いた。どうする？", opts:["{気象庁|きしょうちょう}など公式の情報を確認し、広げない","すぐに全員に送る","家族にだけ送る","いいねだけしておく"], a:0, ex:"日時と場所を決めた地震の予知は、今の科学ではできません。不安をあおる情報ほど、まず確かめよう。"},
+    {t:"choice", q:"ネットの情報を確かめる方法として、いちばんよいのは？", opts:["だれが発信したかを見て、ほかの信頼できる情報と比べる","いいねの数が多いかどうかを見る","文章が長いかどうかを見る","写真がきれいかどうかを見る"], a:0, ex:"発信者・日付・ほかの情報とのちがいをチェックしよう。いいねの多さは正しさとは関係ありません。"},
+    {t:"ox", q:"「みんなに回して」と書かれたチェーンメッセージは、回さなくてよい。", a:true, ex:"回さなくても悪いことは起こりません。困ったら大人に相談しよう。"},
+    {t:"ox", q:"写真や動画は、本物そっくりに作りかえることができる。", a:true, ex:"AIなどで作られたにせの画像や動画もあります。見た目だけで信じないようにしよう。"},
+    {t:"choice", q:"AIが作った文章や画像について、正しいのは？", opts:["まちがいがふくまれることがあるので、確認が必要","いつも必ず正しい","人が作ったものより必ず正確","本物として自由に広めてよい"], a:0, ex:"AIは便利な道具ですが、まちがえることもあります。使うときは確かめる習慣をつけよう。"}
+  ]},
+  {title:"広げる前に考える", qs:[
+    {t:"choice", q:"1人が10人に送り、その10人がそれぞれ10人に送る…。3回目には何人に届く？", opts:["1000人","30人","100人","10人"], a:0, ex:"10×10×10＝1000人。{拡散|かくさん}はあっという間で、あとから取り消すことはできません。"},
+    {t:"post", post:{name:"クラスの友だち",icon:"🎥",text:"（お店の商品でふざけている動画）「これヤバくない？笑」",meta:"送信されたメッセージ"}, q:"こんな動画が送られてきた。どうする？", opts:["広げずに、のせないよう伝え、大人に相談する","おもしろいのでシェアする","コメントで盛り上げる","とりあえず保存しておく"], a:0, ex:"悪ふざけの動画は、お店に大きな損害をあたえ、のせた人も重い責任を問われることがあります。"},
+    {t:"ox", q:"ネットで目立っている意見が、みんなの意見だとはかぎらない。", a:true, ex:"一部の人が何度も書きこんでいることもあります。いろいろな意見を見てみよう。"},
+    {t:"rewrite", bad:"こんなニュース信じるとかバカじゃないの", hints:["教えてくれて","ありがとう","一緒に","確かめてみよう"], sample:"教えてくれてありがとう！一緒に確かめてみよう", ex:"相手をばかにせず、一緒に確かめようと声をかけるのがスマートです。"},
+    {t:"judge", text:"「〇〇の本名と学校、知ってる人いる？」", a:"info", ex:"人の個人情報を探したり集めたりするのは、とても危険でひどい行為です。"}
+  ]}
+ ]},
+ {icon:"🌱", title:"スマホとわたしの未来", desc:"スマホと上手につきあい、やさしい言葉を広げる人になろう。",
+  goal:"使いすぎや課金などのトラブルを防ぐルールを考え、ネットでもやさしさを広げる意識を持つ。",
+  missions:[
+  {title:"じょうずな使い方", qs:[
+    {t:"choice", q:"スマホ{依存|いぞん}のサインとして、あてはまるものは？", opts:["やめようと思ってもやめられず、{睡眠|すいみん}や勉強に影響が出る","1日1回、天気予報を見る","家族と連絡をとる","調べ学習に使う"], a:0, ex:"「やめられない」と感じたら、使う時間や場所を家族と見直そう。"},
+    {t:"ox", q:"寝る前に画面を見続けると、ねむりにくくなることがある。", a:true, ex:"寝る1時間前には画面を見ないなど、ルールを決めるのがおすすめです。"},
+    {t:"choice", q:"ゲームでガチャを引きたい。正しいのは？", opts:["保護者と決めたルールの中で、使う前に相談する","友だちのカードを借りる","当たるまで引き続ける","保護者のパスワードをこっそり使う"], a:0, ex:"課金は本物のお金です。勝手に使うと、家族全体の大きなトラブルになります。"},
+    {t:"post", post:{name:"6年1組グループ",icon:"🌙",text:"（夜11時。通知が鳴りやまない）「まだ起きてる人〜？」「返信おそいよー」",meta:"未読 48"}, q:"夜おそくまでグループの通知が続いている。どうする？", opts:["「もう寝るね、おやすみ！」と伝えて通知を切る","仲間はずれがこわいので、起きて全部返信する","スマホを布団に持ちこんで見続ける","何も言わずに夜中まで見る"], a:0, ex:"自分のペースを守ってOK。グループで「夜○時以降は送らない」ルールを決めるのもいいね。"},
+    {t:"ox", q:"家族とスマホのルールを話し合って決めると、トラブルを防ぎやすい。", a:true, ex:"時間・場所・課金・困ったときの相談先などを決めておこう。"}
+  ]},
+  {title:"やさしさを広げよう", qs:[
+    {t:"rewrite", bad:"既読無視とかありえない", hints:["忙しかった","かな？","返事くれたら","うれしい"], sample:"忙しかったのかな？返事くれたらうれしい", ex:"相手にも事情があります。責めずに気持ちを伝えると、関係がよくなります。"},
+    {t:"judge", text:"「さそってくれてありがとう！」", a:"fuwa", ex:"感謝の言葉は、いちばんシンプルで強いふわふわことばです。"},
+    {t:"judge", text:"「あの子ちょうしに乗ってるよね」", a:"chiku", ex:"かげ口は広がりやすく、だれかを深く傷つけます。"},
+    {t:"choice", q:"ポジティブフィンガーのしくみとして、正しいのは？", opts:["入力した文章はスマホの中で判定し、外には送らない","入力した文章をすべてサーバーに送る","悪口を自動で相手に送る","入力した内容を友だちに通知する"], a:0, ex:"ポジティブフィンガーは、プライバシーを守るため{端末|たんまつ}内で判定し、ポイント情報だけを送る設計です。"},
+    {t:"ox", q:"やさしい言葉は、見た人の気持ちを変え、次のやさしさにつながる。", a:true, ex:"あなたの一言から、やさしさが伝わっていきます。それがポジティブフィンガーのめざす世界です。"}
+  ]}
+ ]}
+];
+
+const KIND = {judge:"ポジネガ判定", choice:"4択クイズ", ox:"○×クイズ", rewrite:"言いかえミッション", spot:"投稿チェック", post:"どうする？"};
+const LEVELS = [[0,"ことばビギナー"],[50,"ことばサポーター"],[150,"ことばクリエイター"],[300,"やさしさリーダー"],[500,"やさしさアンバサダー"]];
+const PT_Q=5, PT_CLEAR=10, LAB_PT=5, LAB_DAILY=100;
+
+/* ---------- 保存 ---------- */
+const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const today=()=>dkey(new Date());
+let S={pt:0,best:{},lab:[],labDay:null,labPt:0,labSeen:[],settings:{ruby:true,sound:true}};
+function save(){PFLearning.save(S);}
+
+/* ---------- 表記・音 ---------- */
+const R = s => String(s).replace(/\{([^|}]+)\|([^}]+)\}/g,(m,k,y)=>S.settings.ruby?`<ruby>${k}<rt>${y}</rt></ruby>`:k);
+const plain = s => String(s).replace(/\{([^|}]+)\|([^}]+)\}/g,"$2").replace(/<[^>]+>/g,"");
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let AC=null;
+function tone(seq){
+  if(!S.settings.sound) return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)(); let t=AC.currentTime;
+    seq.forEach(([f,d,ty])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ty||"sine";o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);t+=d*.8;});
+  }catch(e){}
+}
+const SND={tap:()=>tone([[760,.04,"triangle"]]),ok:()=>tone([[880,.1],[1320,.22]]),ng:()=>tone([[300,.16,"triangle"],[250,.22,"triangle"]]),
+  win:()=>tone([[523,.1],[659,.1],[784,.1],[1047,.3]]),scan:()=>tone([[500,.05,"triangle"],[650,.05,"triangle"],[800,.05,"triangle"],[950,.1,"triangle"]])};
+function speak(t){try{if(!("speechSynthesis" in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/\p{Extended_Pictographic}|️/gu,""));
+  u.lang="ja-JP";u.rate=.95;const v=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
+
+// ---------- マスコット「ポジ」 ----------
+function mascot(mood="happy", size=110){
+  const P="#CB6A9C", D="#A34E7B";
+  const thumb=(x,y,flip)=>`<g transform="translate(${x} ${y}) ${flip?'scale(-1 1)':''}"><rect x="-9" y="-6" width="18" height="15" rx="6" fill="${D}"/><rect x="-4" y="-18" width="8" height="15" rx="4" fill="${D}"/></g>`;
+  let arms, mouth, extra="";
+  if(mood==="cheer"){
+    arms=`<path d="M26 66 L10 38" stroke="${D}" stroke-width="9" stroke-linecap="round"/>${thumb(10,34,true)}<path d="M94 66 L110 38" stroke="${D}" stroke-width="9" stroke-linecap="round"/>${thumb(110,34)}`;
+    mouth=`<path d="M48 74 Q60 92 72 74 Z" fill="#5B2340"/><path d="M53 80 Q60 86 67 80" fill="#F59BB8"/>`;
+  }else if(mood==="sad"){
+    arms=`<path d="M26 74 L16 92" stroke="${D}" stroke-width="9" stroke-linecap="round"/><path d="M94 74 L104 92" stroke="${D}" stroke-width="9" stroke-linecap="round"/>`;
+    mouth=`<path d="M50 82 Q60 74 70 82" stroke="#5B2340" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    extra=`<path d="M38 66 q-4 8 0 11 q4 -3 0 -11z" fill="#6EC3F5"/>`;
+  }else{
+    arms=`<path d="M26 74 L16 90" stroke="${D}" stroke-width="9" stroke-linecap="round"/><path d="M94 70 L110 50" stroke="${D}" stroke-width="9" stroke-linecap="round"/>${thumb(110,46)}`;
+    mouth=`<path d="M49 75 Q60 87 71 75" stroke="#5B2340" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  }
+  const eyeY = mood==="sad"?60:56;
+  return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true">
+    <ellipse cx="60" cy="113" rx="30" ry="5" fill="rgba(0,0,0,.08)"/>
+    ${arms}
+    <rect x="24" y="24" width="72" height="86" rx="36" fill="${P}"/>
+    <ellipse cx="60" cy="88" rx="22" ry="15" fill="#E79DC3"/>
+    <path d="M60 8 l4.5 9.5 10.5 1.3-7.7 7.2 2 10.4-9.3-5.1-9.3 5.1 2-10.4-7.7-7.2 10.5-1.3z" fill="#FFD32D" stroke="#DDB000" stroke-width="1.5"/>
+    <circle cx="46" cy="${eyeY}" r="10" fill="#fff"/><circle cx="74" cy="${eyeY}" r="10" fill="#fff"/>
+    <circle cx="47" cy="${eyeY+2}" r="5.5" fill="#3B2333"/><circle cx="75" cy="${eyeY+2}" r="5.5" fill="#3B2333"/>
+    <circle cx="49" cy="${eyeY}" r="2" fill="#fff"/><circle cx="77" cy="${eyeY}" r="2" fill="#fff"/>
+    <ellipse cx="34" cy="72" rx="6" ry="4" fill="#F7B8D4"/><ellipse cx="86" cy="72" rx="6" ry="4" fill="#F7B8D4"/>
+    ${mouth}${extra}
+  </svg>`;
+}
+
+/* ---------- 共通 ---------- */
+const $app=document.getElementById("app");
+let TAB="mission", M=null, LAB={text:"",res:null};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const MISSIONS=[]; CHAPTERS.forEach((c,ci)=>c.missions.forEach((m,mi)=>MISSIONS.push({ci,mi,id:`c${ci}m${mi}`})));
+function level(pt=S.pt){
+  let i=0; LEVELS.forEach((l,k)=>{if(pt>=l[0]) i=k;});
+  const next=LEVELS[i+1];
+  return {i, name:LEVELS[i][1], next, pct: next? Math.round((pt-LEVELS[i][0])/(next[0]-LEVELS[i][0])*100):100};
+}
+function head(){
+  const lv=level();
+  return `<div class="head"><div class="head-row"><div class="logo"><div class="mark">ポ</div><div><b>ポジティブフィンガー</b><small>MISSION ・ 高学年</small></div></div>
+    <div class="ptchip"><b>★</b> ${S.pt} pt</div></div>
+    ${TAB==="mission"?`<div class="lvcard">${mascot(lv.i>=3?"cheer":"happy",44)}<div style="flex:1"><div class="lvn">Lv.${lv.i+1} しょうごう</div><div class="lvt">${lv.name}</div>
+      <div class="lvbar"><i style="width:${lv.pct}%"></i></div><div class="lvr">${lv.next?`次の「${lv.next[1]}」まで あと ${lv.next[0]-S.pt}pt`:"最高ランク達成！"}</div></div></div>`:""}</div>`;
+}
+function nav(){
+  const b=(k,i,t)=>`<button class="${TAB===k?'on':''}" onclick="go('${k}')"><span class="ni">${i}</span>${t}</button>`;
+  return `<nav class="nav">${b("mission","🎯","ミッション")}${b("lab","🧪","ことばラボ")}${b("record","📊","きろく")}${b("guide","👪","保護者・先生へ")}</nav>`;
+}
+function go(t){TAB=t;SND.tap();render();}
+function render(){({mission:renderHome,lab:renderLab,record:renderRecord,guide:renderGuide})[TAB]();}
+function stars(n){return `<span class="stars">${[0,1,2].map(i=>i<n?'<span class="s">★</span>':'★').join("")}</span>`;}
+function modal(body,btns){closeModal();const d=document.createElement("div");d.className="modal-bg";d.id="modal";
+  d.innerHTML=`<div class="modal">${body}<div class="btns">${btns.map(([t,c,a])=>`<button class="btn ${c}" onclick="${a}">${t}</button>`).join("")}</div></div>`;
+  d.addEventListener("click",e=>{if(e.target===d)closeModal();});$app.appendChild(d);}
+function closeModal(){const m=document.getElementById("modal");if(m)m.remove();}
+function toast(html){const t=document.createElement("div");t.className="toast";t.innerHTML=html;$app.appendChild(t);setTimeout(()=>t.remove(),2300);}
+function confetti(){const c=document.createElement("div");c.className="confetti";const cols=["#CB6A9C","#FFD32D","#EFC3D8","#fff","#9E4A77"];
+  for(let k=0;k<50;k++){const i=document.createElement("i");i.style.left=Math.random()*100+"%";i.style.background=cols[k%5];
+    i.style.animationDuration=(1.8+Math.random()*1.6)+"s";i.style.animationDelay=Math.random()*.5+"s";c.appendChild(i);}
+  $app.appendChild(c);setTimeout(()=>c.remove(),4000);}
+
+/* ---------- ミッション一覧 ---------- */
+function renderHome(){
+  let h="";
+  CHAPTERS.forEach((c,ci)=>{
+    h+=`<div class="chap"><div class="chap-h"><div class="chap-ic">${c.icon}</div><div><div class="chap-no">CHAPTER ${ci+1}</div><div class="chap-t">${R(c.title)}</div></div></div>
+      <div class="chap-d">${R(c.desc)}</div>`;
+    c.missions.forEach((m,mi)=>{
+      const b=S.best[`c${ci}m${mi}`];
+      h+=`<button class="mrow" onclick="askStart(${ci},${mi})"><span class="mn ${b?'clear':''}">${mi+1}</span>
+        <span class="mt">${R(m.title)}<small>${m.qs.length}問${b?` ・ ベスト ${b.pct}%`:" ・ 未挑戦"}</small></span>${stars(b?b.stars:0)}</button>`;
+    });
+    h+=`</div>`;
+  });
+  $app.innerHTML=`<div class="screen">${head()}<div class="scroll">
+    <button class="labbanner" onclick="go('lab')">${mascot("happy",46)}<div><b>🧪 ことばラボ</b><span>自分で文章を打ちこんで、ポジティブフィンガーの判定を試そう</span></div><span class="go">ためす</span></button>
+    <div class="sec">MISSIONS</div>${h}<div style="height:12px"></div></div>${nav()}</div>`;
+}
+function askStart(ci,mi){
+  SND.tap(); const m=CHAPTERS[ci].missions[mi], b=S.best[`c${ci}m${mi}`];
+  const kinds=[...new Set(m.qs.map(q=>KIND[q.t]))].join("・");
+  modal(`<div style="font-size:12px;font-weight:900;color:var(--main)">CHAPTER ${ci+1} ・ MISSION ${mi+1}</div><h3>${R(m.title)}</h3>
+    <p>${m.qs.length}問（${kinds}）<br>${b?`ベスト：${stars(b.stars)} ${b.pct}%`:"1問正解ごとに＋5pt、クリアで＋10pt"}</p>`,
+    [["ミッション開始","btn-main",`closeModal();startMission(${ci},${mi})`],["もどる","btn-ghost","closeModal()"]]);
+}
+
+/* ---------- ミッション本体 ---------- */
+function startMission(ci,mi){
+  const m=CHAPTERS[ci].missions[mi];
+  M={ci,mi,id:`c${ci}m${mi}`,m,i:0,res:[],firstTime:!S.best[`c${ci}m${mi}`],gained:0,missed:[]};
+  prepQ();
+}
+function prepQ(){
+  const q=M.m.qs[M.i]; M.q=q; M.sel=null; M.spot=new Set(); M.text=""; M.judged=null; M.checked=false; M.fresh=true;
+  if(q.opts) M.order=shuffle(q.opts.map((o,i)=>i));
+  renderQ();
+}
+const qSpeech=q=>plain(qSpeech0(q));
+function qSpeech0(q){
+  const o=q.opts?"。"+q.opts.join("。"):"";
+  if(q.t==="judge") return "この言葉は、ふわふわ、チクチク、個人情報、のどれ？ "+q.text;
+  if(q.t==="rewrite") return "この言葉を、やさしく言いかえよう。"+q.bad;
+  if(q.t==="spot") return plain(q.q)+" "+q.segs.map(s=>s[0]).join("");
+  if(q.t==="post") return q.post.text+"。"+q.q+o;
+  if(q.t==="ox") return q.q+"。まる か ばつ か。";
+  return q.q+o;
+}
+function stateCls(v){ if(!M.checked) return M.sel===v?"sel":""; if(v===M.q.a) return "right"; if(M.sel===v) return "wrong"; return ""; }
+function qBody(){
+  const q=M.q; let h="";
+  const ab="ABCD";
+  if(q.t==="post") h+=postCard(q.post.icon,q.post.name,esc(q.post.text),q.post.meta);
+  if(q.t==="judge"){
+    h+=postCard("💬","コメント",esc(q.text),"このコメントは どれ？");
+    const b=(v,i,t,s)=>`<button class="opt ${stateCls(v)}" onclick="pick('${v}')"><span class="big">${i}</span>${t}<small>${s}</small></button>`;
+    h+=`<div class="j3">${b("fuwa","☁️","ふわふわ","やさしい言葉")}${b("chiku","🌵","チクチク","傷つける言葉")}${b("info","⚠️","個人情報","出すと危険")}</div>`;
+  }else if(q.t==="ox"){
+    h+=`<div class="ox"><button class="opt ${stateCls(true)}" onclick="pick(true)"><span class="big">⭕</span>正しい</button><button class="opt ${stateCls(false)}" onclick="pick(false)"><span class="big">❌</span>まちがい</button></div>`;
+  }else if(q.t==="spot"){
+    const segs=q.segs.map((s,i)=>{
+      let c="seg"; if(!M.checked){ if(M.spot.has(i)) c+=" on"; }
+      else{ if(s[1]&&M.spot.has(i)) c+=" hit"; else if(s[1]) c+=" miss"; else if(M.spot.has(i)) c+=" false"; }
+      return `<span class="${c}" onclick="toggleSeg(${i})">${esc(s[0])}</span>`;
+    }).join(" ");
+    h+=postCard("🙂","わたし（下書き）",segs,"投稿する前にチェック！");
+    h+=`<p style="font-size:12.5px;color:var(--sub);font-weight:700;margin:-6px 0 0">気になる部分をタップすると黄色になります（もう一度タップで解除）。</p>`;
+  }else if(q.t==="rewrite"){
+    h+=`<div class="badmsg"><small>この言葉を…</small>🌵 ${esc(q.bad)}</div>
+      <div class="editor"><textarea id="rw" placeholder="ここに、やさしい言い方を書こう" ${M.checked?"disabled":""} oninput="M.text=this.value;updFoot()">${esc(M.text)}</textarea></div>
+      ${M.checked?"":`<div class="hints"><span class="hl">ヒントの言葉（タップで入力）</span>${q.hints.map(w=>`<button onclick="addHint('${w}')">${w}</button>`).join("")}</div>`}
+      ${M.judged?meterHTML(M.judged):""}`;
+  }else if(q.opts){
+    h+=`<div class="opts">${M.order.map((oi,k)=>`<button class="opt ${stateCls(oi)}" onclick="pick(${oi})"><span class="ab">${ab[k]}</span><span>${R(q.opts[oi])}</span></button>`).join("")}</div>`;
+  }
+  return h;
+}
+function postCard(icon,name,body,meta){
+  return `<div class="post"><div class="post-h"><div class="pa">${icon}</div><div><b>${name}</b><small>${meta||""}</small></div></div><div class="post-b">${body}</div></div>`;
+}
+function qTitle(q){
+  if(q.t==="judge") return "このコメントは、どれにあてはまる？";
+  if(q.t==="rewrite") return "教材の簡易判定で「ふわふわ判定」が出るように、言いかえよう。";
+  return R(q.q);
+}
+function canCheck(){
+  const q=M.q;
+  if(q.t==="spot") return M.spot.size>0;
+  if(q.t==="rewrite") return M.text.trim().length>=4;
+  return M.sel!==null;
+}
+function footHTML(){
+  if(!M.checked) return `<div class="mfoot" id="foot"><button class="btn btn-main" ${canCheck()?"":"disabled"} onclick="check()">${M.q.t==="rewrite"?"🔍 判定する":"けってい"}</button></div>`;
+  const ok=M.lastOk, q=M.q;
+  let ans="";
+  if(!ok){
+    if(q.t==="judge") ans={fuwa:"☁️ ふわふわ",chiku:"🌵 チクチク",info:"⚠️ 個人情報"}[q.a];
+    else if(q.t==="ox") ans=q.a?"⭕ 正しい":"❌ まちがい";
+    else if(q.t==="spot") ans=q.segs.filter(s=>s[1]).map(s=>"「"+s[0]+"」").join(" ");
+    else if(q.opts) ans=R(q.opts[q.a]);
+  }
+  const ex = q.t==="rewrite" ? `${ok?"":`<b>ふわふわ判定が出る条件：</b>チクチク言葉を使わず、やさしい言葉を1つ以上入れる。<br>`}<b>例：</b>「${q.sample}」<br>${R(q.ex)}` : R(q.ex);
+  const last=M.i===M.m.qs.length-1;
+  return `<div class="panel ${ok?'ok':'ng'}" id="foot"><div class="ph">${ok?"✔ 正解！":"✖ ざんねん"}${ok&&M.ptNow?`<span class="pp">+${M.ptNow}pt</span>`:""}</div>
+    ${ans?`<div class="ans">正解：${ans}</div>`:""}<p class="ex">${ex}</p>
+    <button class="btn ${ok?'btn-main':'btn-ghost'}" onclick="nextQ()">${last?"結果を見る":"次の問題へ"}</button></div>`;
+}
+function updFoot(){const f=document.getElementById("foot"); if(f) f.outerHTML=footHTML();}
+function renderQ(){
+  const q=M.q, n=M.m.qs.length;
+  const segs=M.m.qs.map((_,i)=>`<i class="${i<M.res.length?(M.res[i]?'ok':'ng'):i===M.i?'now':''}"></i>`).join("");
+  $app.innerHTML=`<div class="screen">
+    <div class="mtop"><div class="mtop-row"><button class="close" onclick="quitAsk()" aria-label="やめる">✕</button>
+      <div class="mtitle">CHAPTER ${M.ci+1}<b>${R(M.m.title)}</b></div><div class="cnt">${M.i+1} / ${n}</div></div><div class="segs">${segs}</div></div>
+    <div class="mbody" id="mb"><div class="${M.fresh?'fade':''}" id="qb">
+      <span class="qkind">${KIND[q.t]}</span>
+      <div class="qtext">${qTitle(q)} <button class="spk" onclick="speak(qSpeech(M.q))" aria-label="読み上げ">🔊</button></div>
+      ${qBody()}</div></div>${footHTML()}</div>`;
+  M.fresh=false;
+}
+function pick(v){ if(M.checked) return; M.sel=v; SND.tap(); const sc=document.getElementById("mb").scrollTop; renderQ(); document.getElementById("mb").scrollTop=sc; }
+function toggleSeg(i){ if(M.checked) return; M.spot.has(i)?M.spot.delete(i):M.spot.add(i); SND.tap(); const sc=document.getElementById("mb").scrollTop; renderQ(); document.getElementById("mb").scrollTop=sc; }
+function addHint(w){ const ta=document.getElementById("rw"); M.text=(ta?ta.value:M.text)+w; if(ta){ta.value=M.text;} SND.tap(); updFoot(); }
+function check(){
+  const q=M.q; let ok;
+  if(q.t==="spot"){ const bad=q.segs.map((s,i)=>s[1]?i:-1).filter(i=>i>=0); ok=bad.length===M.spot.size&&bad.every(i=>M.spot.has(i)); }
+  else if(q.t==="rewrite"){ M.judged=judge(M.text); ok=M.judged.type==="fuwa"; SND.scan(); }
+  else ok=M.sel===q.a;
+  M.checked=true; M.lastOk=ok; M.res.push(ok);
+  M.ptNow = ok&&M.firstTime ? PT_Q : 0;
+  if(M.ptNow){ S.pt+=M.ptNow; M.gained+=M.ptNow; save(); }
+  if(!ok) M.missed.push(q);
+  setTimeout(()=>ok?SND.ok():SND.ng(), q.t==="rewrite"?300:0);
+  renderQ();
+  if(!ok){const b=document.getElementById("qb"); if(b) b.classList.add("shake");}
+  const mb=document.getElementById("mb"); if(q.t==="rewrite"&&mb) mb.scrollTop=mb.scrollHeight;
+}
+function nextQ(){ M.i++; if(M.i>=M.m.qs.length) finish(); else prepQ(); }
+function quitAsk(){
+  modal(`${mascot("sad",70)}<h3>ミッションを中断する？</h3><p>ここまでの結果は記録されません。<br>（獲得したポイントは残ります）</p>`,
+    [["続ける","btn-main","closeModal()"],["中断する","btn-ghost","closeModal();M=null;TAB='mission';render()"]]);
+}
+function finish(){
+  const n=M.res.length, c=M.res.filter(Boolean).length, pct=Math.round(c/n*100);
+  const st= pct===100?3: pct>=70?2:1;
+  const before=level().i, old=S.best[M.id];
+  let bonus=0;
+  if(M.firstTime) bonus=PT_CLEAR; else if(old && st>old.stars) bonus=(st-old.stars)*10;
+  S.pt+=bonus; M.gained+=bonus;
+  if(!old || pct>old.pct) S.best[M.id]={stars:Math.max(st,old?old.stars:0),pct};
+  else if(st>old.stars) S.best[M.id].stars=st;
+  save(); PFLearning.complete(M.id, pct); SND.win();
+  const after=level();
+  const msg = st===3?"パーフェクト！":st===2?"ミッションクリア！":"クリア！もう一度ためしてみよう";
+  $app.innerHTML=`<div class="screen"><div class="result"><div class="rcard">
+    ${mascot(st>=2?"cheer":"happy",110)}
+    <div class="rs">${[0,1,2].map(i=>i<st?`<span class="s" style="animation-delay:${.2+i*.2}s">★</span>`:"★").join("")}</div>
+    <h1>${msg}</h1><div style="font-size:13px;font-weight:700;color:var(--sub)">CHAPTER ${M.ci+1}「${R(M.m.title)}」</div>
+    <div class="rgrid"><div><b>${c}/${n}</b><span>正解</span></div><div><b>${pct}%</b><span>正答率</span></div><div><b>+${M.gained}</b><span>ポイント</span></div></div>
+    ${after.i>before?`<div class="lvup">🎉 レベルアップ！ しょうごう「${after.name}」になったよ</div>`:""}
+    ${M.missed.length?`<div class="review"><h3>📝 ふりかえり（まちがえた問題）</h3><ul>${M.missed.map(q=>`<li>${R(q.ex)}</li>`).join("")}</ul></div>`:""}
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;padding-bottom:var(--safe-b)">
+      ${st<3?`<button class="btn btn-yellow" onclick="startMission(${M.ci},${M.mi})">もう一度チャレンジ</button>`:""}
+      <button class="btn btn-main" onclick="M=null;TAB='mission';render()">ミッション一覧へ</button></div>
+  </div></div>`;
+  if(st>=2) confetti();
+}
+
+/* ---------- ことばラボ ---------- */
+function meterHTML(r){
+  const left=50+r.score*(50/3);
+  const v={fuwa:["☁️","ふわふわ判定","var(--yellow-dark)"],chiku:["🌵","チクチク判定","var(--ng)"],normal:["💬","ふつうの文章","var(--sub)"]}[r.type];
+  return `<div class="meter"><div class="meter-bar"><span class="nd" style="left:${left}%"></span></div>
+    <div class="meter-lb"><span>チクチク</span><span>ふつう</span><span>ふわふわ</span></div>
+    <div class="verdict" style="color:${v[2]}"><span class="vi">${v[0]}</span>${v[1]}</div>
+    <div class="found">${r.pos.map(w=>`<span class="p">＋ ${esc(w)}</span>`).join("")}${r.neg.map(w=>`<span class="n">− ${esc(w)}</span>`).join("")}${!r.pos.length&&!r.neg.length?"辞書の言葉は見つかりませんでした。":""}</div></div>`;
+}
+function renderLab(){
+  const r=LAB.res;
+  $app.innerHTML=`<div class="screen">${head()}<div class="scroll"><div class="page">
+    <div class="card"><h2>🧪 ことばラボ</h2>
+      <p class="note">教材の簡易辞書で、文章の判定を試してみよう。前向きな言葉で「ふわふわ判定」が出ると＋${LAB_PT}pt（1日${LAB_DAILY}ptまで・同じ文章は1回だけ）。</p>
+      <div class="editor"><textarea id="lab" placeholder="例：きのうは手伝ってくれてありがとう！" oninput="LAB.text=this.value">${esc(LAB.text)}</textarea></div>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-ghost" style="flex:1" onclick="LAB.text='';LAB.res=null;renderLab()">クリア</button>
+      <button class="btn btn-main" style="flex:2" onclick="labJudge()">🔍 判定する</button></div>
+      ${r?meterHTML(r):""}
+      <p class="note" style="margin:10px 0 0">今日のラボポイント：${S.labPt} / ${LAB_DAILY}pt</p></div>
+    <div class="card"><h2>🤔 考えてみよう</h2><p class="note" style="margin:0">判定は辞書の言葉で行うため、「すごいね（笑）」のような皮肉や、ふつうの言葉を使ったいやみは見分けられないことがあります。<b>機械の判定だけにたよらず、読む人の気持ちを想像すること</b>がいちばん大切です。</p></div>
+    <div class="card"><h2>🕘 判定のきろく<small>この端末だけに保存</small></h2>
+      ${S.lab.length?`<ul class="hist">${S.lab.slice(0,12).map(h=>`<li><span class="hv">${{fuwa:"☁️",chiku:"🌵",normal:"💬"}[h.type]}</span><span>${esc(h.text)}</span></li>`).join("")}</ul>`:`<p class="empty">まだ記録はありません。</p>`}
+    </div></div></div>${nav()}</div>`;
+}
+function labJudge(){
+  const ta=document.getElementById("lab"); LAB.text=ta.value; const t=LAB.text.trim();
+  if(!t){ toast("文章を入力してね"); return; }
+  LAB.res=judge(t); SND.scan();
+  S.lab.unshift({text:t.slice(0,80),type:LAB.res.type}); S.lab=S.lab.slice(0,30);
+  let got=0;
+  if(LAB.res.type==="fuwa" && !S.labSeen.includes(t) && S.labPt<LAB_DAILY){ got=Math.min(LAB_PT,LAB_DAILY-S.labPt); S.labPt+=got; S.pt+=got; S.labSeen.push(t); }
+  save(); renderLab();
+  setTimeout(()=>{ if(got){SND.ok();toast(`☁️ ふわふわ判定！ <b style="color:#B38900">+${got}pt</b>`);} else if(LAB.res.type==="chiku"){SND.ng();} },300);
+}
+
+/* ---------- きろく ---------- */
+function renderRecord(){
+  const lv=level();
+  const cleared=MISSIONS.filter(m=>S.best[m.id]).length;
+  const starSum=MISSIONS.reduce((a,m)=>a+(S.best[m.id]?S.best[m.id].stars:0),0);
+  const fuwaCnt=S.lab.filter(h=>h.type==="fuwa").length;
+  const mast=CHAPTERS.map((c,ci)=>{
+    const ps=c.missions.map((m,mi)=>S.best[`c${ci}m${mi}`]?S.best[`c${ci}m${mi}`].pct:0);
+    const p=Math.round(ps.reduce((a,b)=>a+b,0)/ps.length);
+    return `<div class="mr"><span style="font-size:20px">${c.icon}</span><div>${R(c.title)}<div class="mb"><i style="width:${p}%"></i></div></div><span class="pc">${p}%</span></div>`;
+  }).join("");
+  $app.innerHTML=`<div class="screen">${head()}<div class="scroll"><div class="page">
+    <div class="card"><h2>📈 学習のようす</h2><div class="kpi">
+      <div><b>${cleared}/${MISSIONS.length}</b><span>クリア</span></div><div><b>${starSum}/${MISSIONS.length*3}</b><span>★の数</span></div><div><b>${S.pt}</b><span>ポイント</span></div></div></div>
+    <div class="card"><h2>🧭 テーマ別の理解度<small>ベスト正答率</small></h2><div class="mast">${mast}</div></div>
+    <div class="card"><h2>🏅 しょうごう</h2><div class="titles">${LEVELS.map((l,i)=>`<div class="${i<=lv.i?'on':''}">${i<=lv.i?"🏅":"🔒"} Lv.${i+1} ${l[1]}<small>${l[0]}pt〜</small></div>`).join("")}</div></div>
+    <div class="card"><h2>🧪 ことばラボ</h2><p class="note" style="margin:0">ふわふわ判定：${fuwaCnt}回 ／ 判定した文章：${S.lab.length}件</p></div>
+  </div></div>${nav()}</div>`;
+}
+
+/* ---------- 保護者・先生へ ---------- */
+function renderGuide(){
+  const tg=(k,l)=>`<div class="setting"><span>${l}</span><button class="toggle ${S.settings[k]?'on':''}" onclick="toggleSet('${k}')" aria-label="${l}"></button></div>`;
+  $app.innerHTML=`<div class="screen">${head()}<div class="scroll"><div class="page guide">
+    <div class="card" style="display:flex;gap:12px;align-items:center">${mascot("happy",60)}<p><b>保護者の方・先生方へ</b><br>「ポジティブフィンガー」の情報モラル学習機能（小学校高学年向け）です。SNSを使い始める時期の子どもたちが、1ミッション5分程度で、ネットでの言葉づかいと安全な使い方を学べます。</p></div>
+    <div class="card"><h2>🎯 ねらい</h2><p>小中学生の約6割がSNSを利用し、ネット上の誹謗中傷に関する相談件数は過去最多を更新しています。本アプリは「ことばを、ごほうびに。」をコンセプトに、前向きな言葉を選ぶ習慣と、トラブルを自分で防ぎ、困ったときに相談できる力を育てることを目指しています。</p></div>
+    <div class="card"><h2>📚 学習テーマ</h2><table>${CHAPTERS.map((c,i)=>`<tr><td>${c.icon} CH${i+1}</td><td><b>${c.title.replace(/\{([^|}]+)\|[^}]+\}/g,"$1")}</b><br>${c.goal}</td></tr>`).join("")}</table></div>
+    <div class="card"><h2>🧩 問題の形式</h2><ul>
+      <li><b>ポジネガ判定</b>：コメントを「ふわふわ／チクチク／個人情報」に分類</li>
+      <li><b>言いかえミッション</b>：きつい言葉を自分で書きかえ、教材用の簡易辞書で判定（端末内で処理）</li>
+      <li><b>投稿チェック</b>：下書き投稿から危険な情報をタップして見つける</li>
+      <li><b>どうする？</b>：SNSの場面を見て行動を選ぶ</li>
+      <li><b>4択・○×クイズ</b>：法律・権利・情報の確かめ方などの知識</li></ul></div>
+    <div class="card"><h2>🧪 ことばラボについて</h2><p>自由に文章を入力して判定を試せます。辞書による判定のため皮肉などは見分けられないことを、子ども自身が体験し「最後は読む人の気持ちを想像する」ことにつなげる意図があります。入力した文章は外部に送信せず、この端末のブラウザ内にのみ保存されます。</p></div>
+    <div class="card"><h2>🏫 授業・ご家庭での活用例</h2><ul>
+      <li>CH1・CH2のあと、言いかえミッションで書いた文をグループで紹介し合う。</li>
+      <li>CH3の投稿チェックを、実際の自分の投稿を見直すきっかけにする。</li>
+      <li>CH6のあと、家庭でスマホのルール（時間・場所・課金・相談先）を話し合う。</li></ul></div>
+    <div class="card"><h2>☎️ 相談窓口の例</h2><p>24時間子供SOSダイヤル（文部科学省）など、子どもが相談できる公的な窓口があります。最新の窓口・番号は自治体や文部科学省のサイトでご確認のうえ、お子さんに伝えてください。</p></div>
+    <div class="card"><h2>⚙️ 設定</h2>${tg("ruby","むずかしい漢字にふりがなをつける")}${tg("sound","効果音")}
+      <button class="reset" onclick="resetAsk()">学習記録をリセットする</button></div>
+    <p style="font-size:12px;color:var(--sub);text-align:center">宮崎県立日南高等学校 チーム CAN GO→ ／ ポジティブフィンガー</p>
+  </div></div>${nav()}</div>`;
+}
+function toggleSet(k){S.settings[k]=!S.settings[k];save();SND.tap();renderGuide();}
+function resetAsk(){modal(`<h3>記録をリセットしますか？</h3><p>ポイント・★・しょうごう・ラボの記録がすべて消えます。</p>`,[["リセットする","btn-red","doReset()"],["やめる","btn-ghost","closeModal()"]]);}
+async function doReset(){if(!await PFLearning.reset())return;const st=S.settings;S={pt:0,best:{},lab:[],labDay:today(),labPt:0,labSeen:[],settings:st};save();closeModal();LAB={text:"",res:null};TAB="mission";render();}
+
+if("speechSynthesis" in window){try{speechSynthesis.getVoices();}catch(e){}}
+PFLearning.start({
+  course: "upper",
+  storageKey: "posifinger-mission-v1",
+  loadLocal: state => {
+    if(state) Object.assign(S, state);
+    if(S.labDay !== today()){
+      S.labDay=today(); S.labPt=0; S.labSeen=[]; save();
+    }
+  },
+  restoreProgress: rows => {
+    const scores = new Map(rows.map(row => [row.lesson_id, row.score]));
+    S.best = Object.fromEntries(MISSIONS.filter(m => scores.has(m.id)).map(m => {
+      const pct = scores.get(m.id);
+      return [m.id, {pct, stars: pct === 100 ? 3 : pct >= 70 ? 2 : 1}];
+    }));
+    save();
+  },
+  render,
+});
+</script>
+</body>
+</html>

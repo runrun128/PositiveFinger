@@ -1,0 +1,89 @@
+#learning-shell {
+  max-width: 480px;
+  margin: auto;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+#learning-shell #app {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  flex: 1;
+}
+
+#learning-account {
+  background: #fff7fb;
+  color: #542449;
+  border-bottom: 1px solid #eed6e5;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.85rem;
+  max-height: 48dvh;
+  overflow: auto;
+}
+
+.learning-account-links {
+  position: relative;
+}
+
+.learning-account-links nav {
+  position: absolute;
+  display: flex;
+  gap: 0.75rem;
+  top: 0;
+  left: 0;
+}
+
+.learning-account-links nav a {
+  color: inherit;
+}
+
+.learning-privacy {
+  color: inherit;
+}
+
+.learning-account-links summary {
+  text-align: right;
+  cursor: pointer;
+}
+
+.learning-account-links p {
+  margin: 0.6rem 0;
+  line-height: 1.5;
+}
+
+.learning-account-links form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.learning-account-links input {
+  display: block;
+  width: 100%;
+  border: 1px solid #a47596;
+  border-radius: 0.45rem;
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.45rem;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.learning-account-links button {
+  background: #6b375e;
+  color: white;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.5rem;
+}
+
+.learning-account-links button:disabled {
+  opacity: 0.6;
+}
+
+[data-social-logins] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
+}
