@@ -3,13 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; script-src-elem 'self' https://cdn.jsdelivr.net 'sha256-QX2aU3zyf3GnAe/hJI/0vbBc2IqPDkWs6YC4k7XyLk0='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://ctyzaihzltcncspujmnb.supabase.co">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; script-src-elem 'self' https://cdn.jsdelivr.net 'sha256-QX2aU3zyf3GnAe/hJI/0vbBc2IqPDkWs6YC4k7XyLk0='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://ctyzaihzltcncspujmnb.supabase.co">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#CB6A9C">
+<meta name="theme-color" content="#fffaeb">
 <title>ポジティブフィンガー まなびモード</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --main:#CB6A9C; --main-dark:#A34E7B; --main-light:#FCEEF5; --main-mid:#F2C4DB;
@@ -205,9 +202,9 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:n
 <link rel="stylesheet" href="learning-account.css">
 </head>
 <body>
-<div id="learning-shell">
-  <div id="learning-account"></div>
-  <div id="app"><p role="status" style="padding:1rem">教材を開いています…</p></div>
+<div id="learning-shell" data-learning-locked>
+  <div id="learning-account"><p role="status">教材を開いています…</p></div>
+  <div id="app" hidden></div>
 </div>
 <script src="learning-account.js"></script>
 <script>

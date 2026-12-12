@@ -2,30 +2,27 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fffaeb">
   <meta name="referrer" content="no-referrer">
   <title>情報モラル学習 | PositiveFinger</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 2rem 1rem; background: #f9eff5; color: #382135; font: 1rem/1.6 system-ui, sans-serif; }
-    main { max-width: 34rem; margin: auto; }
-    h1 { margin: 1.25rem 0; font-size: clamp(1.65rem, 7vw, 2.25rem); line-height: 1.2; }
-    nav { display: grid; gap: 0.75rem; }
-    a { color: #5e244e; }
-    nav a { display: block; padding: 0.9rem 1.1rem; border: 1px solid #cfadc7; border-radius: 0.75rem; background: #fff; text-decoration: none; }
-    a strong { display: block; font-size: 1.15rem; }
-    a:focus-visible { outline: 3px solid #6b375e; outline-offset: 3px; }
-  </style>
+  <link rel="stylesheet" href="learning-account.css">
+  <script src="learning-account.js" defer></script>
+  <script src="learning-index.js" defer></script>
 </head>
-<body>
-  <main>
-    <h1>情報モラル学習</h1>
-    <nav aria-label="学習コース">
-      <a href="lower.html"><strong>低学年向け</strong>ポジと ことばを まなぶ</a>
-      <a href="upper.html"><strong>高学年向け</strong>SNSのミッションに挑戦する</a>
-    </nav>
-    <p>アプリと同じアカウントでログインすると、クリアした課題と最高成績を引き継げます。</p>
-    <p><a href="../privacy.html">プライバシーポリシー</a> · <a href="../contact.html">お問い合わせ</a></p>
-  </main>
+<body class="learning-directory">
+  <div id="learning-shell" data-learning-locked>
+    <header id="learning-account"><p role="status">情報モラル学習を開いています…</p></header>
+    <div id="app" hidden>
+      <main>
+        <p class="learning-brand">POSITIVE<br>FINGER!</p>
+        <h1>情報モラル学習</h1>
+        <nav aria-label="学習コース">
+          <a class="course" href="lower.html"><strong>低学年向け</strong>ポジと ことばを まなぶ</a>
+          <a class="course" href="upper.html"><strong>高学年向け</strong>SNSのミッションに挑戦する</a>
+        </nav>
+      </main>
+    </div>
+  </div>
 </body>
 </html>

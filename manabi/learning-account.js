@@ -40,14 +40,20 @@
 
   function renderAccountBar() {
     const bar = document.getElementById("learning-account");
-    bar.innerHTML = `<div class="learning-account-links"><nav aria-label="関連ページ">
+    bar.innerHTML = `<header class="learning-sign-in-intro">
+      <p class="learning-brand">POSITIVE<br>FINGER!</p>
+      <h1>情報モラル学習</h1>
+      <p>PositiveFingerのアカウントでログインしてください。</p>
+      </header><div class="learning-account-links"><nav aria-label="関連ページ">
       <a href="./">← コース選択</a><a href="../contact.html">お問い合わせ</a>
       </nav>
-      <details><summary>アカウント</summary>
-        <p>アプリと同じ方法でログインすると、クリアした課題と最高成績を引き継げます。教材のポイントはアプリのポイントと別です。</p>
-        <p data-account-status role="status"></p>
-        <div data-account-actions></div>
-        <p><a class="learning-privacy" href="../privacy.html">プライバシーポリシー</a></p>
+      <details open><summary>アカウント</summary>
+        <div class="learning-account-panel">
+          <p data-account-status role="status">ログイン状態を確認しています…</p>
+          <div data-account-actions></div>
+          <p class="learning-account-footer"><a href="../privacy.html">プライバシーポリシー</a>
+            <a href="../contact.html">お問い合わせ</a></p>
+        </div>
       </details></div>`;
     status = bar.querySelector("[data-account-status]");
     return bar.querySelector("[data-account-actions]");
@@ -55,7 +61,9 @@
 
   function setAccountActions(actions) {
     if (!client) {
-      setMessage("ログインは現在利用できません。このブラウザだけで続けられます。");
+      setMessage("ログイン画面を読み込めませんでした。通信環境を確認してください。");
+      actions.innerHTML = '<button type="button">再読み込み</button>';
+      actions.firstElementChild.onclick = () => location.reload();
       return;
     }
     if (accountID) {
@@ -68,8 +76,7 @@
       };
       return;
     }
-    setMessage("ゲスト利用中。記録はこのブラウザに保存されます。");
-    if (location.search || location.hash) actions.closest("details").open = true;
+    setMessage("アプリと同じメールアドレスとパスワードでログインできます。");
     actions.innerHTML = `<form>
       <label>メールアドレス<input type="email" name="email" required autocomplete="username"></label>
       <label>パスワード<input type="password" name="password" required autocomplete="current-password"></label>
@@ -113,7 +120,9 @@
         button.addEventListener("click", async () => {
           button.disabled = true;
           try {
-            const redirectTo = location.origin + location.pathname;
+            const redirectTo = config.course
+              ? location.origin + location.pathname
+              : new URL("lower.html", location.href).href;
             const { error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo } });
             if (error) setMessage("ログイン画面を開けませんでした。");
           } catch {
@@ -170,27 +179,37 @@
             auth: { flowType: "pkce", storageKey: "positivefinger-learning-auth" },
           });
           const { data } = await client.auth.getSession();
-          accountID = data?.session?.user?.id;
+          if (data?.session) {
+            const verified = await client.auth.getUser();
+            accountID = verified.error ? undefined : verified.data?.user?.id;
+          }
         } catch {
           client = undefined;
         }
       }
-      storageKey = accountID ? options.storageKey + ":" + accountID : options.storageKey;
-      outboxKey = storageKey + ":pending-completions";
-      pending = accountID ? read(outboxKey) ?? {} : {};
-      options.loadLocal(read(storageKey));
       setAccountActions(actions);
-      if (accountID) {
+      if (!accountID) return;
+      if (options.course) {
+        storageKey = options.storageKey + ":" + accountID;
+        outboxKey = storageKey + ":pending-completions";
+        pending = read(outboxKey) ?? {};
+        options.loadLocal(read(storageKey));
         setMessage("クリアの記録を読み込んでいます…");
         await scheduleSync(true);
         window.addEventListener("online", () => scheduleSync());
+      } else {
+        setMessage("ログイン中。クリアの記録はアカウントに保存されます。");
       }
-      if (client) {
-        client.auth.onAuthStateChange((event, session) => {
-          if (event !== "INITIAL_SESSION" && session?.user?.id !== accountID) location.reload();
-        });
-      }
-      options.render();
+      client.auth.onAuthStateChange((event, session) => {
+        if (event !== "INITIAL_SESSION" && session?.user?.id !== accountID) {
+          document.getElementById("app").hidden = true;
+          location.reload();
+        }
+      });
+      document.getElementById("learning-shell").removeAttribute("data-learning-locked");
+      actions.closest("details").open = false;
+      document.getElementById("app").hidden = false;
+      options.render?.();
     },
 
     save(state) {
