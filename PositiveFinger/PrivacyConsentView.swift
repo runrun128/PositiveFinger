@@ -143,6 +143,11 @@ struct PrivacyConsentView: View {
     }
 }
 
+enum PositiveFingerSupport {
+    static let email = "cango.office@gmail.com"
+    static let mailURL = URL(string: "mailto:\(email)?subject=PositiveFinger")!
+}
+
 struct PrivacyPolicyView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -159,7 +164,7 @@ struct PrivacyPolicyView: View {
                     Text("PositiveFinger プライバシーポリシー")
                         .font(.title2.bold())
                         .accessibilityAddTraits(.isHeader)
-                    Text("最終更新日：2026年12月10日／版 1")
+                    Text("最終更新日：2026年12月12日")
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
@@ -181,8 +186,12 @@ struct PrivacyPolicyView: View {
                             "未成年の方が利用する場合は、保護者の方の同意を得たうえでご利用ください。")
                     section("9. ポリシーの変更",
                             "内容を実質的に変更する場合は、アプリ内で再同意をお願いすることがあります。重要な変更がある場合は、アプリ内でお知らせします。")
-                    section("10. お問い合わせ",
-                            "本ポリシーに関するお問い合わせは、アプリ内の設定画面に記載の連絡先までお願いします。")
+                    section("10. Webの情報モラル学習",
+                            "ログイン時はアカウントIDにひも付けて課題のクリア記録と最高正答率をSupabaseに保存します。ことばラボで入力した文章はブラウザ内で扱い、入力した文章や回答の本文は外部に送信しません。")
+
+                    section("11. お問い合わせ",
+                            "本ポリシーに関するお問い合わせは、開発チーム CAN GO→ までメールでご連絡ください。")
+                    Link(PositiveFingerSupport.email, destination: PositiveFingerSupport.mailURL)
 
                     if let externalURL {
                         Link(destination: externalURL) {

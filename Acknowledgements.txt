@@ -1,3 +1,11 @@
+日本語評価極性辞書 ver.1.0（名詞編・用言編）
+著作者: 東北大学 乾・岡崎研究室 / Inui-Okazaki Laboratory, Tohoku University
+配布元: https://www.cl.ecei.tohoku.ac.jp/Open_Resources-Japanese_Sentiment_Polarity_Dictionary.html
+
+用言編: 小林のぞみ、乾健太郎、松本裕治、立石健二、福島俊一 (2005)「意見抽出のための評価表現の収集」自然言語処理 12(3), pp.203–222。
+名詞編: 東山昌彦、乾健太郎、松本裕治 (2008)「述語の選択選好性に着目した名詞評価極性の獲得」言語処理学会第14回年次大会論文集, pp.584–587。
+PositiveFinger用に極性と表記を変換し、独自の追加語彙と併用しています。
+
 azooKey 3.1.1
 
 MIT License

@@ -134,6 +134,8 @@ final class PositiveActivityStore {
     enum StoreError: Error { case unavailable, lockFailed, insufficientPoints, lockedCharacter, invalidReward, alreadyOwned, questNotReady }
     static let drawCost = 25
     static let characters = ["momo", "soda", "lemon", "mint", "lilac", "peach", "sora", "hana", "yuzu", "mochi"]
+    /// Characters added after the first release; used for NEW badges and the gacha lineup.
+    static let newCharacters: Set<String> = ["sora", "hana", "yuzu", "mochi"]
     /// Starter companions are available without an inventory row.
     static let freeCharacters: Set<String> = ["momo"]
 
@@ -391,5 +393,48 @@ private extension Optional where Wrapped == String {
     func unwrapDraw() throws -> String {
         guard let value = self else { throw PositiveActivityStore.StoreError.insufficientPoints }
         return value
+    }
+}
+
+/// Short messages shared by the app and the keyboard extension.
+enum PositivePraise {
+    static let messages = [
+        "日々、ポジティブに頑張ったね🎵えらいぞっ！",
+        "そのことば、いいね！今日もえらい！",
+        "ことばが、ちょっとした光になってるよ✨",
+        "今日も来てくれてありがとう。無理せずいこう。",
+        "小さな前向き、ちゃんと積み重なってるよ🌱",
+        "あなたのペースで、今日も一歩。",
+        "その調子！ことばって、けっこういいものだね。",
+        "よく気づいたね。えらいぞっ！",
+        "あったかいことばを、ありがとう。",
+        "今日のあなたに、小さな花丸🌸",
+        "前向きなことば、いいね！",
+        "ポジティブフィンガー、今日もいい感じ！"
+    ]
+
+    static func message(for seed: Int) -> String {
+        guard !messages.isEmpty else { return "" }
+        return messages[abs(seed) % messages.count]
+    }
+
+    static func random() -> String {
+        messages.randomElement() ?? "今日もえらいぞっ！"
+    }
+
+    /// Deterministic, gentle message for the prototype room ranking.
+    static func roomMessage(name: String, place: Int) -> String {
+        let seed = name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7fffffff }
+        let templates = [
+            "\(name)さん、今日もことばを届けてくれてありがとう！",
+            "\(name)さんの前向きなことばに、元気をもらいました🌱",
+            "\(name)さん、\(place)位おめでとう！えらいぞっ！",
+            "\(name)さんのペースが、いちばん素敵です。"
+        ]
+        return templates[seed % templates.count]
+    }
+
+    static func mvpMessage(name: String, points: Int) -> String {
+        "今日のMVPは\(name)さん！\(points) ptのことばを届けてくれました。ありがとう🎉"
     }
 }

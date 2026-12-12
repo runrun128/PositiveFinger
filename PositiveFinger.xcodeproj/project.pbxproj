@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AAF040000000000000000001 /* positive_judge_dictionary.tsv in Resources */ = {isa = PBXBuildFile; fileRef = AAF040000000000000000011 /* positive_judge_dictionary.tsv */; };
+		AAF040000000000000000002 /* positive_judge_dictionary.tsv in Resources */ = {isa = PBXBuildFile; fileRef = AAF040000000000000000011 /* positive_judge_dictionary.tsv */; };
 		B1B000000000000000000011 /* AzooKeyUtils in Frameworks */ = {isa = PBXBuildFile; productRef = B1B000000000000000000001 /* AzooKeyUtils */; };
 		B1B000000000000000000012 /* KeyboardThemes in Frameworks */ = {isa = PBXBuildFile; productRef = B1B000000000000000000002 /* KeyboardThemes */; };
 		D1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy */; };
@@ -89,6 +91,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		AAF040000000000000000011 /* positive_judge_dictionary.tsv */ = {isa = PBXFileReference; lastKnownFileType = text; path = "PositiveFinger/Resources/positive_judge_dictionary.tsv"; sourceTree = SOURCE_ROOT; };
 		C1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PositiveFinger/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
 		C1A000000000000000000004 /* PositiveFinger/PrivacyConsent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PrivacyConsent.swift; sourceTree = SOURCE_ROOT; };
 		C1A000000000000000000005 /* PositiveFinger/PrivacyConsentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PrivacyConsentView.swift; sourceTree = SOURCE_ROOT; };
@@ -161,6 +164,7 @@
 			isa = PBXGroup;
 			children = (
 				E524E0183086FC5700C523C9 /* PositiveFinger */,
+				AAF040000000000000000011 /* positive_judge_dictionary.tsv */,
                 AAF030000000000000000013 /* StartupStill.png */,
                 AAF030000000000000000012 /* StartupPoster.png */,
                 AAF030000000000000000011 /* Startup.mp4 */,
@@ -347,6 +351,7 @@
 				E524E0213086FC5900C523C9 /* Preview Assets.xcassets in Resources */,
 				E524E01E3086FC5900C523C9 /* Assets.xcassets in Resources */,
 				D1A000000000000000000003 /* PositiveFinger/PrivacyInfo.xcprivacy in Resources */,
+				AAF040000000000000000001 /* positive_judge_dictionary.tsv in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -360,6 +365,7 @@
 				F44E9217E33673DD1BA1F95E /* PositiveFingerKeyboard/Resources/AzooKeyIcon-Regular.otf in Resources */,
 				D1A000000000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
 				D1A000000000000000000002 /* InfoPlist.xcstrings in Resources */,
+				AAF040000000000000000002 /* positive_judge_dictionary.tsv in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

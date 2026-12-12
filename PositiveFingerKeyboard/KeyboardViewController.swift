@@ -64,6 +64,7 @@ final class KeyboardViewController: UIInputViewController {
         var theme: AzooKeyTheme
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @State private var feedbackID: UUID?
+        @State private var feedbackText = PositivePraise.random()
         @State private var storageWarning = false
 
         var body: some View {
@@ -81,7 +82,7 @@ final class KeyboardViewController: UIInputViewController {
                     if storageWarning || feedbackID != nil {
                         HStack(spacing: 6) {
                             Image(systemName: storageWarning ? "exclamationmark.triangle.fill" : "sparkles")
-                            Text(storageWarning ? "ポイントを共有できません。フルアクセスを確認してください" : "前向きな表現の候補を見つけました")
+                            Text(storageWarning ? "ポイントを共有できません。フルアクセスを確認してください" : feedbackText)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
                         }
@@ -104,6 +105,8 @@ final class KeyboardViewController: UIInputViewController {
             }
             .onReceive(NotificationCenter.default.publisher(for: .positiveExpressionDetected)) { _ in
                 // A failed shared write emits its own status; do not overwrite it with success.
+                feedbackText = PositivePraise.random()
+                KeyboardFeedback<AzooKeyKeyboardViewExtension>.tabOrOtherKey()
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                     feedbackID = UUID()
                 }
@@ -131,6 +134,7 @@ final class KeyboardViewController: UIInputViewController {
     private var hostViewBottomConstraint: NSLayoutConstraint?
     private var cancellables = Set<AnyCancellable>()
     private var lastKnownContainerSize: CGSize = .zero
+    private var lastJudgmentDocumentID: UUID?
 
     // 現在のデバイス向きをWindowSceneから判定（取得不能時はUIDeviceでフォールバック）
     private func currentKeyboardOrientation() -> KeyboardOrientation {
@@ -192,6 +196,10 @@ final class KeyboardViewController: UIInputViewController {
     override func viewDidLoad() {
         debug(#function, "loadedInstanceCount:", KeyboardViewController.loadedInstanceCount)
         super.viewDidLoad()
+        // The keyboard's colors come from the theme catalog, not the host app's
+        // light/dark appearance. Forcing light avoids a black native base showing
+        // through behind pastel themes when the host app is in dark mode.
+        overrideUserInterfaceStyle = .light
         SemiStaticStates.shared.setup()
         KeyboardViewController.loadedInstanceCount += 1
         // 初期化の順序としてこの位置に置くこと
@@ -289,6 +297,7 @@ final class KeyboardViewController: UIInputViewController {
         self.view.translatesAutoresizingMaskIntoConstraints = true
         // 背景をOSネイティブにするのに必要
         host.view.backgroundColor = .clear
+        host.overrideUserInterfaceStyle = .light
 
         self.addChild(host)
         self.view.addSubview(host.view)
@@ -312,14 +321,9 @@ final class KeyboardViewController: UIInputViewController {
     private func getCurrentTheme() -> AzooKeyTheme {
         let indexManager = ThemeIndexManager.load()
         let defaultTheme = AzooKeySpecificTheme.default
-        switch traitCollection.userInterfaceStyle {
-        case .unspecified, .light:
-            return (try? indexManager.theme(at: indexManager.selectedIndex)) ?? defaultTheme
-        case .dark:
-            return (try? indexManager.theme(at: indexManager.selectedIndexInDarkMode)) ?? defaultTheme
-        @unknown default:
-            return (try? indexManager.theme(at: indexManager.selectedIndex)) ?? defaultTheme
-        }
+        // Always use the selected catalog theme. Dark-mode overrides made pastel
+        // themes fall back to the native black base in dark host apps.
+        return (try? indexManager.theme(at: indexManager.selectedIndex)) ?? defaultTheme
     }
 
     private func setupInitialKeyboardHeight() {
@@ -353,6 +357,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        lastJudgmentDocumentID = self.textDocumentProxy.documentIdentifier
         self.updateStates()
 
         // Floating Keyboardなどの一部の処理に限り、このタイミングにならないとウィンドウ幅が不明なケースが存在する
@@ -490,6 +495,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         debug("KeyboardViewController.viewWillDisappear: キーボードが閉じられます")
         KeyboardViewController.action.closeKeyboard()
+        lastJudgmentDocumentID = nil
         KeyboardViewController.variableStates.closeKeyboard()
         KeyboardViewController.loadedInstanceCount -= 1
         super.viewWillDisappear(animated)
@@ -595,6 +601,11 @@ final class KeyboardViewController: UIInputViewController {
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
 
+        let documentID = self.textDocumentProxy.documentIdentifier
+        if lastJudgmentDocumentID != documentID {
+            PositiveKeyboardTracker.shared.discardPendingText()
+            lastJudgmentDocumentID = documentID
+        }
         let left = self.textDocumentProxy.documentContextBeforeInput ?? ""
         let center = self.textDocumentProxy.selectedText ?? ""
         let right = self.textDocumentProxy.documentContextAfterInput ?? ""

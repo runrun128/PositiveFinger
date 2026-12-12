@@ -644,6 +644,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
 
         let hasSomethingChanged = a_left != b_left || a_center != b_center || a_right != b_right
         if hasSomethingChanged {
+            PositiveKeyboardTracker.shared.discardPendingText()
             dismissReportInterfacesIfNeeded(variableStates: variableStates)
         }
         let a_wholeText = a_left + a_center + a_right

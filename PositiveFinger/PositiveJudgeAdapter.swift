@@ -12,8 +12,8 @@ enum PositiveJudgeMode: String {
            let mode = PositiveJudgeMode(rawValue: raw) {
             return mode
         }
-        // TestFlight collects comparison counters while rewards still come from the legacy engine.
-        return .compare
+        // Use the morphological judge for rewards unless a debug mode was explicitly selected.
+        return .v2
     }
 }
 

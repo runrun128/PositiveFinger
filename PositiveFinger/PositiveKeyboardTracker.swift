@@ -18,12 +18,87 @@ final class PositiveKeyboardTracker {
     private var recent: [String: Date] = [:]
     private let salt = UUID().uuidString
     private var storeGeneration: String?
+    private let idleDelayNanoseconds: UInt64
+    @MainActor private var pendingText = ""
+    @MainActor private var pendingTooLong = false
+    @MainActor private var pendingTask: Task<Void, Never>?
+    private static let sentenceEndings: Set<Character> = ["。", "！", "？", ".", "!", "?", "．"]
+    private static let maximumPendingCharacters = 1024
+    private static let compositionExpiryNanoseconds: UInt64 = 8_000_000_000
 
-    init(store: PositiveActivityStore = .shared, onFeedback: @escaping () -> Void = {
+    init(store: PositiveActivityStore = .shared, idleDelayNanoseconds: UInt64 = 1_250_000_000, onFeedback: @escaping () -> Void = {
         NotificationCenter.default.post(name: .positiveExpressionDetected, object: nil)
     }) {
         self.store = store
+        self.idleDelayNanoseconds = idleDelayNanoseconds
         self.onFeedback = onFeedback
+    }
+
+    /// Only locally committed fragments are retained, and only for the current sentence.
+    @MainActor
+    func appendCommittedText(_ text: String, hasUncommittedText: Bool = false) {
+        guard consentCheck(), !sensitiveInputCheck() else {
+            discardPendingText()
+            return
+        }
+        for character in text {
+            if character.isNewline || Self.sentenceEndings.contains(character) {
+                finishPendingSentence()
+            } else if !pendingTooLong {
+                if pendingText.count < Self.maximumPendingCharacters {
+                    pendingText.append(character)
+                } else {
+                    // A truncated sentence could make a positive prefix look like a full statement.
+                    pendingText = ""
+                    pendingTooLong = true
+                }
+            }
+        }
+        updateComposition(isActive: hasUncommittedText)
+    }
+
+    @MainActor
+    func updateComposition(isActive: Bool) {
+        pendingTask?.cancel()
+        pendingTask = nil
+        guard !pendingText.isEmpty || pendingTooLong else { return }
+        guard consentCheck(), !sensitiveInputCheck() else {
+            discardPendingText()
+            return
+        }
+
+        // Uncommitted text may contain the rest of the sentence. Expire the prefix
+        // instead of awarding points while that composition is still active.
+        let delay = isActive ? Self.compositionExpiryNanoseconds : idleDelayNanoseconds
+        pendingTask = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(nanoseconds: delay)
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            if isActive {
+                self?.discardPendingText()
+            } else {
+                self?.finishPendingSentence()
+            }
+        }
+    }
+
+    @MainActor
+    func discardPendingText() {
+        pendingTask?.cancel()
+        pendingTask = nil
+        pendingText = ""
+        pendingTooLong = false
+    }
+
+    @MainActor
+    private func finishPendingSentence() {
+        let sentence = pendingText.trimmingCharacters(in: .whitespacesAndNewlines)
+        discardPendingText()
+        guard !sentence.isEmpty else { return }
+        processCommittedText(sentence)
     }
 
     @discardableResult

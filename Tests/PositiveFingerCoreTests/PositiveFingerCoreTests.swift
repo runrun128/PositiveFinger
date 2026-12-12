@@ -419,6 +419,76 @@ final class PositiveFingerCoreTests: XCTestCase {
         XCTAssertNil(fallback.judgeLabel, "200文字を超える入力はlegacyへ戻る")
     }
 
+    @MainActor
+    func testSplitSentenceIsJudgedBeforeAnyPointsAreAwarded() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = PositiveActivityStore(directory: directory)
+        let tracker = PositiveKeyboardTracker(store: store)
+        let adapter = PositiveJudgeAdapter()
+        adapter.modeProvider = { .v2 }
+        tracker.analyzer = adapter
+        tracker.consentCheck = { true }
+        tracker.sensitiveInputCheck = { false }
+
+        tracker.appendCommittedText("最高")
+        XCTAssertEqual(try store.snapshot().balance, 0)
+        tracker.appendCommittedText("だけど最悪")
+        tracker.appendCommittedText("。")
+        XCTAssertEqual(try store.snapshot().detectionCount, 0)
+
+        tracker.appendCommittedText("ありが")
+        tracker.appendCommittedText("とう\n")
+        XCTAssertEqual(try store.snapshot().balance, 5)
+        XCTAssertEqual(try store.snapshot().detectionCount, 1)
+    }
+
+    @MainActor
+    func testStandaloneCommitIsJudgedWhenInputPauses() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = PositiveActivityStore(directory: directory)
+        let feedback = expectation(description: "Standalone commit reaches the judge")
+        let tracker = PositiveKeyboardTracker(store: store, idleDelayNanoseconds: 20_000_000) {
+            feedback.fulfill()
+        }
+        let adapter = PositiveJudgeAdapter()
+        adapter.modeProvider = { .v2 }
+        tracker.analyzer = adapter
+        tracker.consentCheck = { true }
+        tracker.sensitiveInputCheck = { false }
+
+        tracker.appendCommittedText("ありがとう")
+        XCTAssertEqual(try store.snapshot().balance, 0)
+        await fulfillment(of: [feedback], timeout: 2)
+        XCTAssertEqual(try store.snapshot().balance, 5)
+    }
+
+    @MainActor
+    func testActiveCompositionAndFieldChangesPreventStaleRewards() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = PositiveActivityStore(directory: directory)
+        let tracker = PositiveKeyboardTracker(store: store, idleDelayNanoseconds: 10_000_000)
+        tracker.consentCheck = { true }
+        var sensitive = false
+        tracker.sensitiveInputCheck = { sensitive }
+
+        tracker.appendCommittedText("最高")
+        tracker.updateComposition(isActive: true)
+        try await Task.sleep(nanoseconds: 80_000_000)
+        XCTAssertEqual(try store.snapshot().detectionCount, 0)
+
+        tracker.discardPendingText()
+        tracker.appendCommittedText("ありがとう")
+        sensitive = true
+        tracker.appendCommittedText("。")
+        sensitive = false
+        tracker.appendCommittedText("。")
+        try await Task.sleep(nanoseconds: 80_000_000)
+        XCTAssertEqual(try store.snapshot().balance, 0)
+    }
+
     func testNewCharactersKeepTheirIdsAndMomIsTheStarter() throws {
         let dir = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -440,6 +510,16 @@ final class PositiveFingerCoreTests: XCTestCase {
         state = try store.snapshot()
         XCTAssertEqual(state.equipped, "momo")
         XCTAssertThrowsError(try store.equip("hana"))
+    }
+
+    func testPraiseMessagesAreGentleAndUseTheRequestedPhrase() {
+        XCTAssertEqual(PositivePraise.messages.first, "日々、ポジティブに頑張ったね🎵えらいぞっ！")
+        XCTAssertGreaterThanOrEqual(PositivePraise.messages.count, 10)
+        XCTAssertEqual(PositivePraise.message(for: 0), PositivePraise.messages[0])
+        XCTAssertEqual(PositivePraise.message(for: 1), PositivePraise.messages[1])
+        XCTAssertFalse(PositivePraise.message(for: -3).isEmpty)
+        XCTAssertTrue(PositivePraise.mvpMessage(name: "もも", points: 30).contains("もも"))
+        XCTAssertTrue(PositivePraise.roomMessage(name: "もも", place: 1).contains("もも"))
     }
 
     func testLegacySnapshotMigratesSlotsAndExchangeAddsOwnership() throws {

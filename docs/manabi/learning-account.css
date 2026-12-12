@@ -1,0 +1,178 @@
+:root {
+  color-scheme: light;
+  --pf-ink: #262139;
+  --pf-paper: #fffaeb;
+  --pf-purple: #7354d9;
+  --pf-purple-deep: #5738b3;
+  --pf-pink: #ff6e9e;
+  --pf-yellow: #ffd642;
+  --pf-line: #e5dccb;
+  --main: var(--pf-purple);
+  --main-dark: var(--pf-purple-deep);
+  --main-deep: #43268c;
+  --main-light: #f1ebff;
+  --main-mid: #d9cbfa;
+  --yellow: var(--pf-yellow);
+  --yellow-dark: #b68a12;
+  --yellow-light: #fff3bf;
+  --ink: var(--pf-ink);
+  --sub: #655c75;
+  --line: var(--pf-line);
+  --bg: var(--pf-paper);
+}
+
+html, body {
+  margin: 0;
+  background: var(--pf-paper);
+  color: var(--pf-ink);
+  font-family: ui-rounded, -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+}
+
+#learning-shell {
+  max-width: 480px;
+  margin: auto;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+#learning-shell [hidden] {
+  display: none !important;
+}
+
+#learning-shell #app {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  flex: 1;
+  background: var(--pf-paper);
+}
+
+#learning-shell .head {
+  background: var(--pf-pink);
+  color: var(--pf-ink);
+  border-bottom: 2px solid var(--pf-ink);
+}
+
+#learning-shell .head .logo .mark,
+#learning-shell .head .ptchip {
+  color: var(--pf-ink);
+  background: var(--pf-yellow);
+  border: 1.5px solid var(--pf-ink);
+}
+
+#learning-shell .head .ptchip b { color: inherit; }
+
+#learning-shell .card {
+  border: 1.5px solid var(--pf-ink);
+  box-shadow: 0 3px 0 var(--pf-ink);
+}
+
+#learning-shell .btn-main {
+  background: var(--pf-purple-deep);
+  color: #fff;
+  border: 1.5px solid var(--pf-ink);
+  box-shadow: 0 3px 0 var(--pf-ink);
+}
+
+#learning-shell :focus-visible {
+  outline: 3px solid var(--pf-purple-deep);
+  outline-offset: 3px;
+}
+
+#learning-account {
+  background: white;
+  color: var(--pf-ink);
+  border-bottom: 1px solid var(--pf-line);
+  padding: 0.65rem 0.85rem;
+  font-size: 0.85rem;
+  max-height: 48dvh;
+  overflow: auto;
+}
+
+.learning-account-links { position: relative; }
+.learning-account-links nav {
+  position: absolute;
+  display: flex;
+  gap: 0.75rem;
+  top: 0;
+  left: 0;
+}
+
+.learning-account-links a,
+.learning-directory a { color: var(--pf-purple-deep); }
+
+.learning-account-links summary { text-align: right; cursor: pointer; }
+.learning-account-panel p { margin: 0.6rem 0; line-height: 1.5; }
+.learning-account-footer { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+.learning-account-panel form { display: grid; gap: 0.75rem; }
+.learning-account-panel input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  border: 1.5px solid var(--pf-ink);
+  border-radius: 0.65rem;
+  background: white;
+  color: var(--pf-ink);
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.55rem;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.learning-account-panel button {
+  background: var(--pf-purple-deep);
+  color: white;
+  padding: 0.6rem 0.85rem;
+  border: 1.5px solid var(--pf-ink);
+  border-radius: 0.65rem;
+  box-shadow: 0 2px 0 var(--pf-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.learning-account-panel button:disabled { opacity: 0.6; }
+[data-social-logins] { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.45rem; }
+
+.learning-sign-in-intro { display: none; }
+.learning-brand {
+  margin: 0;
+  color: var(--pf-ink);
+  font-size: 1.1rem;
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  line-height: 1.02;
+}
+
+[data-learning-locked] #learning-account {
+  background: var(--pf-paper);
+  max-height: none;
+  flex: 1;
+  border: none;
+  padding: calc(1.5rem + env(safe-area-inset-top, 0px)) 1.4rem 1.5rem;
+}
+
+[data-learning-locked] .learning-sign-in-intro { display: block; }
+[data-learning-locked] .learning-account-links nav,
+[data-learning-locked] .learning-account-links summary { display: none; }
+
+[data-learning-locked] .learning-account-panel,
+.learning-directory .course {
+  display: block;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1.8px solid var(--pf-ink);
+  border-radius: 1.1rem;
+  background: white;
+  box-shadow: 0 3px 0 var(--pf-ink);
+}
+
+.learning-directory #app { overflow: auto; }
+.learning-directory main { box-sizing: border-box; padding: 1.3rem; }
+.learning-directory .course { color: var(--pf-ink); text-decoration: none; }
+.learning-directory .course:first-child { background: #ffe0ed; }
+.learning-directory .course:last-child { background: #fff0ae; }
+.learning-directory .course strong { display: block; font-size: 1.1rem; }
+.learning-directory main h1 { margin-bottom: 0; }

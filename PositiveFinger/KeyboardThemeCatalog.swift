@@ -196,8 +196,14 @@ enum KeyboardThemeStore {
     }
 
     static func resetToDefault() {
-        var manager = ThemeIndexManager.load()
-        manager.select(at: 0)
+        // Install the catalog's cream default instead of selecting the native theme,
+        // so the keyboard never falls back to a host-app black background.
+        if let spec = KeyboardThemeCatalog.spec(id: "default") {
+            try? install(spec)
+        } else {
+            var manager = ThemeIndexManager.load()
+            manager.select(at: 0)
+        }
         defaults?.set(8.0, forKey: cornerRadiusKey)
         defaults?.set("default", forKey: selectedThemeKey)
     }

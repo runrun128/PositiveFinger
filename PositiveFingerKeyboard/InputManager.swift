@@ -332,10 +332,12 @@ final class InputManager {
     /// 変換を選択した場合に呼ばれる
     @MainActor func complete(candidate: Candidate) {
         self.updateLog(candidate: candidate)
-        if !isSelected {
-            PositiveKeyboardTracker.shared.processCommittedText(candidate.text)
-        }
         self.composingText.prefixComplete(composingCount: candidate.composingCount)
+        if !isSelected {
+            PositiveKeyboardTracker.shared.appendCommittedText(
+                candidate.text, hasUncommittedText: !self.composingText.isEmpty
+            )
+        }
         self.displayedTextManager.updateComposingText(composingText: self.composingText, completedPrefix: candidate.text, isSelected: self.isSelected)
         // Input learning is disabled to keep entered text out of persistent storage.
         guard !self.composingText.isEmpty else {
@@ -360,7 +362,7 @@ final class InputManager {
         }
 
         self.updateLog(candidate: candidate)
-        PositiveKeyboardTracker.shared.processCommittedText(candidate.text)
+        PositiveKeyboardTracker.shared.appendCommittedText(candidate.text, hasUncommittedText: true)
         var composingText = self.composingText
         composingText.prefixComplete(composingCount: candidate.composingCount)
         // Input learning is disabled to keep entered text out of persistent storage.
@@ -409,14 +411,15 @@ final class InputManager {
         debug("closeKeyboard: キーボードが閉じます")
         self.kanaKanjiConverter.commitUpdateLearningData()
         self.kanaKanjiConverter.updateUserDictionaryURL(Self.sharedContainerURL, forceReload: true)
+        PositiveKeyboardTracker.shared.discardPendingText()
         self.displayedTextManager.closeKeyboard()
-        _ = self.enter()
+        _ = self.enter(trackForPositiveJudge: false)
     }
 
     /// 「現在入力中として表示されている文字列で確定する」というセマンティクスを持った操作である。
     /// - parameters:
     ///  - shouldModifyDisplayedText: DisplayedTextを操作して良いか否か。`textDidChange`などの場合は操作してはいけない。
-    @MainActor func enter(shouldModifyDisplayedText: Bool = true, requireSetResult: Bool = true) -> [ActionType] {
+    @MainActor func enter(shouldModifyDisplayedText: Bool = true, requireSetResult: Bool = true, trackForPositiveJudge: Bool = true) -> [ActionType] {
         // selectedの場合、単に変換を止める
         if isSelected {
             self.stopComposition()
@@ -451,8 +454,12 @@ final class InputManager {
         candidate.parseTemplate()
         self.updateLog(candidate: candidate)
         if shouldModifyDisplayedText {
-            PositiveKeyboardTracker.shared.processCommittedText(candidate.text)
             self.composingText.prefixComplete(composingCount: candidate.composingCount)
+            if trackForPositiveJudge {
+                PositiveKeyboardTracker.shared.appendCommittedText(
+                    candidate.text, hasUncommittedText: !self.composingText.isEmpty
+                )
+            }
             self.displayedTextManager.updateComposingText(composingText: self.composingText, completedPrefix: candidate.text, isSelected: self.isSelected)
         }
         if self.displayedTextManager.composingText.isEmpty {
@@ -465,10 +472,12 @@ final class InputManager {
     }
 
     @MainActor func insertMainDisplayText(_ text: String) {
+        PositiveKeyboardTracker.shared.discardPendingText()
         self.displayedTextManager.insertMainDisplayText(text)
     }
 
     @MainActor func deleteSelection() {
+        PositiveKeyboardTracker.shared.discardPendingText()
         // 選択部分を削除する
         self.displayedTextManager.deleteBackward(count: 1)
         // 状態をリセットする
@@ -492,8 +501,8 @@ final class InputManager {
             } else {
                 self.stopComposition()
             }
+            PositiveKeyboardTracker.shared.appendCommittedText(text)
             self.displayedTextManager.insertText(text)
-            PositiveKeyboardTracker.shared.processCommittedText(text)
             return
         }
         // 直接入力にならない場合はまず選択部分を削除する
@@ -502,6 +511,7 @@ final class InputManager {
             self.deleteSelection()
         }
         self.composingText.insertAtCursorPosition(text, inputStyle: inputStyle)
+        PositiveKeyboardTracker.shared.updateComposition(isActive: !self.composingText.isEmpty)
         debug("Input Manager input:", composingText)
         if requireSetResult {
             // 変換を実施する
@@ -519,6 +529,7 @@ final class InputManager {
     /// テキストの進行方向に削除する
     /// `ab|c → ab|`のイメージ
     @MainActor func deleteForward(count: Int, requireSetResult: Bool = true) {
+        PositiveKeyboardTracker.shared.discardPendingText()
         if count < 0 {
             return
         }
@@ -543,6 +554,7 @@ final class InputManager {
     ///   - convertTargetCount: `convertTarget`の文字数。`displayedText`の文字数ではない。
     ///   - requireSetResult: `setResult()`の呼び出しを要求するか。
     @MainActor func deleteBackward(convertTargetCount: Int, requireSetResult: Bool = true) {
+        PositiveKeyboardTracker.shared.discardPendingText()
         if convertTargetCount == 0 {
             return
         }
@@ -576,6 +588,7 @@ final class InputManager {
     /// 特定の文字まで削除する
     ///  - returns: 削除した文字列
     @MainActor func smoothDelete(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) -> String {
+        PositiveKeyboardTracker.shared.discardPendingText()
         // 選択状態ではオール削除になる
         if self.isSelected {
             let targetText = self.composingText.convertTarget
@@ -629,6 +642,7 @@ final class InputManager {
     /// テキストの進行方向に、特定の文字まで削除する
     /// 入力中はカーソルから右側を全部消す
     @MainActor func smoothDeleteForward(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) -> String {
+        PositiveKeyboardTracker.shared.discardPendingText()
         // 選択状態ではオール削除になる
         if self.isSelected {
             let targetText = self.composingText.convertTarget
@@ -676,6 +690,7 @@ final class InputManager {
 
     /// テキストの進行方向と逆に、特定の文字までカーソルを動かす
     @MainActor func smartMoveCursorBackward(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) {
+        PositiveKeyboardTracker.shared.discardPendingText()
         // 選択状態では左にカーソルを移動
         if isSelected {
             // 左にカーソルを動かす
@@ -712,6 +727,7 @@ final class InputManager {
 
     /// テキストの進行方向に、特定の文字までカーソルを動かす
     @MainActor func smartMoveCursorForward(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) {
+        PositiveKeyboardTracker.shared.discardPendingText()
         // 選択状態では最も右にカーソルを移動
         if isSelected {
             self.displayedTextManager.moveCursor(count: 1)
@@ -811,6 +827,7 @@ final class InputManager {
             let leftside = displayedTextManager.documentContextBeforeInput() ?? ""
             for count in (counts.min...counts.max).reversed() where count <= leftside.count {
                 if let replace = table[String(leftside.suffix(count))] {
+                    PositiveKeyboardTracker.shared.discardPendingText()
                     self.displayedTextManager.deleteBackward(count: count)
                     self.displayedTextManager.insertText(replace)
                     break
@@ -841,6 +858,7 @@ final class InputManager {
 
     /// キーボード経由でのカーソル移動
     @MainActor func moveCursor(count: Int, requireSetResult: Bool = true) {
+        PositiveKeyboardTracker.shared.discardPendingText()
         if self.isSelected {
             // ただ横に動かす(選択解除)
             self.displayedTextManager.moveCursor(count: 1)
@@ -978,13 +996,40 @@ final class InputManager {
         self.stopComposition()
     }
 
+    /// Small easter egg: typing the app name offers a celebratory candidate.
+    private static func isPositiveFingerEasterEgg(_ text: String) -> Bool {
+        let normalized = text
+            .replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: "　", with: "")
+            .replacingOccurrences(of: "!", with: "")
+            .replacingOccurrences(of: "！", with: "")
+            .lowercased()
+        return normalized.contains("ぽじてぃぶふぃんがー")
+            || normalized.contains("ぽじていぶふいんがー")
+            || normalized.contains("ポジティブフィンガー")
+            || normalized.contains("positivefinger")
+    }
+
     /// 変換リクエストを送信し、結果をDisplayed Textにも反映する関数
     @MainActor func setResult() {
         let inputData = composingText.prefixToCursorPosition()
         debug("InputManager.setResult: value to be input", inputData)
         let options = self.getConvertRequestOptions(inputStylePreference: inputData.input.last?.inputStyle)
         debug("InputManager.setResult: options", options)
-        let results = self.kanaKanjiConverter.requestCandidates(inputData, options: options)
+        var results = self.kanaKanjiConverter.requestCandidates(inputData, options: options)
+        if Self.isPositiveFingerEasterEgg(inputData.convertTarget) {
+            let composingCount = results.mainResults.first?.composingCount ?? .inputCount(inputData.input.count)
+            let egg = Candidate(
+                text: "ポジティブフィンガー！！！",
+                value: 1_000,
+                composingCount: composingCount,
+                lastMid: MIDData.EOS.mid,
+                data: [],
+                inputable: true,
+                isLearningTarget: false
+            )
+            results.mainResults.insert(egg, at: 0)
+        }
 
         // 表示を更新する
         if !self.isSelected {
