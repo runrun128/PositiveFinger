@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>フレンドルームへの招待 | PositiveFinger</title>
+  <style>
+    body { margin: 0; color: #261f3b; background: #fff9ed; font: 1rem/1.65 system-ui, sans-serif; }
+    main { box-sizing: border-box; width: min(100% - 2rem, 33rem); margin: clamp(2rem, 10vh, 6rem) auto; padding: clamp(1.25rem, 6vw, 2.5rem); background: white; border-radius: 1.5rem; }
+    h1 { line-height: 1.25; }
+    a, button { display: inline-block; font: inherit; font-weight: 700; color: white; background: #6046c0; padding: .7rem 1rem; border-radius: .6rem; text-decoration: none; border: 0; cursor: pointer; }
+    input { box-sizing: border-box; width: 100%; margin: .35rem 0 .75rem; padding: .65rem; border: 1px solid #7e718f; border-radius: .4rem; font: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <p>PositiveFinger</p>
+    <h1>フレンドルームへの招待</h1>
+    <p id="status" role="status">招待を確認しています。</p>
+    <div id="invitation" hidden>
+      <a id="open">アプリで開く</a>
+      <p>開けない場合は、PositiveFingerを開いて、フレンドルームの「招待から参加」にコードを貼り付けてください。</p>
+      <label for="code">招待コード</label>
+      <input id="code" readonly>
+      <button id="copy" type="button">コードをコピー</button>
+    </div>
+    <noscript><p>招待リンクをアプリのフレンドルームに貼り付けて参加できます。</p></noscript>
+  </main>
+  <script>
+    const status = document.getElementById('status');
+    const invitation = document.getElementById('invitation');
+    const code = document.getElementById('code');
+    const openLink = document.getElementById('open');
+
+    function renderInvitation() {
+      const urlCode = location.hash.slice(1) || new URLSearchParams(location.search).get('code');
+      const valid = Boolean(urlCode && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(urlCode));
+      invitation.hidden = !valid;
+      code.value = valid ? urlCode : '';
+      if (valid) {
+        openLink.href = 'positivefinger://room/join?code=' + encodeURIComponent(code.value);
+        status.textContent = 'アプリで開くと、参加するか確認できます。';
+      } else {
+        openLink.removeAttribute('href');
+        status.textContent = '招待コードが見つかりません。新しい招待リンクを送ってもらってください。';
+      }
+    }
+
+    document.getElementById('copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.value);
+        status.textContent = 'コードをコピーしました。';
+      } catch {
+        code.focus();
+        code.select();
+        status.textContent = '選択したコードをコピーしてください。';
+      }
+    });
+    window.addEventListener('hashchange', renderInvitation);
+    renderInvitation();
+  </script>
+</body>
+</html>
