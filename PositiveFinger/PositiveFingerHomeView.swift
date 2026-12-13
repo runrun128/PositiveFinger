@@ -1,22 +1,15 @@
 import SwiftUI
 import Charts
-
-enum Pop {
-    static let ink = Color(red: 0.15, green: 0.13, blue: 0.23)
-    static let paper = Color(red: 1, green: 0.98, blue: 0.92)
-    static let pink = Color(red: 1, green: 0.43, blue: 0.62)
-    static let yellow = Color(red: 1, green: 0.84, blue: 0.26)
-    static let purple = Color(red: 0.45, green: 0.33, blue: 0.85)
-    static let colors: [Color] = [pink, Color(red: 0.48, green: 0.78, blue: 1), yellow,
-                                   Color(red: 0.44, green: 0.83, blue: 0.68), Color(red: 0.75, green: 0.63, blue: 1), Color(red: 1, green: 0.67, blue: 0.43),
-                                   Color(red: 0.55, green: 0.82, blue: 0.98), Color(red: 1, green: 0.58, blue: 0.75),
-                                   Color(red: 0.98, green: 0.79, blue: 0.28), Color(red: 0.96, green: 0.92, blue: 0.84)]
-    static let names = ["もも", "ソーダ", "レモン", "ミント", "ライラック", "ピーチ", "そら", "はな", "ゆず", "もち"]
-    static let notes = ["のんびり、きみのペースで。", "ちょっとひと息、しゅわっと。", "小さなできたを、ひとつずつ。", "いつものことばに、深呼吸。", "今日はどんなことばに会える？", "ありがとうって、あったかい。", "雲よりも高く、気分は晴れ。", "小さな花を、毎日に。", "すっぱくても、あったかい。", "ふわふわ、やさしい手ざわり。"]
-    static func index(_ id: String) -> Int { PositiveActivityStore.characters.firstIndex(of: id) ?? 0 }
-}
+import CoreImage.CIFilterBuiltins
+import UIKit
 
 struct PositiveFingerHomeView: View {
+    var route: Binding<PositiveFingerRoute?> = .constant(nil)
+    private enum CredentialField: Hashable { case email, password }
+    @FocusState private var credentialField: CredentialField?
+    @State private var showPassword = false
+    @State private var showingKeyboardPreferences = false
+    @State private var friendInvite: UUID?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var cloud = PositiveCloud.shared
@@ -36,11 +29,14 @@ struct PositiveFingerHomeView: View {
     @State private var titleChoice = "none"
     @State private var profileMessage: String?
     @State private var confirmingAccountDeletion = false
+    @State private var confirmingHistoryDeletion = false
+    @State private var dataMessage: String?
     @State private var deletingAccount = false
     @State private var showingNotifications = false
     @State private var showingRanking = false
     @State private var showingFriendRoom = false
     @State private var collectionMode = 0
+    @State private var choosingCompanion = false
     @State private var wordCategory = "すべて"
     @State private var readAnnouncementIDs: Set<String> = []
     #if DEBUG
@@ -56,11 +52,12 @@ struct PositiveFingerHomeView: View {
     var body: some View {
         Group {
             if !cloud.signedIn { welcome }
-            else if cloud.state == nil { connectionScreen }
+            else if cloud.state == nil { connectionScreen.transition(.opacity) }
             else if cloud.state?.profile.nickname_set != true { nicknameSetup }
-            else { appTabs }
+            else { appTabs.transition(.opacity) }
         }
         .tint(Pop.purple).preferredColorScheme(.light)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: cloud.state != nil)
         .onAppear {
             // PositiveFinger deliberately starts with manual conversion, including existing installs.
             let defaults = UserDefaults(suiteName: PositiveActivityStore.appGroupID)
@@ -81,10 +78,22 @@ struct PositiveFingerHomeView: View {
             Task { await cloud.sync(); refresh() }
         }
         .onReceive(cloud.$state) { _ in refresh(); loadReadAnnouncements(); reconcileKeyboardTheme() }
-        .onChange(of: cloud.signedIn) { value in if !value { showingCloudAccount=false; showingRanking=false; showingNotifications=false; reveal=nil; nickname=""; password=""; tab=0 } }
+        .onAppear { handleRoute() }
+        .onChange(of: route.wrappedValue) { handleRoute() }
+        .onChange(of: cloud.state?.profile.nickname_set) { handleRoute() }
+        .onChange(of: cloud.signedIn) { value in if !value { showingCloudAccount=false; showingRanking=false; showingNotifications=false; showingFriendRoom=false; friendInvite=nil; reveal=nil; nickname=""; password=""; tab=0 } }
         .sheet(isPresented: $showingNotifications) { notifications }
         .sheet(isPresented: $showingRanking) { ranking }
-        .sheet(isPresented: $showingFriendRoom) { FriendRoomView(cloud: cloud) }
+        .sheet(isPresented: $showingFriendRoom, onDismiss: { friendInvite = nil }) {
+            FriendRoomView(cloud: cloud, invite: $friendInvite)
+        }
+        .sheet(isPresented: $showingKeyboardPreferences) {
+            NavigationStack {
+                Form { keyboardSettingsSection }
+                    .navigationTitle("キーボード設定")
+                    .toolbar { Button("閉じる") { showingKeyboardPreferences = false } }
+            }
+        }
         .sheet(isPresented: $showingCloudAccount) { cloudAccount }
         .alert("お知らせ", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("OK", role: .cancel) { error = nil }
@@ -100,8 +109,32 @@ struct PositiveFingerHomeView: View {
             }
         }
         .sheet(isPresented: $showPrivacyPolicy) { PrivacyPolicyView() }
+        .sensoryFeedback(.success, trigger: reveal) { _, new in new != nil }
         .sheet(item: Binding(get: { reveal.map { Prize(id: $0) } }, set: { reveal = $0?.id })) { prize in
             prizeView(prize.id).presentationDetents([.medium, .large])
+        }
+    }
+
+    private func handleRoute() {
+        switch route.wrappedValue {
+        case .keyboardSettings:
+            showingKeyboardPreferences = true
+            route.wrappedValue = nil
+        case .companions:
+            guard cloud.state?.profile.nickname_set == true else { return }
+            tab = 2
+            collectionMode = 0
+            route.wrappedValue = nil
+        case .friendInvite(let code):
+            guard cloud.state?.profile.nickname_set == true else { return }
+            showingCloudAccount = false
+            showingNotifications = false
+            showingRanking = false
+            friendInvite = code
+            showingFriendRoom = true
+            route.wrappedValue = nil
+        case nil:
+            break
         }
     }
 
@@ -234,7 +267,7 @@ struct PositiveFingerHomeView: View {
                         Text("ごほうびを選ぶ →").font(.caption)
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(16).popPanel(Pop.yellow.opacity(0.4))
                 }
-            }.buttonStyle(.plain)
+            }.buttonStyle(PositivePressStyle())
             Text("アプリ内専用ポイントです。現金・ギフト券への交換はまだありません。")
                 .font(.caption2).foregroundStyle(.secondary)
         }
@@ -294,10 +327,15 @@ struct PositiveFingerHomeView: View {
                 }.frame(maxWidth: 245).padding(26)
             }.frame(height: 365)
             Button(action: draw) {
-                HStack { Text(drawing ? "ころころ…" : "1回まわす").font(.headline); Spacer(); Text("25 pt").font(.headline) }
+                HStack {
+                    Text(drawing ? "抽選結果を読み込み中…" : cloud.hasPendingDraw ? "抽選結果を確認" : "1回まわす").font(.headline)
+                    Spacer()
+                    if !cloud.hasPendingDraw { Text("25 pt").font(.headline) }
+                }
                     .padding(20).foregroundStyle(.white).popPanel(Pop.purple, radius: 20)
-            }.disabled(drawing || snapshot.balance < 25)
-                .opacity(snapshot.balance < 25 ? 0.5 : 1)
+            }.buttonStyle(PositivePressStyle())
+                .disabled(drawing || cloud.busy || (!cloud.hasPendingDraw && snapshot.balance < 25))
+                .opacity(!cloud.hasPendingDraw && snapshot.balance < 25 ? 0.5 : 1)
             Text(snapshot.balance < 25 ? "あと \(25 - snapshot.balance) pt でまわせるよ。" : "いま \(snapshot.balance) pt ／ 1回 25 pt")
                 .font(.subheadline.bold()).frame(maxWidth: .infinity)
             Text("全10種・各10%。重複あり。出会った相棒はずかんに残ります。ポイントの購入はありません。")
@@ -329,7 +367,7 @@ struct PositiveFingerHomeView: View {
                 ForEach(Array(PositiveActivityStore.characters.enumerated()), id: \.element) { i, id in
                     let unlocked = PositiveActivityStore.freeCharacters.contains(id) || snapshot.collection[id, default: 0] > 0
                     Button {
-                        do { try store.equip(id); refresh() } catch { self.error = "相棒を選べませんでした。" }
+                        chooseCompanion(id)
                     } label: {
                         VStack(spacing: 8) {
                             HStack(spacing: 6) {
@@ -347,10 +385,38 @@ struct PositiveFingerHomeView: View {
                             Text(unlocked ? Pop.names[i] : "？？？").font(.headline)
                             Text(id == "momo" ? "はじめの相棒" : unlocked ? "\(snapshot.collection[id, default: 0])回出会った" : "カプセルで出会おう").font(.caption2)
                         }.padding(14).frame(maxWidth: .infinity).popPanel(unlocked ? Pop.colors[i].opacity(0.24) : .white, radius: 22)
-                    }.buttonStyle(.plain).disabled(!unlocked)
+                    }.buttonStyle(PositivePressStyle()).disabled(!unlocked || choosingCompanion || cloud.busy)
                 }
             }
         }
+    }
+
+    private func chooseCompanion(_ id: String) {
+        guard !choosingCompanion, cloud.state?.profile.equipped_character != id else { return }
+        choosingCompanion = true
+        Task {
+            defer { choosingCompanion = false }
+            do {
+                try await equipCompanion(id)
+            } catch { self.error = error.localizedDescription }
+        }
+    }
+
+    private func equipCompanion(_ id: String) async throws {
+        guard let userID = cloud.state?.profile.id else {
+            throw PositiveCloud.CloudError.text("ログインしてください。")
+        }
+        try await cloud.equip(slot: "character", itemID: id)
+        guard cloud.signedIn, cloud.state?.profile.id == userID else {
+            throw PositiveCloud.CloudError.text("アカウントが切り替わりました。")
+        }
+        // If another sync is running, use the local inventory when it already has this companion.
+        let updated = try store.snapshot()
+        if updated.equipped != id,
+           PositiveActivityStore.freeCharacters.contains(id) || updated.collection[id, default: 0] > 0 {
+            try store.equip(id)
+        }
+        refresh()
     }
 
     private var wordBook: some View {
@@ -386,7 +452,7 @@ struct PositiveFingerHomeView: View {
                                 .background(wordCategory == category ? Pop.purple : Color.white, in: Capsule())
                                 .overlay(Capsule().stroke(Pop.ink.opacity(wordCategory == category ? 0 : 0.1)))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PositivePressStyle())
                     }
                 }
             }
@@ -414,8 +480,7 @@ struct PositiveFingerHomeView: View {
     }
 
     private var todayWord: PositiveWordEntry {
-        let day = Int(serverDay.replacingOccurrences(of: "-", with: "")) ?? 0
-        return PositiveWordBook.entries[day % PositiveWordBook.entries.count]
+        PositiveWordBook.word(on: Date())
     }
 
     private var filteredWords: [PositiveWordEntry] {
@@ -454,49 +519,7 @@ struct PositiveFingerHomeView: View {
                 .padding(16)
                 .background(Pop.yellow.opacity(0.2), in: RoundedRectangle(cornerRadius: 20))
 
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("きょうのミッション").font(.title3.bold())
-                        Spacer()
-                        Text("最大 30 pt")
-                            .font(.caption.bold())
-                            .foregroundStyle(Pop.purple)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(Pop.purple.opacity(0.1), in: Capsule())
-                    }
-                    ForEach(["first_word", "five_words"], id: \.self) { id in
-                        let target = id == "first_word" ? 1 : 5
-                        let reward = id == "first_word" ? 10 : 20
-                        let count = state.wallet.earned_day == serverDay ? state.wallet.daily_earned / 5 : 0
-                        let claimed = state.missions.contains(id)
-                        HStack(spacing: 12) {
-                            Image(systemName: claimed ? "checkmark.circle.fill" : "bubble.left.and.bubble.right.fill")
-                                .font(.title3)
-                                .foregroundStyle(Pop.purple)
-                                .frame(width: 38, height: 38)
-                                .background(Pop.purple.opacity(0.1), in: Circle())
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("ことばを\(target)回届けよう").font(.subheadline.bold())
-                                HStack(spacing: 8) {
-                                    ProgressView(value: Double(min(count, target)), total: Double(target))
-                                        .tint(Pop.purple)
-                                    Text("\(min(count, target))/\(target)")
-                                        .font(.caption.monospacedDigit())
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            Button(claimed ? "受取済み" : "+\(reward) pt") { cloudAction("mission", item: id) }
-                                .font(.caption.bold())
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 9)
-                                .background(claimed ? Color.gray.opacity(0.12) : Pop.yellow, in: Capsule())
-                                .disabled(cloud.busy || claimed || count < target)
-                        }
-                        .padding(12)
-                        .background(Pop.paper, in: RoundedRectangle(cornerRadius: 16))
-                    }
-                }
+                dailyMissions
 
                 VStack(spacing: 10) {
                     Button { showingRanking = true } label: {
@@ -512,24 +535,22 @@ struct PositiveFingerHomeView: View {
                         .padding(14)
                         .background(Pop.paper, in: RoundedRectangle(cornerRadius: 16))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PositivePressStyle())
 
                     Button { showingFriendRoom = true } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "person.2.fill").font(.title3).foregroundStyle(Pop.purple)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("フレンドルーム").font(.subheadline.bold())
-                                Text("今日のMVPと、3位までのメッセージ").font(.caption).foregroundStyle(.secondary)
+                                Text("リンクやQRで招待して、きょうのことばを競おう").font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Text("試作").font(.caption2.bold()).padding(.horizontal, 8).padding(.vertical, 4)
-                                .background(Pop.purple.opacity(0.1), in: Capsule())
                             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
                         }
                         .padding(14)
                         .background(Pop.purple.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PositivePressStyle())
                 }
             }
             if !snapshot.cloudEvents.isEmpty { Label("ポイントを同期しています", systemImage: "arrow.triangle.2.circlepath").font(.caption).foregroundStyle(.secondary) }
@@ -539,6 +560,58 @@ struct PositiveFingerHomeView: View {
         .background(.white, in: RoundedRectangle(cornerRadius: 24))
         .overlay(RoundedRectangle(cornerRadius: 24).stroke(Pop.ink.opacity(0.06)))
     }
+    private var dailyMissions: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("きょうのミッション").font(.title3.bold())
+            Text("毎日0時（日本時間）に2つのミッションが選ばれます。")
+                .font(.caption).foregroundStyle(.secondary)
+            if let missions = cloud.dailyMissions, missions.day == serverDay {
+                ForEach(missions.items) { mission in
+                    missionRow(mission, day: missions.day)
+                }
+            } else if let message = cloud.missionsMessage {
+                Text(message).font(.caption).foregroundStyle(.secondary)
+                Button("読み込み直す") { Task { await cloud.sync() } }
+            } else {
+                PositiveSkeleton(rows: 2, label: "ミッションを読み込み中")
+            }
+        }
+    }
+
+    private func missionRow(_ mission: PFDailyMissions.Mission, day: String) -> some View {
+        let progress = min(mission.progress, mission.target)
+        let muted = mission.claimed || mission.limit_reached
+        let status = mission.claimed ? "受取済み" : muted ? "本日終了" : mission.ready ? "+\(mission.reward) ptを受け取る" : "達成前"
+        return VStack(alignment: .leading, spacing: 8) {
+            Label(mission.title, systemImage: mission.claimed ? "checkmark.circle.fill" : "flag.fill")
+                .font(.subheadline.bold())
+                .foregroundStyle(mission.claimed ? .secondary : Pop.ink)
+            Text(mission.detail).font(.caption).foregroundStyle(.secondary)
+            HStack {
+                ProgressView(value: Double(progress), total: Double(mission.target))
+                    .tint(mission.claimed ? .gray : Pop.purple)
+                Text("\(progress)/\(mission.target)").font(.caption.monospacedDigit())
+            }
+            Button {
+                Task {
+                    do { try await cloud.claimDailyMission(id: mission.id, day: day); refresh() }
+                    catch { self.error = error.localizedDescription }
+                }
+            } label: {
+                Text(status).font(.caption.bold())
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(mission.ready ? Pop.yellow : .gray.opacity(0.14), in: Capsule())
+            }
+            .buttonStyle(PositivePressStyle())
+            .disabled(cloud.busy || !mission.ready)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(mission.ready ? Pop.yellow.opacity(0.12) : Pop.paper, in: RoundedRectangle(cornerRadius: 16))
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: mission.claimed)
+        .sensoryFeedback(.success, trigger: mission.claimed) { old, new in !old && new }
+    }
+
     private var serverDay: String {
         var calendar = Calendar(identifier:.gregorian); calendar.timeZone = TimeZone(identifier:"Asia/Tokyo")!
         let p = calendar.dateComponents([.year,.month,.day],from:Date())
@@ -553,12 +626,45 @@ struct PositiveFingerHomeView: View {
                     Button("同期し直す") { Task { await cloud.sync(); refresh(); cloud.startLive() } }
                     Button("ログアウト",role:.destructive) { cloud.signOut(); refresh() }
                 }
-            }.navigationTitle("アカウント").toolbar { Button("閉じる") { showingCloudAccount=false } }
+                linkedAccountsSection
+                Section { NavigationLink("データ管理・削除") { dataManagement } }
+            }
+            .task {
+                await cloud.loadProviders()
+                await cloud.loadIdentityProviders()
+            }
+            .navigationTitle("アカウント").toolbar { Button("閉じる") { showingCloudAccount=false } }
         }
     }
+    private var linkedAccountsSection: some View {
+        Section("アカウント連携") {
+            Text("今のアカウントにログイン方法を追加します。ポイントと相棒はそのまま使えます。")
+                .font(.caption).foregroundStyle(.secondary)
+            ForEach(["apple", "google"], id: \.self) { provider in
+                let title = provider == "apple" ? "Apple" : "Google"
+                if cloud.identityProviders.contains(provider) {
+                    Label(title + "と連携済み", systemImage: "checkmark.circle.fill")
+                } else if cloud.providers.contains(provider) {
+                    Button(title + "を連携する") { cloud.linkIdentity(provider: provider) }
+                        .disabled(cloud.busy)
+                }
+            }
+            if let message = cloud.identityMessage {
+                Text(message).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
     private func authenticate(_ signUp: Bool) {
-        let value=password; password=""
-        Task { await cloud.authenticate(email:email,password:value,signUp:signUp); refresh(); if cloud.state != nil { showingCloudAccount=false } }
+        guard canAuthenticate else { return }
+        credentialField = nil
+        let value = password
+        Task {
+            await cloud.authenticate(email: email, password: value, signUp: signUp)
+            if cloud.signedIn || cloud.confirmationEmail != nil { password = "" }
+            if cloud.state != nil { showingCloudAccount = false }
+            refresh()
+        }
     }
     private func cloudAction(_ action:String, item:String? = nil) {
         Task {
@@ -592,48 +698,160 @@ struct PositiveFingerHomeView: View {
         }
     }
 
+    private var canAuthenticate: Bool {
+        let parts = email.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "@", omittingEmptySubsequences: false)
+        return !cloud.busy && parts.count == 2 && parts.allSatisfy { !$0.isEmpty && !$0.contains(where: \.isWhitespace) }
+            && password.count >= (signingUp ? 8 : 1)
+    }
+
     private var welcome: some View {
         ScrollView {
-            VStack(alignment:.leading,spacing:24) {
-                Text("POSITIVE FINGER").font(.system(.caption,design:.rounded).bold()).tracking(3)
-                HStack { Text("いつものことばに、\n小さなごほうび。").font(.system(size:30,weight:.black,design:.rounded)); Spacer() }
-                Companion(index:0).frame(height:130).frame(maxWidth:.infinity)
-                Picker("アカウント",selection:$signingUp) { Text("ログイン").tag(false); Text("新規登録").tag(true) }.pickerStyle(.segmented)
-                VStack(alignment:.leading,spacing:16) {
-                    Text("メールアドレス").font(.caption.bold())
-                    TextField("メールアドレスを入力",text:$email).textContentType(.username).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled().padding(14).background(Pop.paper,in:RoundedRectangle(cornerRadius:12))
-                    Text("例：you@example.com").font(.caption2).foregroundStyle(.secondary)
-                    Text("パスワード").font(.caption.bold())
-                    SecureField(signingUp ? "8文字以上" : "パスワード",text:$password).textContentType(signingUp ? .newPassword : .password).padding(14).background(Pop.paper,in:RoundedRectangle(cornerRadius:12))
-                    Button { authenticate(signingUp) } label: {
-                        HStack { Spacer(); if cloud.busy { ProgressView().tint(.white) }; Text(signingUp ? "アカウントを作成" : "ログイン").font(.headline); Spacer() }.padding(17)
-                    }.foregroundStyle(.white).background(Pop.purple,in:RoundedRectangle(cornerRadius:15))
-                        .disabled(cloud.busy || email.trimmingCharacters(in:.whitespaces).isEmpty || password.count < (signingUp ? 8 : 1))
-                    if signingUp { Text("確認メールが届いたら、メール内のリンクを開いてログインしてください。").font(.caption).foregroundStyle(.secondary) }
-                    if !cloud.providers.isEmpty {
-                        HStack { Rectangle().frame(height:1); Text("または").fixedSize(); Rectangle().frame(height:1) }.font(.caption).foregroundStyle(.secondary)
-                        ForEach(cloud.providers,id:\.self) { provider in
-                            Button { cloud.signIn(provider:provider) } label: {
-                                HStack { if provider == "apple" { Image(systemName:"apple.logo") }; Text(provider == "apple" ? "Appleで続ける" : provider == "google" ? "Googleで続ける" : "LINEで続ける"); Spacer(); Image(systemName:"arrow.up.forward") }.font(.subheadline.bold()).padding(16).overlay(RoundedRectangle(cornerRadius:12).stroke(Pop.ink.opacity(0.18)))
-                            }.disabled(cloud.busy)
-                        }
+            VStack(alignment: .leading, spacing: 18) {
+                Text("POSITIVE FINGER").font(.caption.bold()).tracking(3)
+                Text(signingUp ? "アカウントを作る" : "おかえりなさい")
+                    .font(.system(size: 30, weight: .black, design: .rounded))
+                    .accessibilityAddTraits(.isHeader)
+                Text("いつものことばに、小さなごほうび。").foregroundStyle(.secondary)
+                if case .friendInvite = route.wrappedValue {
+                    Label("ログインすると招待されたルームに参加できます。", systemImage: "person.2")
+                        .font(.subheadline)
+                }
+                Picker("アカウント", selection: $signingUp) {
+                    Text("ログイン").tag(false)
+                    Text("新規登録").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .disabled(cloud.busy)
+                .onChange(of: signingUp) { _ in
+                    cloud.clearAuthNotice()
+                    password = ""
+                    showPassword = false
+                }
+
+                if cloud.confirmationEmail == nil { socialSignIn }
+                if let address = cloud.confirmationEmail {
+                    confirmationForm(address)
+                } else {
+                    credentialsForm
+                }
+                if let message = cloud.message {
+                    Text(message).font(.subheadline).foregroundStyle(Pop.purple)
+                        .accessibilityAddTraits(.updatesFrequently)
+                }
+            }
+            .padding(24)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(Pop.paper)
+        .foregroundStyle(Pop.ink)
+    }
+
+    @ViewBuilder
+    private var socialSignIn: some View {
+        if !cloud.providers.isEmpty {
+            Text("またはメールアドレスで続ける").font(.caption).foregroundStyle(.secondary)
+            ForEach(cloud.providers, id: \.self) { provider in
+                Button {
+                    credentialField = nil
+                    cloud.clearAuthNotice()
+                    cloud.signIn(provider: provider)
+                } label: {
+                    HStack {
+                        Text(provider == "apple" ? "Appleで続ける" : provider == "google" ? "Googleで続ける" : "LINEで続ける")
+                        Spacer()
+                        Image(systemName: "arrow.up.forward")
                     }
-                    if let message=cloud.message { Text(message).font(.subheadline).foregroundStyle(Pop.purple).accessibilityAddTraits(.updatesFrequently) }
-                }.padding(22).background(.white,in:RoundedRectangle(cornerRadius:24))
-                Text("ご利用にはアカウントが必要です。ポイントや相棒を安全に共有します。入力した文章は保存・送信しません。").font(.caption).foregroundStyle(.secondary).lineSpacing(4)
-            }.padding(24)
-        }.background(Pop.paper).foregroundStyle(Pop.ink)
+                    .font(.subheadline.bold()).padding(14)
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Pop.ink.opacity(0.18)))
+                }
+                .disabled(cloud.busy)
+            }
+        }
+    }
+
+    private var credentialsForm: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("メールアドレス").font(.caption.bold())
+            TextField("you@example.com", text: $email)
+                .textContentType(.username).keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .focused($credentialField, equals: .email)
+                .submitLabel(.next).onSubmit { credentialField = .password }
+                .padding(14).background(Pop.paper, in: RoundedRectangle(cornerRadius: 12))
+            Text("パスワード").font(.caption.bold())
+            HStack {
+                Group {
+                    if showPassword { TextField("パスワード", text: $password) }
+                    else { SecureField("パスワード", text: $password) }
+                }
+                .textContentType(signingUp ? .newPassword : .password)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .focused($credentialField, equals: .password)
+                .submitLabel(.go).onSubmit { authenticate(signingUp) }
+                Button { showPassword.toggle() } label: {
+                    Image(systemName: showPassword ? "eye.slash" : "eye")
+                }
+                .buttonStyle(PositivePressStyle())
+                .accessibilityLabel(showPassword ? "パスワードを隠す" : "パスワードを表示")
+            }
+            .padding(14).background(Pop.paper, in: RoundedRectangle(cornerRadius: 12))
+            if signingUp {
+                Text("8文字以上。登録後にメールアドレスを確認します。").font(.caption).foregroundStyle(.secondary)
+            }
+            Button { authenticate(signingUp) } label: {
+                HStack {
+                    if cloud.busy { ProgressView().tint(.white) }
+                    Text(signingUp ? "アカウントを作成" : "ログイン").font(.headline)
+                }
+                .frame(maxWidth: .infinity).padding(15)
+                .foregroundStyle(.white)
+                .background(canAuthenticate ? Pop.purple : .gray, in: RoundedRectangle(cornerRadius: 15))
+            }
+            .disabled(!canAuthenticate)
+
+        }
+        .padding(18).background(.white, in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    private func confirmationForm(_ address: String) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label("確認メールを開いてください", systemImage: "envelope.badge").font(.headline)
+            Text(address).font(.subheadline.bold()).textSelection(.enabled)
+            Text("メール内のリンクを開いたあと、このアプリに戻ってログインしてください。")
+                .font(.subheadline).foregroundStyle(.secondary)
+            Button("ログインに進む") { signingUp = false }
+                .buttonStyle(.borderedProminent)
+                .disabled(cloud.busy)
+            Button("確認メールを再送") {
+                Task { await cloud.resendConfirmation(to: address) }
+            }
+            .disabled(cloud.busy)
+            Button("メールアドレスを修正") { cloud.clearAuthNotice(); credentialField = .email }
+                .disabled(cloud.busy)
+        }
+        .padding(18).frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white, in: RoundedRectangle(cornerRadius: 24))
     }
     private var connectionScreen: some View {
-        VStack(spacing:22) {
-            Image(systemName:"cloud").font(.system(size:44)).foregroundStyle(Pop.purple)
-            Text("アカウントを確認しています").font(.title3.bold())
-            if let message=cloud.message { Text(message).font(.subheadline).multilineTextAlignment(.center) }
-            else { ProgressView() }
-            Button("もう一度接続する") { Task { await cloud.sync(); refresh() } }.disabled(cloud.busy)
-            Button("別のアカウントでログイン") { cloud.signOut() }
-        }.padding(28).frame(maxWidth:.infinity,maxHeight:.infinity).background(Pop.paper)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if let message = cloud.message {
+                    Label("接続できませんでした", systemImage: "cloud.slash").font(.title2.bold())
+                    Text(message).font(.subheadline).foregroundStyle(.secondary)
+                    Button("もう一度接続する") { Task { await cloud.sync(); refresh() } }
+                        .buttonStyle(.borderedProminent).disabled(cloud.busy)
+                    Button("別のアカウントでログイン") { cloud.signOut() }
+                } else {
+                    Text("ホームを準備しています").font(.title2.bold())
+                    PositiveSkeleton(rows: 4, label: "ホームを読み込み中")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
+        }
+        .background(Pop.paper)
     }
+
     private var nicknameSetup: some View {
         NavigationStack {
             Form {
@@ -676,33 +894,60 @@ struct PositiveFingerHomeView: View {
                 Text("参加中はニックネームと累計のことばポイントを公開します。テスト付与やチェックイン分は順位に含めません。").font(.caption)
             }
             Section { Button("変更を保存") { saveProfile() }.disabled(cloud.busy || !validNickname) }
-            Section("アカウント") {
-                Button("アカウントを削除", role: .destructive) { confirmingAccountDeletion = true }
-                    .disabled(cloud.busy || deletingAccount)
-                Text("サーバー上のアカウント、ポイント、購入・獲得履歴、所有アイテム、ランキング情報を削除します。端末内の記録も削除されます。キーボードの追加と音などの端末設定は残ります。")
-                    .font(.caption)
-            }
+            Section { NavigationLink("データ管理・削除") { dataManagement } }
             if let profileMessage { Text(profileMessage).font(.caption) }
         }
         .navigationTitle("マイページ")
         .onAppear { loadProfileDraft() }
+    }
+
+    private var dataManagement: some View {
+        Form {
+            Section("このiPhone") {
+                Text("検出回数とことばの記録を消去します。ポイントや購入履歴は保持されます。")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button("このiPhoneの検出記録を消去", role: .destructive) { confirmingHistoryDeletion = true }
+                    .disabled(deletingAccount || snapshot.detectionCount == 0)
+            }
+            Section("アカウントとクラウド") {
+                Text("アカウント、ポイント、相棒、購入・獲得履歴、学習記録、ランキング掲載、ルームの参加情報を削除します。自分が作ったルームも削除されます。")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button(deletingAccount ? "削除しています…" : "アカウントを削除", role: .destructive) {
+                    confirmingAccountDeletion = true
+                }
+                .disabled(cloud.busy || deletingAccount)
+                if deletingAccount { ProgressView().accessibilityLabel("アカウントを削除しています") }
+            }
+            if let dataMessage { Text(dataMessage).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
+        }
+        .navigationTitle("データ管理")
+        .confirmationDialog("このiPhoneの検出記録を消去しますか？", isPresented: $confirmingHistoryDeletion, titleVisibility: .visible) {
+            Button("検出記録を消去", role: .destructive) {
+                do {
+                    try store.eraseDetectionHistory()
+                    refresh()
+                    dataMessage = "検出記録を消去しました。"
+                } catch { dataMessage = "検出記録を消去できませんでした。" }
+            }
+            Button("キャンセル", role: .cancel) {}
+        }
         .confirmationDialog("アカウントを削除しますか？", isPresented: $confirmingAccountDeletion, titleVisibility: .visible) {
-            Button("削除する", role: .destructive) {
+            Button("アカウントとデータを削除", role: .destructive) {
                 deletingAccount = true
+                dataMessage = nil
                 Task {
                     defer { deletingAccount = false }
-                    do {
-                        try await cloud.deleteAccount()
-                    } catch {
-                        profileMessage = error.localizedDescription
+                    do { try await cloud.deleteAccount() }
+                    catch {
+                        if cloud.signedIn { dataMessage = error.localizedDescription }
+                        else { self.error = error.localizedDescription }
                     }
                 }
             }
-            Button("キャンセル", role: .cancel) { }
-        } message: {
-            Text("この操作は元に戻せません。ログインにも使えなくなります。")
-        }
+            Button("キャンセル", role: .cancel) {}
+        } message: { Text("この操作は元に戻せません。ログインにも使えなくなります。") }
     }
+
     private var appearance: some View {
         Form {
             Section("ルーム") {
@@ -772,7 +1017,8 @@ struct PositiveFingerHomeView: View {
                         ForEach(Array(board.entries.enumerated()),id:\.offset) { _,entry in rankingRow(entry) }
                     }
                 } else if let message=cloud.message { Text(message); Button("再読み込み") { Task { await cloud.loadLeaderboard() } } }
-                else { ProgressView("ランキングを読み込んでいます") }
+                else if let message = cloud.message { Text(message).font(.caption) }
+                else { PositiveSkeleton(rows: 4, label: "ランキングを読み込み中") }
             }.navigationTitle("ランキング").toolbar { Button("閉じる") { showingRanking=false } }
                 .task { await cloud.loadLeaderboard() }.refreshable { await cloud.loadLeaderboard() }
         }
@@ -785,6 +1031,51 @@ struct PositiveFingerHomeView: View {
         }.padding(.vertical,6).accessibilityElement(children:.combine)
     }
 
+    private var keyboardSettingsSection: some View {
+        Section("キーボード") {
+            NavigationLink("キーボードの追加・使い方") { keyboardSetupContent }
+            Picker("日本語キーボード", selection: Binding(
+                get: { KeyboardLayoutPreferences.japanese },
+                set: { KeyboardLayoutPreferences.japanese = $0 }
+            )) {
+                Text("フリック").tag(KeyboardLayoutPreferences.Layout.flick)
+                Text("ローマ字（タップ）").tag(KeyboardLayoutPreferences.Layout.qwerty)
+            }
+            .pickerStyle(.segmented)
+            Text("ローマ字を選ぶと、英語キーボードと同じQWERTY配列で、キーをタップして日本語を入力できます。変更後はキーボードを一度切り替えてください。")
+                .font(.caption).foregroundStyle(.secondary)
+            Picker("英語キーボード", selection: Binding(
+                get: { KeyboardLayoutPreferences.english },
+                set: { KeyboardLayoutPreferences.english = $0 }
+            )) {
+                Text("QWERTY").tag(KeyboardLayoutPreferences.Layout.qwerty)
+                Text("フリック").tag(KeyboardLayoutPreferences.Layout.flick)
+            }
+            .pickerStyle(.segmented)
+            Toggle("タイプ音", isOn: Binding(
+                get: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.bool(forKey: "sound_enable_setting") ?? false },
+                set: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.set($0, forKey: "sound_enable_setting"); refresh() }
+            ))
+            Text("入力・削除・確定に合わせてキーの音が鳴ります。音量や消音設定によっては鳴らないことがあります。")
+                .font(.caption).foregroundStyle(.secondary)
+            Toggle("キーの振動", isOn: Binding(
+                get: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.bool(forKey: "enable_key_haptics") ?? false },
+                set: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.set($0, forKey: "enable_key_haptics"); refresh() }
+            ))
+            Text("振動にはキーボードの「フルアクセスを許可」が必要です。オンにしても振動しない場合は、iPhoneの設定 → 一般 → キーボード → キーボード → ポジティブフィンガー でフルアクセスを確認してください。")
+                .font(.caption2).foregroundStyle(.secondary)
+            Toggle("入力中の自動変換", isOn: Binding(
+                get: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.bool(forKey: "live_conversion") ?? false },
+                set: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.set($0, forKey: "live_conversion"); refresh() }
+            ))
+            Text("オフなら、候補をタップしたときに漢字へ変換します。変更後は入力を確定し、キーボードを切り替えてください。").font(.caption)
+            Toggle("検出時のメッセージ", isOn: Binding(get: { snapshot.settings.feedbackEnabled }, set: {
+                var settings = snapshot.settings; settings.feedbackEnabled = $0; save(settings)
+            }))
+
+        }
+    }
+
     private var settings: some View {
         Form {
             Section {
@@ -794,48 +1085,8 @@ struct PositiveFingerHomeView: View {
                 Button { showingRanking=true } label: { Label("ランキング",systemImage:"chart.bar.xaxis") }
                 Button { showingCloudAccount=true } label: { Label("アカウント",systemImage:"person.badge.key") }
             }
-            Section("キーボード") {
-                Button("キーボードの追加・使い方") { showSetup = true }
-                Picker("日本語キーボード", selection: Binding(
-                    get: { KeyboardLayoutPreferences.japanese },
-                    set: { KeyboardLayoutPreferences.japanese = $0 }
-                )) {
-                    Text("フリック").tag(KeyboardLayoutPreferences.Layout.flick)
-                    Text("ローマ字（タップ）").tag(KeyboardLayoutPreferences.Layout.qwerty)
-                }
-                .pickerStyle(.segmented)
-                Text("ローマ字を選ぶと、英語キーボードと同じQWERTY配列で、キーをタップして日本語を入力できます。変更後はキーボードを一度切り替えてください。")
-                    .font(.caption).foregroundStyle(.secondary)
-                Picker("英語キーボード", selection: Binding(
-                    get: { KeyboardLayoutPreferences.english },
-                    set: { KeyboardLayoutPreferences.english = $0 }
-                )) {
-                    Text("QWERTY").tag(KeyboardLayoutPreferences.Layout.qwerty)
-                    Text("フリック").tag(KeyboardLayoutPreferences.Layout.flick)
-                }
-                .pickerStyle(.segmented)
-                Toggle("タイプ音", isOn: Binding(
-                    get: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.bool(forKey: "sound_enable_setting") ?? false },
-                    set: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.set($0, forKey: "sound_enable_setting"); refresh() }
-                ))
-                Text("入力・削除・確定に合わせてキーの音が鳴ります。音量や消音設定によっては鳴らないことがあります。")
-                    .font(.caption).foregroundStyle(.secondary)
-                Toggle("キーの振動", isOn: Binding(
-                    get: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.bool(forKey: "enable_key_haptics") ?? false },
-                    set: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.set($0, forKey: "enable_key_haptics"); refresh() }
-                ))
-                Text("振動にはキーボードの「フルアクセスを許可」が必要です。オンにしても振動しない場合は、iPhoneの設定 → 一般 → キーボード → キーボード → ポジティブフィンガー でフルアクセスを確認してください。")
-                    .font(.caption2).foregroundStyle(.secondary)
-                Toggle("入力中の自動変換", isOn: Binding(
-                    get: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.bool(forKey: "live_conversion") ?? false },
-                    set: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.set($0, forKey: "live_conversion"); refresh() }
-                ))
-                Text("オフなら、候補をタップしたときに漢字へ変換します。変更後は入力を確定し、キーボードを切り替えてください。").font(.caption)
-                Toggle("検出時のメッセージ", isOn: Binding(get: { snapshot.settings.feedbackEnabled }, set: {
-                    var settings = snapshot.settings; settings.feedbackEnabled = $0; save(settings)
-                }))
-
-            }
+            keyboardSettingsSection
+            Section { NavigationLink("データ管理・削除") { dataManagement } }
             Section("ことばの記録") {
                 HStack { Text("これまでの検出"); Spacer(); Text("\(snapshot.detectionCount)回").bold() }
                 Chart(recentDays, id: \.self) { date in
@@ -938,24 +1189,28 @@ struct PositiveFingerHomeView: View {
 
     private var setup: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    Companion(index: 0).frame(height: 140).frame(maxWidth: .infinity)
-                    Text("いつもの入力で、\nポイントをためよう。").font(.system(size: 28, weight: .black, design: .rounded))
-                    ForEach(Array(["設定 → 一般 → キーボード → キーボードを開く", "新しいキーボードを追加 → ポジティブフィンガー", "ポジティブフィンガーのフルアクセスを許可", "メモなどで地球儀キーを押して切り替える"].enumerated()), id: \.offset) { i, text in
-                        HStack(alignment: .top, spacing: 14) {
-                            Text("\(i + 1)").font(.headline).frame(width: 30, height: 30).background(Pop.yellow, in: Circle())
-                            Text(text).font(.subheadline.bold()).padding(.top, 4)
-                        }
-                    }
-                    Text("フルアクセスはポイントと設定をアプリに共有するために使います。このバージョンでは入力文を外部へ送信しません。入力の確定を検出し、送信ボタンが押されたかどうかは判定しません。").font(.caption).foregroundStyle(.secondary)
-                    Button("iPhoneの設定を開く") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                    }.font(.headline).padding().frame(maxWidth: .infinity).foregroundStyle(.white).popPanel(Pop.purple)
-                }.padding(24)
-            }.background(Pop.paper).foregroundStyle(Pop.ink)
+            keyboardSetupContent
                 .toolbar { Button("閉じる") { showSetup = false } }
         }
+    }
+
+    private var keyboardSetupContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Companion(index: 0).frame(height: 140).frame(maxWidth: .infinity)
+                Text("いつもの入力で、\nポイントをためよう。").font(.system(size: 28, weight: .black, design: .rounded))
+                ForEach(Array(["設定 → 一般 → キーボード → キーボードを開く", "新しいキーボードを追加 → ポジティブフィンガー", "ポジティブフィンガーのフルアクセスを許可", "メモなどで地球儀キーを押して切り替える"].enumerated()), id: \.offset) { i, text in
+                    HStack(alignment: .top, spacing: 14) {
+                        Text("\(i + 1)").font(.headline).frame(width: 30, height: 30).background(Pop.yellow, in: Circle())
+                        Text(text).font(.subheadline.bold()).padding(.top, 4)
+                    }
+                }
+                Text("フルアクセスはポイントと設定をアプリに共有するために使います。このバージョンでは入力文を外部へ送信しません。入力の確定を検出し、送信ボタンが押されたかどうかは判定しません。").font(.caption).foregroundStyle(.secondary)
+                Button("iPhoneの設定を開く") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }.font(.headline).padding().frame(maxWidth: .infinity).foregroundStyle(.white).popPanel(Pop.purple)
+            }.padding(24)
+        }.background(Pop.paper).foregroundStyle(Pop.ink)
     }
 
     private func prizeView(_ id: String) -> some View {
@@ -963,10 +1218,16 @@ struct PositiveFingerHomeView: View {
             Text("HELLO, NEW FRIEND!").font(.system(.caption, design: .monospaced).bold()).tracking(2)
             Companion(index: Pop.index(id)).frame(height: 150)
             Text("\(Pop.names[Pop.index(id)])がやってきた！").font(.title2.bold())
-            Text("\(snapshot.collection[id, default: 0])回目の出会い。ずかんから相棒に選べるよ。").font(.caption)
+            Text("ずかんから相棒に選べるよ。").font(.caption)
             Button("相棒にする") {
-                do { try store.equip(id); refresh(); reveal = nil; tab = 0 } catch { self.error = "相棒を選べませんでした。" }
-            }.font(.headline).padding(16).frame(maxWidth: .infinity).foregroundStyle(.white).popPanel(Pop.purple)
+                Task {
+                    do {
+                        try await equipCompanion(id)
+                        reveal = nil
+                        tab = 0
+                    } catch { self.error = error.localizedDescription }
+                }
+            }.disabled(cloud.busy).font(.headline).padding(16).frame(maxWidth: .infinity).foregroundStyle(.white).popPanel(Pop.purple)
             Button("ずかんを見る") { reveal = nil; tab = 2 }.font(.subheadline.bold())
         }.padding(28).frame(maxWidth: .infinity, maxHeight: .infinity).background(Pop.paper).foregroundStyle(Pop.ink)
     }
@@ -975,8 +1236,11 @@ struct PositiveFingerHomeView: View {
         guard cloud.signedIn, !drawing else { return }; drawing=true
         Task {
             defer { drawing=false }
-            do { let id=try await cloud.perform("gacha"); refresh(); reveal=id }
-            catch { self.error=error.localizedDescription }
+            do {
+                guard let id = try await cloud.perform("gacha") else { return }
+                reveal = id
+                Task { await cloud.sync(); refresh() }
+            } catch { self.error = error.localizedDescription }
         }
     }
     private func refresh() {
@@ -1022,230 +1286,243 @@ struct PositiveFingerHomeView: View {
     private struct Prize: Identifiable { let id: String }
 }
 
-/// A small, vector-drawn finger companion; scales cleanly on iPhone 8 and Dynamic Type layouts.
-struct Companion: View {
-    let index: Int
-    var body: some View {
-        GeometryReader { geo in
-            let h = min(geo.size.height, geo.size.width * 1.05)
-            ZStack {
-                Ellipse().fill(Pop.ink.opacity(0.12)).frame(width: h * 0.75, height: h * 0.09).offset(y: h * 0.43)
-                Capsule().fill(Pop.colors[index]).frame(width: h * 0.57, height: h * 0.86)
-                    .overlay(Capsule().stroke(Pop.ink, lineWidth: 2.5))
-                Capsule().fill(.white.opacity(0.45)).frame(width: h * 0.23, height: h * 0.18).offset(y: -h * 0.23)
-                HStack(spacing: h * 0.16) {
-                    ForEach(0..<2) { _ in Capsule().fill(Pop.ink).frame(width: h * 0.035, height: h * 0.07) }
-                }.offset(y: h * 0.05)
-                HStack(spacing: h * 0.24) { ForEach(0..<2) { _ in Ellipse().fill(Color.white.opacity(0.5)).frame(width: h * 0.08, height: h * 0.045) } }.offset(y: h * 0.13)
-                Text(index == 2 ? "⌣" : "ᴗ").font(.system(size: h * 0.19, weight: .bold, design: .rounded)).offset(y: h * 0.14)
-                if index == 4 { Image(systemName: "star.fill").font(.system(size: h * 0.15)).foregroundStyle(Pop.yellow).offset(x: h * 0.25, y: -h * 0.3) }
-                if index == 3 { Image(systemName: "leaf.fill").font(.system(size: h * 0.18)).foregroundStyle(Pop.purple).rotationEffect(.degrees(-20)).offset(x: h * 0.2, y: -h * 0.32) }
-                if index == 6 {
-                    Image(systemName: "cloud.fill").font(.system(size: h * 0.2)).foregroundStyle(.white.opacity(0.9)).offset(x: h * 0.24, y: -h * 0.3)
-                }
-                if index == 7 {
-                    Image(systemName: "camera.macro").font(.system(size: h * 0.2)).foregroundStyle(Pop.pink).offset(x: h * 0.24, y: -h * 0.31)
-                }
-                if index == 8 {
-                    Image(systemName: "leaf.fill").font(.system(size: h * 0.18)).foregroundStyle(Color(red: 0.36, green: 0.62, blue: 0.28)).rotationEffect(.degrees(28)).offset(x: h * 0.2, y: -h * 0.33)
-                }
-                if index == 9 {
-                    HStack(spacing: h * 0.22) {
-                        ForEach(0..<2) { _ in Ellipse().fill(Pop.pink.opacity(0.5)).frame(width: h * 0.1, height: h * 0.06) }
-                    }.offset(y: h * 0.19)
-                }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity)
-        }.accessibilityElement(children: .ignore).accessibilityLabel("相棒の" + Pop.names[index])
-    }
-}
-private struct PositiveWordEntry: Identifiable {
-    let id: String
-    let word: String
-    let reading: String
-    let category: String
-    let note: String
-}
-
-private enum PositiveWordBook {
-    static let categories = ["すべて", "ありがとう", "ねぎらい", "応援", "よろこび", "やさしさ"]
-
-    static let entries: [PositiveWordEntry] = [
-        .init(id: "arigatou", word: "ありがとう", reading: "ありがとう", category: "ありがとう", note: "相手のしてくれたことを受け取ったよ、と伝えることば。短くても、ちゃんと届きます。"),
-        .init(id: "arigatou-gozaimashita", word: "ありがとうございました", reading: "ありがとうございました", category: "ありがとう", note: "改まった場でも使える、ていねいな感謝のことば。"),
-        .init(id: "otsukaresama", word: "おつかれさま", reading: "おつかれさま", category: "ねぎらい", note: "がんばりを見つけて、そっとねぎらうことば。"),
-        .init(id: "erai", word: "えらい", reading: "えらい", category: "ねぎらい", note: "できたことを、ちゃんと数えてあげることば。"),
-        .init(id: "yoku-gambatta", word: "よくがんばった", reading: "よくがんばった", category: "ねぎらい", note: "結果より、そこまでの過程を見てあげることば。"),
-        .init(id: "daijoubu", word: "だいじょうぶ", reading: "だいじょうぶ", category: "応援", note: "不安なときに、味方がいるよと伝えることば。"),
-        .init(id: "issho-ni", word: "いっしょに", reading: "いっしょに", category: "応援", note: "ひとりじゃないよ、と伝えることば。"),
-        .init(id: "itte-rasshai", word: "いってらっしゃい", reading: "いってらっしゃい", category: "応援", note: "出かける人を、笑顔で送り出すことば。"),
-        .init(id: "ureshii", word: "うれしい", reading: "うれしい", category: "よろこび", note: "いいことがあったときの、まっすぐな気持ち。"),
-        .init(id: "tanoshii", word: "たのしい", reading: "たのしい", category: "よろこび", note: "時間があっという間に感じる、いい気分。"),
-        .init(id: "shiawase", word: "しあわせ", reading: "しあわせ", category: "よろこび", note: "小さな満足が、じんわり広がる感じ。"),
-        .init(id: "wakuwaku", word: "わくわく", reading: "わくわく", category: "よろこび", note: "これから起きることが楽しみな気持ち。"),
-        .init(id: "omedetou", word: "おめでとう", reading: "おめでとう", category: "よろこび", note: "相手のうれしい瞬間を、いっしょに祝うことば。"),
-        .init(id: "sugoi", word: "すごいね", reading: "すごいね", category: "よろこび", note: "相手のいいところを、そのまま認めることば。"),
-        .init(id: "yasashii", word: "やさしい", reading: "やさしい", category: "やさしさ", note: "相手の気持ちに、そっと寄り添うこと。"),
-        .init(id: "hotto", word: "ほっとした", reading: "ほっとした", category: "やさしさ", note: "力がふっと抜ける、安心の瞬間。"),
-        .init(id: "kirei", word: "きれい", reading: "きれい", category: "やさしさ", note: "目に入ったものが、心に残るとき。"),
-        .init(id: "daisuki", word: "だいすき", reading: "だいすき", category: "やさしさ", note: "大切にしたい気持ちを、まっすぐ伝えることば。"),
-        .init(id: "okaeri", word: "おかえり", reading: "おかえり", category: "やさしさ", note: "帰ってきた人を、あたたかく迎えることば。"),
-        .init(id: "tasukaru", word: "たすかる", reading: "たすかる", category: "やさしさ", note: "助けてもらったときの、素直な気持ち。")
-    ]
-
-    static func color(for category: String) -> Color {
-        switch category {
-        case "ありがとう": Pop.pink.opacity(0.18)
-        case "ねぎらい": Pop.yellow.opacity(0.35)
-        case "応援": Pop.colors[1].opacity(0.24)
-        case "よろこび": Pop.colors[3].opacity(0.28)
-        default: Pop.purple.opacity(0.12)
-        }
-    }
-}
-
 private struct FriendRoomView: View {
     @ObservedObject var cloud: PositiveCloud
+    @Binding var invite: UUID?
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("pf.room.name") private var roomName = "ポジティブ研究会"
-    @AppStorage("pf.room.mvpOptIn") private var optIn = false
-    @AppStorage("pf.room.mvpMessage") private var savedMessage = ""
-    @State private var draft = ""
-    @State private var saved = false
+    @State private var rooms: [PFFriendRoom] = []
+    @State private var roomsLoaded = false
+    @State private var roomName = ""
+    @State private var inviteText = ""
+    @State private var selectedRoomID: UUID?
+    @State private var busy = false
+    @State private var message: String?
+    @State private var copied = false
+    @State private var replacingInvite = false
 
-    private var entries: [PFLeaderboard.Entry] { cloud.leaderboard?.entries ?? [] }
+    private static let imageContext = CIContext()
+    private static let invitePage = "https://runrun128.github.io/PositiveFinger/friend-invite.html"
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    roomHeader
-                    if let mvp = entries.first {
-                        mvpCard(mvp)
-                    } else {
-                        VStack(alignment: .leading, spacing: 8) {
-                            ProgressView()
-                            Text("ランキングを読み込んでいます。").font(.caption).foregroundStyle(.secondary)
-                        }
-                        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 18))
+            List {
+                if invite != nil || !inviteText.isEmpty { joinSection }
+                if let room = rooms.first(where: { $0.id == selectedRoomID }) {
+                    roomSection(room)
+                }
+                Section("参加中のルーム") {
+                    if !roomsLoaded && message == nil {
+                        PositiveSkeleton(rows: 2, label: "ルームを読み込み中")
+                    } else if roomsLoaded && rooms.isEmpty && !busy {
+                        Text("参加中のルームはありません。").foregroundStyle(.secondary)
                     }
-                    if !entries.isEmpty { topThree }
-                    messageEditor
-                    Text("試作：メッセージはこの端末にだけ保存され、サーバーには送信されません。ほかの人のメッセージは自動生成です。ランキングへの掲載は本人の許可（オプトイン）が前提です。")
-                        .font(.caption2).foregroundStyle(.secondary).lineSpacing(3)
-                }.padding(20)
+                    ForEach(rooms) { room in
+                        Button {
+                            selectedRoomID = room.id
+                            copied = false
+                        } label: {
+                            Label(room.name, systemImage: selectedRoomID == room.id ? "checkmark.circle.fill" : "person.2")
+                        }
+                    }
+                }
+                Section("新しいルーム") {
+                    TextField("ルーム名", text: $roomName)
+                    Button("ルームを作る") {
+                        let name = roomName.trimmingCharacters(in: .whitespacesAndNewlines)
+                        run {
+                            selectedRoomID = try await cloud.createFriendRoom(name: name)
+                            roomName = ""
+                        }
+                    }
+                    .disabled(busy || !(1...24).contains(roomName.trimmingCharacters(in: .whitespacesAndNewlines).count))
+                }
+                if invite == nil && inviteText.isEmpty { joinSection }
+                if let message {
+                    Text(message).font(.footnote).foregroundStyle(Pop.purple)
+                }
+                if busy { ProgressView().accessibilityLabel("読み込み中") }
             }
-            .background(Pop.paper)
             .navigationTitle("フレンドルーム")
             .toolbar { Button("閉じる") { dismiss() } }
             .task {
-                draft = savedMessage
-                await cloud.loadLeaderboard()
+                acceptIncoming(invite)
+                await reload()
             }
+            .onChange(of: invite) { acceptIncoming($0) }
+            .refreshable { await reload() }
         }
     }
 
-    private var roomHeader: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("ROOM").font(.system(size: 10, weight: .black, design: .monospaced)).tracking(2).foregroundStyle(Pop.purple)
-            TextField("ルーム名", text: $roomName)
-                .font(.system(size: 26, weight: .black, design: .rounded))
-                .textFieldStyle(.plain)
-            Text("ランキング参加者の中から、今日いちばんことばを届けた人をMVPに。3位までのメッセージを表示します。")
-                .font(.subheadline).foregroundStyle(Pop.ink.opacity(0.65)).lineSpacing(3)
+    private var joinSection: some View {
+        Section("招待から参加") {
+            TextField("招待リンクまたはコード", text: $inviteText)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+            Text("参加すると、ルーム内でニックネームと今日のことばポイントが表示されます。")
+                .font(.caption).foregroundStyle(.secondary)
+            Button("この招待で参加する") {
+                guard let code = inviteCode(from: inviteText) else { return }
+                run {
+                    selectedRoomID = try await cloud.joinFriendRoom(code: code)
+                    invite = nil
+                    inviteText = ""
+                }
+            }
+            .disabled(busy || inviteCode(from: inviteText) == nil)
         }
-        .padding(18)
-        .background(.white, in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(Pop.ink.opacity(0.06)))
     }
 
-    private func mvpCard(_ mvp: PFLeaderboard.Entry) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("TODAY'S MVP").font(.system(size: 10, weight: .black, design: .monospaced)).tracking(2).foregroundStyle(Pop.purple)
-                Spacer()
-                Text("自動メッセージ・試作").font(.caption2).foregroundStyle(.secondary)
+    private func roomSection(_ room: PFFriendRoom) -> some View {
+        Section(room.name) {
+            Text("きょうのことばポイント").font(.caption).foregroundStyle(.secondary)
+            ForEach(room.members.indices, id: \.self) { index in
+                let member = room.members[index]
+                HStack {
+                    Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary)
+                    Text(member.name + (member.is_me ? "（あなた）" : ""))
+                    Spacer()
+                    Text("\(member.points) pt").monospacedDigit()
+                }
             }
-            HStack(spacing: 12) {
-                Image(systemName: "crown.fill").font(.title2).foregroundStyle(Pop.purple)
-                Text(mvp.display_name).font(.title2.bold())
-                Spacer()
-                Text("\(mvp.points) pt").font(.headline)
-            }
-            Text(PositivePraise.mvpMessage(name: mvp.display_name, points: mvp.points))
-                .font(.subheadline).lineSpacing(3)
-        }
-        .padding(18)
-        .background(Pop.yellow.opacity(0.3), in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(Pop.ink.opacity(0.06)))
-    }
-
-    private var topThree: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("3位までのメッセージ").font(.headline)
-            ForEach(Array(entries.prefix(3).enumerated()), id: \.offset) { index, entry in
-                HStack(alignment: .top, spacing: 12) {
-                    Text("\(index + 1)")
-                        .font(.headline)
-                        .frame(width: 30, height: 30)
-                        .background(index == 0 ? Pop.yellow : Pop.paper, in: Circle())
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(spacing: 6) {
-                            Text(entry.display_name).font(.subheadline.bold())
-                            if entry.is_me {
-                                Text("あなた").font(.caption2.bold()).foregroundStyle(Pop.purple)
+            if room.is_owner {
+                if let code = room.invite_code, let url = inviteURL(for: code) {
+                    ShareLink(item: url) { Label("招待リンクを共有", systemImage: "square.and.arrow.up") }
+                    Button {
+                        UIPasteboard.general.string = url.absoluteString
+                        copied = true
+                    } label: { Label(copied ? "コピーしました" : "招待リンクをコピー", systemImage: "doc.on.doc") }
+                    DisclosureGroup("招待QRコード") {
+                        if let qr = qrImage(for: url) {
+                            let image = Image(uiImage: qr)
+                            image.interpolation(.none).resizable().scaledToFit()
+                                .frame(width: 175, height: 175).padding(10)
+                                .background(.white)
+                                .accessibilityLabel("フレンドルームの招待QRコード")
+                            ShareLink(item: image, preview: SharePreview("フレンドルームの招待QRコード", image: image)) {
+                                Label("QR画像を共有", systemImage: "qrcode")
                             }
-                            Spacer()
-                            Text("\(entry.points) pt").font(.caption.bold())
                         }
-                        Text(message(for: entry)).font(.subheadline).foregroundStyle(Pop.ink.opacity(0.8)).lineSpacing(3)
-                        Text(entry.is_me && optIn && !savedMessage.isEmpty ? "あなたのメッセージ" : "\(entry.display_name)さんより・自動メッセージ")
-                            .font(.caption2).foregroundStyle(.secondary)
                     }
+                    Text("作成から7日間使えます。招待を知っている人が参加できます。")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Button("新しい招待リンクを作る") { replacingInvite = true }
+                        .disabled(busy)
+                        .confirmationDialog("現在の招待リンクは使えなくなります。", isPresented: $replacingInvite) {
+                            Button("新しい招待を作る") {
+                                run { try await cloud.rotateFriendInvite(room: room.id); copied = false }
+                            }
+                        }
+                } else {
+                    Button("招待リンクを作る") { run { try await cloud.rotateFriendInvite(room: room.id) } }
+                        .disabled(busy)
                 }
-                .padding(12)
-                .background(.white, in: RoundedRectangle(cornerRadius: 18))
-                .overlay(RoundedRectangle(cornerRadius: 18).stroke(Pop.ink.opacity(0.06)))
+            } else {
+                Button("退出する", role: .destructive) {
+                    run { try await cloud.leaveFriendRoom(room: room.id); selectedRoomID = nil }
+                }
+                .disabled(busy)
             }
         }
     }
 
-    private func message(for entry: PFLeaderboard.Entry) -> String {
-        if entry.is_me, optIn, !savedMessage.isEmpty { return savedMessage }
-        return PositivePraise.roomMessage(name: entry.display_name, place: entry.place)
+    private func acceptIncoming(_ code: UUID?) {
+        if let code { inviteText = code.uuidString }
     }
 
-    private var messageEditor: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("ランキングに出すひとこと").font(.headline)
-            Toggle("MVPメッセージをランキングに表示する", isOn: $optIn)
-            TextField("例：今日もことばを届けてくれてありがとう！", text: $draft, axis: .vertical)
-                .lineLimit(2...4)
-                .padding(12)
-                .background(Pop.paper, in: RoundedRectangle(cornerRadius: 12))
-                .onChange(of: draft) { value in
-                    if value.count > 40 { draft = String(value.prefix(40)) }
-                }
-                .disabled(!optIn)
-            HStack {
-                Text("\(draft.count)/40").font(.caption2).foregroundStyle(.secondary)
-                Spacer()
-                Button("保存する") {
-                    savedMessage = draft
-                    saved = true
-                }
-                .font(.subheadline.bold())
-                .disabled(!optIn)
-            }
-            if saved {
-                Text("保存しました（この端末のみ）").font(.caption2).foregroundStyle(Pop.purple)
-            }
-            Text("オフのときは、あなたのメッセージはランキングに表示されません。")
-                .font(.caption2).foregroundStyle(.secondary)
+    private func inviteCode(from text: String) -> UUID? {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let code = UUID(uuidString: value) { return code }
+        guard let url = URL(string: value) else { return nil }
+        if case let .friendInvite(code) = PositiveFingerRoute(url: url) { return code }
+        guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              parts.scheme == "https", parts.host == "runrun128.github.io",
+              parts.path == "/PositiveFinger/friend-invite.html",
+              let code = parts.fragment ?? parts.queryItems?.first(where: { $0.name == "code" })?.value else { return nil }
+        return UUID(uuidString: code)
+    }
+
+    private func inviteURL(for code: UUID) -> URL? {
+        var parts = URLComponents(string: Self.invitePage)
+        parts?.fragment = code.uuidString
+        return parts?.url
+    }
+
+    private func qrImage(for url: URL) -> UIImage? {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(url.absoluteString.utf8)
+        guard let output = filter.outputImage else { return nil }
+        let scaled = output.transformed(by: CGAffineTransform(scaleX: 8, y: 8))
+        let bounds = scaled.extent.insetBy(dx: -32, dy: -32)
+        let white = CIImage(color: CIColor(red: 1, green: 1, blue: 1)).cropped(to: bounds)
+        let image = scaled.composited(over: white)
+        guard let cgImage = Self.imageContext.createCGImage(image, from: bounds) else { return nil }
+        return UIImage(cgImage: cgImage)
+    }
+
+    @MainActor
+    private func reload() async {
+        do {
+            rooms = try await cloud.friendRooms()
+            roomsLoaded = true
+            if !rooms.contains(where: { $0.id == selectedRoomID }) { selectedRoomID = rooms.first?.id }
+            message = nil
+        } catch {
+            message = error.localizedDescription
         }
-        .padding(16)
-        .background(.white, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Pop.ink.opacity(0.06)))
+    }
+
+    private func run(_ action: @escaping @MainActor () async throws -> Void) {
+        guard !busy else { return }
+        busy = true
+        message = nil
+        Task {
+            defer { busy = false }
+            do { try await action(); await reload() }
+            catch { message = error.localizedDescription }
+        }
+    }
+}
+
+struct PositivePressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(enabled && configuration.isPressed ? 0.8 : 1)
+            .scaleEffect(enabled && configuration.isPressed && !reduceMotion ? 0.98 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: configuration.isPressed)
+    }
+}
+
+private struct PositiveSkeleton: View {
+    let rows: Int
+    let label: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulse = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(0..<rows, id: \.self) { index in
+                HStack(spacing: 12) {
+                    Circle().frame(width: 32, height: 32)
+                    VStack(alignment: .leading, spacing: 7) {
+                        Capsule().frame(maxWidth: index.isMultiple(of: 2) ? 185 : 125).frame(height: 9)
+                        Capsule().frame(maxWidth: index.isMultiple(of: 2) ? 110 : 155).frame(height: 7)
+                    }
+                    Spacer()
+                }
+                .padding(12)
+                .background(.white, in: RoundedRectangle(cornerRadius: 14))
+            }
+        }
+        .foregroundStyle(Pop.purple.opacity(pulse ? 0.11 : 0.2))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .allowsHitTesting(false)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 0.85).repeatForever(autoreverses: true)) { pulse = true }
+        }
     }
 }
 

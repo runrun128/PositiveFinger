@@ -165,6 +165,49 @@ final class PositiveFingerCoreTests: XCTestCase {
         XCTAssertTrue(try store.snapshot().collection.isEmpty)
     }
 
+    func testWidgetReadsCompanionAndTodaysCountFromSharedStore() throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = PositiveActivityStore(directory: directory)
+        let now = Date()
+        try store.applyCloudState(balance: 10, inventory: ["hana": 1], character: "hana")
+        XCTAssertTrue(try store.recordDetection(text: "ありがとう", now: now))
+        let url = directory.appendingPathComponent(PositiveWidgetState.pointsDirectory)
+            .appendingPathComponent(PositiveWidgetState.pointsFilename)
+        let state = try JSONDecoder().decode(PositiveWidgetState.self, from: Data(contentsOf: url))
+        XCTAssertEqual(PositiveWidgetState.companionIDs[state.companionIndex], "hana")
+        XCTAssertEqual(state.detectionCount(on: now), 1)
+        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: now))
+        XCTAssertEqual(state.detectionCount(on: tomorrow), 0)
+    }
+
+    func testWidgetRefreshesOnCompanionSelectionAndCountMilestones() {
+        XCTAssertTrue(PositiveWidgetState.shouldRefresh(previousCompanion: "momo", companion: "hana", previousCount: 4, count: 4))
+        XCTAssertTrue(PositiveWidgetState.shouldRefresh(previousCompanion: "momo", companion: "momo", previousCount: 0, count: 1))
+        XCTAssertFalse(PositiveWidgetState.shouldRefresh(previousCompanion: "momo", companion: "momo", previousCount: 1, count: 2))
+        XCTAssertTrue(PositiveWidgetState.shouldRefresh(previousCompanion: "momo", companion: "momo", previousCount: 4, count: 5))
+        XCTAssertTrue(PositiveWidgetState.shouldRefresh(previousCompanion: "momo", companion: "momo", previousCount: 5, count: 0))
+    }
+
+    func testErasingDetectionHistoryPreservesPointsAndPendingSync() throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = PositiveActivityStore(directory: directory)
+        try store.setCloudAccount("test-account")
+        XCTAssertTrue(try store.recordDetection(text: "ありがとう"))
+        let before = try store.snapshot()
+        XCTAssertEqual(before.detectionCount, 1)
+        XCTAssertEqual(before.cloudEvents.count, 1)
+        try store.eraseDetectionHistory()
+        let after = try store.snapshot()
+        XCTAssertEqual(after.detectionCount, 0)
+        XCTAssertTrue(after.dailyCounts.isEmpty)
+        XCTAssertTrue(after.recent.isEmpty)
+        XCTAssertNotEqual(after.salt, before.salt)
+        XCTAssertEqual(after.dailyEarned, before.dailyEarned)
+        XCTAssertEqual(after.cloudEvents, before.cloudEvents)
+    }
+
     func testAccountDeletionClearsLocalAccountDataButKeepsKeyboardPreferences() throws {
         let dir = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }

@@ -38,18 +38,43 @@ private enum KeyboardDefaults {
     }
 }
 
+enum PositiveFingerRoute: Equatable {
+    case keyboardSettings
+    case companions
+    case friendInvite(UUID)
+
+    init?(url: URL) {
+        guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              parts.scheme?.lowercased() == "positivefinger",
+              parts.user == nil, parts.password == nil, parts.port == nil else { return nil }
+        switch (parts.host?.lowercased(), parts.path) {
+        case ("settings", "/keyboard"):
+            self = .keyboardSettings
+        case ("home", "/companions"):
+            self = .companions
+        case ("room", "/join"):
+            guard let code = parts.queryItems?.first(where: { $0.name == "code" })?.value,
+                  let id = UUID(uuidString: code) else { return nil }
+            self = .friendInvite(id)
+        default:
+            return nil
+        }
+    }
+}
+
 /// Play once per app launch, independently of login and network availability.
 private struct PositiveFingerLaunchView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var startup = StartupPlayback()
     @State private var hasAcceptedPrivacy = PrivacyConsent.isAccepted()
+    @State private var route: PositiveFingerRoute?
 
     var body: some View {
         ZStack {
             Group {
                 if hasAcceptedPrivacy {
-                    PositiveFingerHomeView()
+                    PositiveFingerHomeView(route: $route)
                 } else {
                     PrivacyConsentView {
                         hasAcceptedPrivacy = true
@@ -79,6 +104,9 @@ private struct PositiveFingerLaunchView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("PositiveFinger 起動中")
             }
+        }
+        .onOpenURL { url in
+            if let incoming = PositiveFingerRoute(url: url) { route = incoming }
         }
         .statusBarHidden(!startup.finished)
         .task { await startup.start(reduceMotion: reduceMotion) }

@@ -1,10 +1,13 @@
 import Foundation
 import CryptoKit
 import Darwin
+#if os(iOS)
+import WidgetKit
+#endif
 
 /// Shared aggregates and preferences. Entered text never leaves transient memory.
 final class PositiveActivityStore {
-    static let appGroupID = "group.jp.nichinan.PositiveFinger"
+    static let appGroupID = PositiveWidgetState.appGroupID
     static let shared = PositiveActivityStore()
 
     struct Settings: Codable, Equatable {
@@ -133,7 +136,7 @@ final class PositiveActivityStore {
     }
     enum StoreError: Error { case unavailable, lockFailed, insufficientPoints, lockedCharacter, invalidReward, alreadyOwned, questNotReady }
     static let drawCost = 25
-    static let characters = ["momo", "soda", "lemon", "mint", "lilac", "peach", "sora", "hana", "yuzu", "mochi"]
+    static let characters = PositiveWidgetState.companionIDs
     /// Characters added after the first release; used for NEW badges and the gacha lineup.
     static let newCharacters: Set<String> = ["sora", "hana", "yuzu", "mochi"]
     /// Starter companions are available without an inventory row.
@@ -214,12 +217,12 @@ final class PositiveActivityStore {
         // Resolve after Full Access changes, rather than caching an unavailable container forever.
         self.directoryProvider = {
             FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.appGroupID)?
-                .appendingPathComponent("PositivePoints", isDirectory: true)
+                .appendingPathComponent(PositiveWidgetState.pointsDirectory, isDirectory: true)
         }
     }
 
     init(directory: URL?) {
-        self.directoryProvider = { directory?.appendingPathComponent("PositivePoints", isDirectory: true) }
+        self.directoryProvider = { directory?.appendingPathComponent(PositiveWidgetState.pointsDirectory, isDirectory: true) }
     }
 
     func setCloudAccount(_ id: String?) throws {
@@ -238,6 +241,16 @@ final class PositiveActivityStore {
                 state.equippedKeyboardTheme = "default"
                 state.recentAcquisitions = []
             }
+        }
+    }
+
+    /// Clears the local detection chart and duplicate fingerprints without changing rewards.
+    func eraseDetectionHistory() throws {
+        try transaction { state in
+            state.detectionCount = 0
+            state.dailyCounts.removeAll()
+            state.recent.removeAll()
+            state.salt = UUID().uuidString
         }
     }
 
@@ -350,11 +363,16 @@ final class PositiveActivityStore {
     }
 
     static func dayKey(_ date: Date) -> String {
-        let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+        PositiveWidgetState.dayKey(date)
     }
 
     private func transaction<T>(now: Date = Date(), _ body: (inout Snapshot) throws -> T) throws -> T {
+        #if os(iOS)
+        var refreshWidget = false
+        defer {
+            if refreshWidget { WidgetCenter.shared.reloadTimelines(ofKind: PositiveWidgetState.widgetKind) }
+        }
+        #endif
         mutex.lock()
         defer { mutex.unlock() }
         guard let directory = directoryProvider() else { throw StoreError.unavailable }
@@ -364,7 +382,7 @@ final class PositiveActivityStore {
         defer { close(descriptor) }
         guard flock(descriptor, LOCK_EX) == 0 else { throw StoreError.lockFailed }
         defer { flock(descriptor, LOCK_UN) }
-        let url = directory.appendingPathComponent("points.json")
+        let url = directory.appendingPathComponent(PositiveWidgetState.pointsFilename)
         var state: Snapshot
         if FileManager.default.fileExists(atPath: url.path) {
             state = try JSONDecoder().decode(Snapshot.self, from: Data(contentsOf: url))
@@ -383,8 +401,18 @@ final class PositiveActivityStore {
         let firstDay = Self.dayKey(oldest)
         let lastDay = Self.dayKey(now)
         state.dailyCounts = state.dailyCounts.filter { $0.key >= firstDay && $0.key <= lastDay }
+        #if os(iOS)
+        let previousCompanion = state.equipped
+        let previousCount = state.dailyCounts[lastDay, default: 0]
+        #endif
         let result = try body(&state)
         try JSONEncoder().encode(state).write(to: url, options: .atomic)
+        #if os(iOS)
+        refreshWidget = PositiveWidgetState.shouldRefresh(
+            previousCompanion: previousCompanion, companion: state.equipped,
+            previousCount: previousCount, count: state.dailyCounts[lastDay, default: 0]
+        )
+        #endif
         return result
     }
 }
