@@ -64,6 +64,13 @@
 		F44E9217E33673DD1BA1F95E /* PositiveFingerKeyboard/Resources/AzooKeyIcon-Regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = 683785AD9EB77354F8B2917A /* PositiveFingerKeyboard/Resources/AzooKeyIcon-Regular.otf */; };
 		F70C74A821074415D55E572D /* SwiftUtils in Frameworks */ = {isa = PBXBuildFile; productRef = C26805B88A94465A663FED64 /* SwiftUtils */; };
 		F7FDB74D48D70C2FBC10166E /* Acknowledgements.txt in Resources */ = {isa = PBXBuildFile; fileRef = 970C2D0F14946CFC32C63747 /* Acknowledgements.txt */; };
+		AAFD26000000000000000001 /* PositiveFingerCompanion.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFD26000000000000000011 /* PositiveFingerCompanion.swift */; };
+		AAFD26000000000000000002 /* PositiveFingerCompanion.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFD26000000000000000011 /* PositiveFingerCompanion.swift */; };
+		AAFD26000000000000000003 /* PositiveWidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFD26000000000000000012 /* PositiveWidgetState.swift */; };
+		AAFD26000000000000000004 /* PositiveWidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFD26000000000000000012 /* PositiveWidgetState.swift */; };
+		AAFD26000000000000000005 /* PositiveWidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFD26000000000000000012 /* PositiveWidgetState.swift */; };
+		AAFD26000000000000000006 /* PositiveFingerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFD26000000000000000013 /* PositiveFingerWidget.swift */; };
+		AAFD26000000000000000007 /* PositiveFingerWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AAFD26000000000000000016 /* PositiveFingerWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -74,6 +81,13 @@
 			remoteGlobalIDString = E524E02A3086FCDE00C523C9;
 			remoteInfo = PositiveFingerKeyboard;
 		};
+		AAFD26000000000000000021 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E524E00E3086FC5700C523C9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AAFD26000000000000000029;
+			remoteInfo = PositiveFingerWidget;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -83,6 +97,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
+				AAFD26000000000000000007 /* PositiveFingerWidget.appex in Embed Foundation Extensions */,
 				E524E0323086FCDE00C523C9 /* PositiveFingerKeyboard.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
@@ -128,6 +143,12 @@
 		E524E02F3086FCDE00C523C9 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		E92B8D5ABF4685097D406E76 /* PositiveFingerKeyboard/PredictionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFingerKeyboard/PredictionManager.swift; sourceTree = SOURCE_ROOT; };
 		EF863153531E264049CC64A0 /* PositiveFingerKeyboard/Resources/Designs.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = PositiveFingerKeyboard/Resources/Designs.xcassets; sourceTree = SOURCE_ROOT; };
+		AAFD26000000000000000011 /* PositiveFingerCompanion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PositiveFingerCompanion.swift; sourceTree = SOURCE_ROOT; };
+		AAFD26000000000000000012 /* PositiveWidgetState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PositiveWidgetState.swift; sourceTree = SOURCE_ROOT; };
+		AAFD26000000000000000013 /* PositiveFingerWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFingerWidget.swift; sourceTree = "<group>"; };
+		AAFD26000000000000000014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AAFD26000000000000000015 /* PositiveFingerWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PositiveFingerWidget.entitlements; sourceTree = "<group>"; };
+		AAFD26000000000000000016 /* PositiveFingerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PositiveFingerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -157,12 +178,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AAFD26000000000000000024 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		E524E00D3086FC5700C523C9 = {
 			isa = PBXGroup;
 			children = (
+				AAFD26000000000000000011 /* PositiveFingerCompanion.swift */,
+				AAFD26000000000000000012 /* PositiveWidgetState.swift */,
+				AAFD26000000000000000023 /* PositiveFingerWidget */,
 				E524E0183086FC5700C523C9 /* PositiveFinger */,
 				AAF040000000000000000011 /* positive_judge_dictionary.tsv */,
                 AAF030000000000000000013 /* StartupStill.png */,
@@ -199,6 +229,7 @@
 			isa = PBXGroup;
 			children = (
 				E524E0163086FC5700C523C9 /* PositiveFinger.app */,
+				AAFD26000000000000000016 /* PositiveFingerWidget.appex */,
 				E524E02B3086FCDE00C523C9 /* PositiveFingerKeyboard.appex */,
 			);
 			name = Products;
@@ -240,6 +271,16 @@
 			name = "Recovered References";
 			sourceTree = "<group>";
 		};
+		AAFD26000000000000000023 /* PositiveFingerWidget */ = {
+			isa = PBXGroup;
+			children = (
+				AAFD26000000000000000013 /* PositiveFingerWidget.swift */,
+				AAFD26000000000000000014 /* Info.plist */,
+				AAFD26000000000000000015 /* PositiveFingerWidget.entitlements */,
+			);
+			path = PositiveFingerWidget;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -255,6 +296,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				AAFD26000000000000000022 /* PBXTargetDependency */,
 				E524E0313086FCDE00C523C9 /* PBXTargetDependency */,
 			);
 			name = PositiveFinger;
@@ -295,6 +337,20 @@
 			productReference = E524E02B3086FCDE00C523C9 /* PositiveFingerKeyboard.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		AAFD26000000000000000029 /* PositiveFingerWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AAFD26000000000000000028 /* Build configuration list for PBXNativeTarget "PositiveFingerWidget" */;
+			buildPhases = (
+				AAFD26000000000000000025 /* Sources */,
+				AAFD26000000000000000024 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = PositiveFingerWidget;
+			productName = PositiveFingerWidget;
+			productReference = AAFD26000000000000000016 /* PositiveFingerWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -332,6 +388,7 @@
 			projectRoot = "";
 			targets = (
 				E524E0153086FC5700C523C9 /* PositiveFinger */,
+				AAFD26000000000000000029 /* PositiveFingerWidget */,
 				E524E02A3086FCDE00C523C9 /* PositiveFingerKeyboard */,
 			);
 		};
@@ -378,6 +435,8 @@
 			files = (
                 AAF020000000000000000001,
 				8DC7B8C54662FFDACCAA72F0 /* PositiveFinger/PositiveEngine.swift in Sources */,
+				AAFD26000000000000000001 /* PositiveFingerCompanion.swift in Sources */,
+				AAFD26000000000000000003 /* PositiveWidgetState.swift in Sources */,
 				B600C384C218211C628CF0D2 /* PositiveFinger/PositiveActivityStore.swift in Sources */,
 				B4F18D9CD0BACB844B79B122 /* PositiveFinger/PositiveKeyboardTracker.swift in Sources */,
 				B1A000000000000000000004 /* PositiveFinger/PrivacyConsent.swift in Sources */,
@@ -398,6 +457,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				643D6630F7DC20C7037AEEB9 /* PositiveFinger/PositiveEngine.swift in Sources */,
+				AAFD26000000000000000004 /* PositiveWidgetState.swift in Sources */,
 				D0D2D0D4C6F1CAAC192DBE10 /* PositiveFinger/PositiveActivityStore.swift in Sources */,
 				755D9DEBFCD8A4509430ECCE /* PositiveFinger/PositiveKeyboardTracker.swift in Sources */,
 				B1A000000000000000000005 /* PositiveFinger/PrivacyConsent.swift in Sources */,
@@ -413,6 +473,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AAFD26000000000000000025 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AAFD26000000000000000002 /* PositiveFingerCompanion.swift in Sources */,
+				AAFD26000000000000000005 /* PositiveWidgetState.swift in Sources */,
+				AAFD26000000000000000006 /* PositiveFingerWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -420,6 +490,11 @@
 			isa = PBXTargetDependency;
 			target = E524E02A3086FCDE00C523C9 /* PositiveFingerKeyboard */;
 			targetProxy = E524E0303086FCDE00C523C9 /* PBXContainerItemProxy */;
+		};
+		AAFD26000000000000000022 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AAFD26000000000000000029 /* PositiveFingerWidget */;
+			targetProxy = AAFD26000000000000000021 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -669,6 +744,50 @@
 			};
 			name = Release;
 		};
+		AAFD26000000000000000026 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = PositiveFingerWidget/PositiveFingerWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = R26U2927DN;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PositiveFingerWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "ポジティブフィンガー";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = jp.nichinan.PositiveFinger.PositiveFingerWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AAFD26000000000000000027 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = PositiveFingerWidget/PositiveFingerWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = R26U2927DN;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PositiveFingerWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "ポジティブフィンガー";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = jp.nichinan.PositiveFinger.PositiveFingerWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -695,6 +814,15 @@
 			buildConfigurations = (
 				E524E0343086FCDE00C523C9 /* Debug */,
 				E524E0353086FCDE00C523C9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AAFD26000000000000000028 /* Build configuration list for PBXNativeTarget "PositiveFingerWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAFD26000000000000000026 /* Debug */,
+				AAFD26000000000000000027 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

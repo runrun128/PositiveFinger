@@ -40,6 +40,7 @@ private enum KeyboardDefaults {
 
 enum PositiveFingerRoute: Equatable {
     case keyboardSettings
+    case companions
     case friendInvite(UUID)
 
     init?(url: URL) {
@@ -49,6 +50,8 @@ enum PositiveFingerRoute: Equatable {
         switch (parts.host?.lowercased(), parts.path) {
         case ("settings", "/keyboard"):
             self = .keyboardSettings
+        case ("home", "/companions"):
+            self = .companions
         case ("room", "/join"):
             guard let code = parts.queryItems?.first(where: { $0.name == "code" })?.value,
                   let id = UUID(uuidString: code) else { return nil }
