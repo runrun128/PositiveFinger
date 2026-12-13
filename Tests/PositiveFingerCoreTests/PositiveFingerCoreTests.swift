@@ -165,6 +165,25 @@ final class PositiveFingerCoreTests: XCTestCase {
         XCTAssertTrue(try store.snapshot().collection.isEmpty)
     }
 
+    func testErasingDetectionHistoryPreservesPointsAndPendingSync() throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = PositiveActivityStore(directory: directory)
+        try store.setCloudAccount("test-account")
+        XCTAssertTrue(try store.recordDetection(text: "ありがとう"))
+        let before = try store.snapshot()
+        XCTAssertEqual(before.detectionCount, 1)
+        XCTAssertEqual(before.cloudEvents.count, 1)
+        try store.eraseDetectionHistory()
+        let after = try store.snapshot()
+        XCTAssertEqual(after.detectionCount, 0)
+        XCTAssertTrue(after.dailyCounts.isEmpty)
+        XCTAssertTrue(after.recent.isEmpty)
+        XCTAssertNotEqual(after.salt, before.salt)
+        XCTAssertEqual(after.dailyEarned, before.dailyEarned)
+        XCTAssertEqual(after.cloudEvents, before.cloudEvents)
+    }
+
     func testAccountDeletionClearsLocalAccountDataButKeepsKeyboardPreferences() throws {
         let dir = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }

@@ -25,10 +25,32 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     private var tasks: [(type: LongpressActionType, task: Task<Void, any Error>)] = []
     private var tempTextData: (left: String, center: String, right: String)?
     private var pendingReportDismissTask: Task<Void, Never>?
+    private struct KanaTap {
+        let key: String
+        let index: Int
+        let time: TimeInterval
+        let cursor: Int
+        let changeCount: Int
+    }
+
+    private var kanaTap: KanaTap?
+    private static let kanaGroups: [String: [String]] = [
+        "あ": ["あ", "い", "う", "え", "お"], "か": ["か", "き", "く", "け", "こ"],
+        "さ": ["さ", "し", "す", "せ", "そ"], "た": ["た", "ち", "つ", "て", "と"],
+        "な": ["な", "に", "ぬ", "ね", "の"], "は": ["は", "ひ", "ふ", "へ", "ほ"],
+        "ま": ["ま", "み", "む", "め", "も"], "や": ["や", "ゆ", "よ"],
+        "ら": ["ら", "り", "る", "れ", "ろ"], "わ": ["わ", "を", "ん"]
+    ]
+    static let kanaTapSetting = "pf_kana_tap_cycle"
+    static var kanaTapDefaults: UserDefaults {
+        UserDefaults(suiteName: PositiveActivityStore.appGroupID) ?? .standard
+    }
+
 
     // キーボードを閉じる際に呼び出す
     // inputManagerはキーボードを閉じる際にある種の操作を行う
     @MainActor func closeKeyboard() {
+        kanaTap = nil
         self.inputManager.closeKeyboard()
         for (_, task) in self.tasks {
             task.cancel()
@@ -68,6 +90,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     ///   - candidate: 確定された候補。
     ///   - variableStates: 状態。
     override func notifyComplete(_ candidate: any ResultViewItemData, variableStates: VariableStates) {
+        kanaTap = nil
         if let candidate = candidate as? Candidate {
             self.inputManager.complete(candidate: candidate)
             self.registerActions(candidate.actions.map(\.action), variableStates: variableStates)
@@ -142,12 +165,46 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         variableStates.boolStates[VariableStates.BoolStates.isShiftedKey] = false
     }
 
+    @MainActor private func handleKanaTap(_ text: String, requireSetResult: Bool, variableStates: VariableStates) -> Bool {
+        let previous = kanaTap
+        kanaTap = nil
+        guard Self.kanaTapDefaults.bool(forKey: Self.kanaTapSetting),
+              variableStates.tabManager.existentialTab() == .flick_hira,
+              variableStates.resultModel.getSelectedCandidate() == nil,
+              !inputManager.isSelected,
+              let letters = Self.kanaGroups[text] else { return false }
+
+        let time = ProcessInfo.processInfo.systemUptime
+        let cursor = inputManager.composingText.convertTargetCursorPosition
+        let changeCount = inputManager.getTextChangedCount()
+        var index = 0
+        if let previous, previous.key == text, time - previous.time < 0.65,
+           previous.cursor == cursor, previous.changeCount == changeCount,
+           inputManager.composingText.convertTargetBeforeCursor.hasSuffix(letters[previous.index]) {
+            index = (previous.index + 1) % letters.count
+            inputManager.replaceLastCharacters(table: [letters[previous.index]: letters[index]],
+                                               requireSetResult: requireSetResult, inputStyle: variableStates.inputStyle)
+        } else {
+            inputManager.input(text: letters[0], requireSetResult: requireSetResult, inputStyle: variableStates.inputStyle)
+        }
+        kanaTap = KanaTap(key: text, index: index, time: time,
+                          cursor: inputManager.composingText.convertTargetCursorPosition,
+                          changeCount: inputManager.getTextChangedCount())
+        return true
+    }
+
     @MainActor private func doAction(_ action: ActionType, requireSetResult: Bool = true, variableStates: VariableStates) {
         debug("doAction", action)
         var undoAction: ActionType?
+        if case .input = action {} else { kanaTap = nil }
         switch action {
         case let .input(text, simpleInsert):
             self.textEditingActionDidBegin(variableStates: variableStates)
+            if !simpleInsert && handleKanaTap(text, requireSetResult: requireSetResult, variableStates: variableStates) {
+                shiftStateOff(variableStates: variableStates)
+                break
+            }
+            kanaTap = nil
             let input: String
             if (variableStates.boolStates.isCapsLocked || variableStates.boolStates.isShifted) && [.en_US, .el_GR].contains(variableStates.keyboardLanguage) {
                 input = text.uppercased()

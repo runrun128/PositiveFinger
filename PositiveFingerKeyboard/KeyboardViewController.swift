@@ -9,6 +9,7 @@
 import AzooKeyUtils
 import Combine
 import Contacts
+import CustardKit
 import KanaKanjiConverterModule
 import KeyboardViews
 import SwiftUI
@@ -60,22 +61,82 @@ final class KeyboardViewController: UIInputViewController {
         sharedUserDefaults: nil
     )
 
-    struct Keyboard: View {
+    private static let toolbarHeight: CGFloat = 42
+
+    @MainActor struct Keyboard: View {
         var theme: AzooKeyTheme
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @State private var feedbackID: UUID?
         @State private var feedbackText = PositivePraise.random()
         @State private var storageWarning = false
+        @ObservedObject private var keyStates = KeyboardViewController.variableStates
+        @AppStorage(KeyboardActionManager.kanaTapSetting, store: KeyboardActionManager.kanaTapDefaults)
+        private var kanaTap = false
 
         var body: some View {
+            VStack(spacing: 0) {
+                typingToolbar
+                keyboard
+            }
+            .ignoresSafeArea()
+        }
+
+        private var typingToolbar: some View {
+            HStack(spacing: 12) {
+                Menu {
+                    layoutButton("日本語・フリック", tab: .flick_japanese)
+                    layoutButton("日本語・ローマ字", tab: .qwerty_japanese)
+                    layoutButton("英語・QWERTY", tab: .qwerty_english)
+                    layoutButton("英語・フリック", tab: .flick_english)
+                } label: {
+                    Label("配列", systemImage: "keyboard").frame(minHeight: 40)
+                }
+                if keyStates.tabManager.existentialTab() == .flick_hira {
+                    Button(kanaTap ? "連打併用" : "フリックのみ") { kanaTap.toggle() }
+                        .frame(minHeight: 40)
+                        .accessibilityLabel("かな入力方式")
+                        .accessibilityValue(kanaTap ? "連打併用" : "フリックのみ")
+                        .accessibilityHint("ダブルタップで切り替え")
+                }
+                if keyStates.keyboardLanguage == .en_US {
+                    Button {
+                        keyStates.boolStates.isCapsLocked.toggle()
+                        keyStates.boolStates.isShifted = false
+                    } label: {
+                        Label(keyStates.boolStates.isCapsLocked ? "大文字" : "小文字",
+                              systemImage: keyStates.boolStates.isCapsLocked ? "capslock.fill" : "capslock")
+                            .frame(minHeight: 40)
+                    }
+                    .accessibilityHint("ダブルタップで切り替え")
+                }
+                Spacer(minLength: 0)
+                Button {
+                    KeyboardViewController.action.registerAction(.openApp("positivefinger://settings/keyboard"),
+                                                                 variableStates: keyStates)
+                } label: {
+                    Image(systemName: "gearshape").frame(minWidth: 36, minHeight: 40)
+                }
+                .accessibilityLabel("PositiveFingerのキーボード設定を開く")
+            }
+            .font(.caption.bold())
+            .foregroundStyle(PopKeyboard.ink)
+            .padding(.horizontal, 12)
+            .frame(height: KeyboardViewController.toolbarHeight)
+            .background(Color(white: 0.96))
+        }
+
+        private func layoutButton(_ title: String, tab: TabData.SystemTab) -> some View {
+            Button(title) {
+                KeyboardViewController.action.registerAction(.moveTab(.system(tab)), variableStates: keyStates)
+            }
+        }
+
+        private var keyboard: some View {
             KeyboardView<AzooKeyKeyboardViewExtension>()
                 .themeEnvironment(theme)
                 .environment(\.keyboardKeyCornerRadius, KeyboardThemeStore.cornerRadius())
                 .environment(\.userActionManager, KeyboardViewController.action)
                 .environmentObject(KeyboardViewController.variableStates)
-                // The extension draws edge-to-edge; any inherited safe-area inset shows up
-                // as unexplained blank space above/below the keys.
-                .ignoresSafeArea()
                 // Feedback floats above the keys without reserving layout height, so the
                 // keyboard keeps exactly the height iOS expects (no top/bottom dead space).
                 .overlay(alignment: .top) {
@@ -562,7 +623,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private func setKeyboardHeight(to height: CGFloat) {
         self.keyboardHeightConstraint?.isActive = true
-        self.keyboardHeightConstraint?.constant = height
+        self.keyboardHeightConstraint?.constant = height + Self.toolbarHeight
         if self.view.window != nil {
             UIView.performWithoutAnimation {
                 self.view.layoutIfNeeded()

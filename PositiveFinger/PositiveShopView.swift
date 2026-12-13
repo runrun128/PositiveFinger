@@ -97,7 +97,7 @@ struct PositiveShopView: View {
                                 .background(category == item ? Pop.purple : Color.white, in: Capsule())
                                 .overlay(Capsule().stroke(Pop.ink.opacity(category == item ? 0 : 0.1)))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PositivePressStyle())
                         .accessibilityAddTraits(category == item ? .isSelected : [])
                     }
                 }

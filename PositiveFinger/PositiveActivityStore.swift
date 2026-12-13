@@ -241,6 +241,16 @@ final class PositiveActivityStore {
         }
     }
 
+    /// Clears the local detection chart and duplicate fingerprints without changing rewards.
+    func eraseDetectionHistory() throws {
+        try transaction { state in
+            state.detectionCount = 0
+            state.dailyCounts.removeAll()
+            state.recent.removeAll()
+            state.salt = UUID().uuidString
+        }
+    }
+
     /// Removes local account-derived activity after a successful server-side account deletion.
     /// Keyboard preferences stay on this device, while counts, hashes, points and ownership do not.
     func eraseAccountData() throws {
