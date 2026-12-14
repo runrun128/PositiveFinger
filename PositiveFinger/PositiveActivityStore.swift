@@ -35,6 +35,9 @@ final class PositiveActivityStore {
         var lastRewardDate: Date?
         var cloudUserID: String?
         var cloudEvents: [String] = []
+        var collectsWords = false
+        var collectedWords: Set<String> = []
+        var pendingWords: Set<String> = []
         var exchanges: Set<String> = []
         var questJoined = false
         var questStartCount = 0
@@ -61,6 +64,7 @@ final class PositiveActivityStore {
         enum CodingKeys: String, CodingKey {
             case detectionCount, dailyCounts, settings, salt, recent, rewardedCount, lastFeedbackDate
             case cloudUserID, cloudEvents, selectedBackground, selectedTitle
+            case collectsWords, collectedWords, pendingWords
             case lastRewardDate
             case rewardDay, rewardHashes, dailyEarned, collection, equipped, exchanges, questJoined, questStartCount, questProgress, questClaimed
             case ownedItems, equippedCharacter, favoriteCharacter, equippedOutfit, equippedTitle, equippedKeyboardTheme, recentAcquisitions
@@ -78,6 +82,9 @@ final class PositiveActivityStore {
             recent = try values.decodeIfPresent([String: Date].self, forKey: .recent) ?? [:]
             cloudUserID = try values.decodeIfPresent(String.self, forKey: .cloudUserID)
             cloudEvents = try values.decodeIfPresent([String].self, forKey: .cloudEvents) ?? []
+            collectsWords = try values.decodeIfPresent(Bool.self, forKey: .collectsWords) ?? false
+            collectedWords = try values.decodeIfPresent(Set<String>.self, forKey: .collectedWords) ?? []
+            pendingWords = try values.decodeIfPresent(Set<String>.self, forKey: .pendingWords) ?? []
             lastRewardDate = try values.decodeIfPresent(Date.self, forKey: .lastRewardDate)
             rewardDay = try values.decodeIfPresent(String.self, forKey: .rewardDay) ?? ""
             rewardHashes = try values.decodeIfPresent(Set<String>.self, forKey: .rewardHashes) ?? []
@@ -112,6 +119,9 @@ final class PositiveActivityStore {
             try values.encode(recent, forKey: .recent)
             try values.encodeIfPresent(cloudUserID, forKey: .cloudUserID)
             try values.encode(cloudEvents, forKey: .cloudEvents)
+            try values.encode(collectsWords, forKey: .collectsWords)
+            try values.encode(collectedWords, forKey: .collectedWords)
+            try values.encode(pendingWords, forKey: .pendingWords)
             try values.encodeIfPresent(lastRewardDate, forKey: .lastRewardDate)
             try values.encode(rewardDay, forKey: .rewardDay)
             try values.encode(rewardHashes, forKey: .rewardHashes)
@@ -138,7 +148,7 @@ final class PositiveActivityStore {
     static let drawCost = 25
     static let characters = PositiveWidgetState.companionIDs
     /// Characters added after the first release; used for NEW badges and the gacha lineup.
-    static let newCharacters: Set<String> = ["sora", "hana", "yuzu", "mochi"]
+    static let newCharacters = Set(characters.dropFirst(10))
     /// Starter companions are available without an inventory row.
     static let freeCharacters: Set<String> = ["momo"]
 
@@ -230,6 +240,9 @@ final class PositiveActivityStore {
             if state.cloudUserID != id {
                 state.cloudUserID = id
                 state.cloudEvents = []
+                state.collectsWords = false
+                state.collectedWords = []
+                state.pendingWords = []
                 state.dailyEarned = 0; state.lastRewardDate = nil; state.recent = [:]
                 // Do not import debug/prototype balances into a server wallet.
                 state.legacyPoints = 0
@@ -321,8 +334,23 @@ final class PositiveActivityStore {
         }
     }
 
+    func setWordCollection(_ enabled: Bool) throws {
+        try transaction { state in
+            guard state.cloudUserID != nil else { return }
+            state.collectsWords = enabled
+        }
+    }
+
+    func acknowledgeWords(_ sent: [String], received: [String], userID: String) throws {
+        try transaction { state in
+            guard state.cloudUserID == userID, state.collectsWords else { return }
+            state.collectedWords.formUnion(received)
+            state.pendingWords.subtract(sent)
+        }
+    }
+
     /// One committed expression is one detection; repeated text is ignored for 30 seconds.
-    func recordDetection(text: String, now: Date = Date()) throws -> Bool {
+    func recordDetection(text: String, words: [String] = [], now: Date = Date()) throws -> Bool {
         let normalized = Self.normalize(text)
         guard !normalized.isEmpty else { return false }
         return try transaction(now: now) { state in
@@ -331,6 +359,11 @@ final class PositiveActivityStore {
             state.detectionCount += 1
             state.dailyCounts[Self.dayKey(now), default: 0] += 1
             state.recent[digest] = now
+            if state.collectsWords, state.cloudUserID != nil {
+                for word in words where state.collectedWords.insert(word).inserted {
+                    state.pendingWords.insert(word)
+                }
+            }
             if state.dailyEarned < 100, state.lastRewardDate.map({ now.timeIntervalSince($0) >= 30 }) ?? true {
                 state.lastRewardDate = now
                 if state.cloudUserID == nil { state.legacyPoints += 5 }

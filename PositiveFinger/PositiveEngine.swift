@@ -13,6 +13,7 @@ struct PositiveAnalysisResult {
     var judgeLabel: String? = nil
     var judgeReasons: [String] = []
     var isSarcasm: Bool = false
+    var catalogWords: [String]? = nil
 
     var isPositive: Bool {
         !matchedWords.isEmpty

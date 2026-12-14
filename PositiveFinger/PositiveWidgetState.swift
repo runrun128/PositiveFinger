@@ -7,7 +7,7 @@ struct PositiveWidgetState: Decodable {
     static let pointsFilename = "points.json"
     static let widgetKind = "PositiveFingerCompanion"
     static let companionURL = URL(string: "positivefinger://home/companions")!
-    static let companionIDs = ["momo", "soda", "lemon", "mint", "lilac", "peach", "sora", "hana", "yuzu", "mochi"]
+    static let companionIDs = ["momo", "soda", "lemon", "mint", "lilac", "peach", "sora", "hana", "yuzu", "mochi", "komugi", "anko", "shizuku", "azuki", "kohaku", "fuwa", "tsukimi", "hotaru", "hoshino", "niji"]
 
     let equipped: String?
     let dailyCounts: [String: Int]?

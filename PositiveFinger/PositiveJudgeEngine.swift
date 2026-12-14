@@ -76,6 +76,14 @@ final class PositiveJudgeEngine {
         self.includeSeedEvents = includeSeedEvents
     }
 
+    /// Only built-in positive dictionary entries are eligible for the personal word book.
+    func collectionWords(in result: PositiveJudgeResult) -> [String] {
+        Array(Set(result.hits.compactMap { hit -> String? in
+            guard hit.polarity > 0, lexicon[hit.base] == 1, hit.base.count <= 64 else { return nil }
+            return hit.base
+        }))
+    }
+
     /// Parses tab-separated `word<TAB>score` or `word:...:score` lines. No archive
     /// handling and no network: the file is shipped inside the app bundle.
     static func parseDictionary(_ url: URL) -> [String: Int] {

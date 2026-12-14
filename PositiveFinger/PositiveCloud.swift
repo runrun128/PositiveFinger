@@ -78,8 +78,31 @@ struct PFFriendRoom: Decodable, Identifiable {
     let members: [Member]
 }
 
+
+struct PFCapsuleEntry: Decodable, Identifiable {
+    enum Rarity: String, Decodable, CaseIterable {
+        case hidamari, soyokaze, hoshishizuku, nijinokiseki
+
+        var title: String {
+            switch self {
+            case .hidamari: "ひだまり"
+            case .soyokaze: "そよかぜ"
+            case .hoshishizuku: "星しずく"
+            case .nijinokiseki: "虹のきせき"
+            }
+        }
+    }
+
+    let item_id: String
+    let rarity: Rarity
+    let odds_bps: Int
+    var id: String { item_id }
+}
+
+
 @MainActor final class PositiveCloud: NSObject, ObservableObject, ASWebAuthenticationPresentationContextProviding {
     static let shared = PositiveCloud()
+    @Published private(set) var wordBookSyncMessage: String?
     @Published var state: PFCloudState?
     @Published var signedIn = false
     @Published var busy = false
@@ -141,8 +164,11 @@ struct PFFriendRoom: Decodable, Identifiable {
             return (400..<500).contains(status) && status != 408 && status != 429
         }
     }
-    private func request(_ path: String, body: [String: Any] = [:], authorized: Bool = true, method: String = "POST") async throws -> Data {
+    private func request(_ path: String, body: [String: Any] = [:], authorized: Bool = true, method: String = "POST", expectedUserID: String? = nil) async throws -> Data {
         if authorized { try await refreshSessionIfNeeded() }
+        if let expectedUserID, session?.user.id != expectedUserID {
+            throw CloudError.text("アカウントが切り替わりました。")
+        }
         var req = URLRequest(url: URL(string: base + path)!); req.httpMethod = method; req.timeoutInterval = 20
         req.setValue(key, forHTTPHeaderField: "apikey")
         if authorized { guard let session else { throw CloudError.text("ログインしてください") }; req.setValue("Bearer " + session.access_token, forHTTPHeaderField: "Authorization") }
@@ -152,7 +178,7 @@ struct PFFriendRoom: Decodable, Identifiable {
         guard let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode) else {
             let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            if authorized, status == 401 { signOut() }
+            if authorized, status == 401, expectedUserID == nil || expectedUserID == session?.user.id { signOut() }
             let raw = object?["msg"] as? String ?? object?["message"] as? String ?? object?["error_description"] as? String ?? "通信に失敗しました。もう一度お試しください。"
             throw CloudError.server(status: status, message: raw)
         }
@@ -235,7 +261,7 @@ struct PFFriendRoom: Decodable, Identifiable {
         activeOAuthFlow = nil
         identityProviders = []
         identityMessage = nil
-        webAuth?.cancel(); webAuth=nil; leaderboard=nil; message=nil; confirmationEmail=nil; dailyMissions=nil; missionsMessage=nil; history=[]; stopLive(); SecItemDelete(keychainQuery as CFDictionary); session = nil; signedIn = false; state = nil
+        webAuth?.cancel(); webAuth=nil; leaderboard=nil; message=nil; confirmationEmail=nil; dailyMissions=nil; missionsMessage=nil; wordBookSyncMessage=nil; history=[]; stopLive(); SecItemDelete(keychainQuery as CFDictionary); session = nil; signedIn = false; state = nil
         try? PositiveActivityStore.shared.setCloudAccount(nil)
     }
 
@@ -293,7 +319,25 @@ struct PFFriendRoom: Decodable, Identifiable {
             )
             message = nil
             await loadDailyMissions()
+            await syncWordBook()
         } catch { message = error.localizedDescription }
+    }
+
+    private func syncWordBook() async {
+        guard let userID = session?.user.id,
+              let local = try? PositiveActivityStore.shared.snapshot(),
+              local.cloudUserID == userID, local.collectsWords else { return }
+        let batch = Array(local.pendingWords.sorted().prefix(128))
+        do {
+            let data = try await request("/rest/v1/rpc/pf_sync_word_book", body: ["p_words": batch], expectedUserID: userID)
+            let words = try JSONDecoder().decode([String].self, from: data)
+            guard session?.user.id == userID else { return }
+            try PositiveActivityStore.shared.acknowledgeWords(batch, received: words, userID: userID)
+            wordBookSyncMessage = nil
+        } catch {
+            guard session?.user.id == userID else { return }
+            wordBookSyncMessage = "ことば図鑑を同期できませんでした。次回の同期で再試行します。"
+        }
     }
 
     private func loadDailyMissions() async {
@@ -361,9 +405,30 @@ struct PFFriendRoom: Decodable, Identifiable {
         _ = try await request("/rest/v1/rpc/pf_leave_friend_room", body: ["p_room": room.uuidString])
     }
 
-    var hasPendingDraw: Bool {
-        guard let userID = session?.user.id else { return false }
-        return UserDefaults.standard.dictionary(forKey: "pf.pendingCloudAction." + userID)?["intent"] as? String == "gacha:"
+    func capsuleOdds() async throws -> [PFCapsuleEntry] {
+        let data = try await request("/rest/v1/rpc/pf_capsule_odds")
+        let entries = try JSONDecoder().decode([PFCapsuleEntry].self, from: data)
+        let ids = Set(entries.map(\.item_id))
+        guard entries.count == ids.count, ids == Set(PositiveActivityStore.characters),
+              entries.allSatisfy({ (1...10_000).contains($0.odds_bps) }),
+              entries.reduce(0, { $0 + $1.odds_bps }) == 10_000 else {
+            throw CloudError.text("提供割合を確認できませんでした。")
+        }
+        return entries
+    }
+
+    private var pendingDrawAction: String? {
+        guard let userID = session?.user.id else { return nil }
+        let intent = UserDefaults.standard.dictionary(forKey: "pf.pendingCloudAction." + userID)?["intent"] as? String
+        if intent == "gacha:" { return "gacha" }
+        if intent == "gacha_v2:" { return "gacha_v2" }
+        return nil
+    }
+
+    var hasPendingDraw: Bool { pendingDrawAction != nil }
+
+    func drawCompanion() async throws -> String? {
+        try await perform(pendingDrawAction ?? "gacha_v2")
     }
 
     /// Reuse the same request UUID on an ambiguous network failure so a retry cannot spend twice.
@@ -378,15 +443,22 @@ struct PFFriendRoom: Decodable, Identifiable {
         var body: [String:Any] = ["p_action":action,"p_request":pending!["id"]!]
         if let item { body["p_item"] = item }
         do {
-            let data = try await request("/rest/v1/rpc/pf_action", body: body)
+            let isDraw = action == "gacha" || action == "gacha_v2"
+            let data: Data
+            if action == "gacha_v2" {
+                data = try await request("/rest/v1/rpc/pf_draw_companion",
+                                         body: ["p_request": pending!["id"]!], expectedUserID: userID)
+            } else {
+                data = try await request("/rest/v1/rpc/pf_action", body: body)
+            }
             let result = try JSONSerialization.jsonObject(with: data) as? [String: Any]
             let item = result?["item"] as? String
-            if action == "gacha", !PositiveActivityStore.characters.contains(item ?? "") {
+            if isDraw, !PositiveActivityStore.characters.contains(item ?? "") {
                 throw CloudError.text("抽選結果を確認できませんでした。「抽選結果を確認」を押してください。")
             }
             guard session?.user.id == userID else { throw CloudError.text("アカウントが切り替わりました。") }
             UserDefaults.standard.removeObject(forKey: storageKey)
-            if action != "gacha" { await sync() }
+            if !isDraw { await sync() }
             return item
         } catch let error as CloudError {
             // A 5xx/timeout response may have reached the server. Keep this request id so

@@ -9,9 +9,20 @@ enum Pop {
     static let colors: [Color] = [pink, Color(red: 0.48, green: 0.78, blue: 1), yellow,
                                    Color(red: 0.44, green: 0.83, blue: 0.68), Color(red: 0.75, green: 0.63, blue: 1), Color(red: 1, green: 0.67, blue: 0.43),
                                    Color(red: 0.55, green: 0.82, blue: 0.98), Color(red: 1, green: 0.58, blue: 0.75),
-                                   Color(red: 0.98, green: 0.79, blue: 0.28), Color(red: 0.96, green: 0.92, blue: 0.84)]
-    static let names = ["もも", "ソーダ", "レモン", "ミント", "ライラック", "ピーチ", "そら", "はな", "ゆず", "もち"]
-    static let notes = ["のんびり、きみのペースで。", "ちょっとひと息、しゅわっと。", "小さなできたを、ひとつずつ。", "いつものことばに、深呼吸。", "今日はどんなことばに会える？", "ありがとうって、あったかい。", "雲よりも高く、気分は晴れ。", "小さな花を、毎日に。", "すっぱくても、あったかい。", "ふわふわ、やさしい手ざわり。"]
+                                   Color(red: 0.98, green: 0.79, blue: 0.28), Color(red: 0.96, green: 0.92, blue: 0.84),
+        Color(red: 0.91, green: 0.76, blue: 0.52),
+        Color(red: 0.75, green: 0.46, blue: 0.58),
+        Color(red: 0.48, green: 0.78, blue: 0.91),
+        Color(red: 0.81, green: 0.48, blue: 0.53),
+        Color(red: 0.98, green: 0.71, blue: 0.36),
+        Color(red: 0.74, green: 0.9, blue: 0.92),
+        Color(red: 0.72, green: 0.7, blue: 0.94),
+        Color(red: 0.78, green: 0.9, blue: 0.51),
+        Color(red: 0.61, green: 0.63, blue: 0.93),
+        Color(red: 0.97, green: 0.73, blue: 0.82)]
+    static let names = ["もも", "ソーダ", "レモン", "ミント", "ライラック", "ピーチ", "そら", "はな", "ゆず", "もち", "こむぎ", "あんこ", "しずく", "あずき", "こはく", "ふわ", "つきみ", "ほたる", "ほしの", "にじ"]
+    static let notes = ["のんびり、きみのペースで。", "ちょっとひと息、しゅわっと。", "小さなできたを、ひとつずつ。", "いつものことばに、深呼吸。", "今日はどんなことばに会える？", "ありがとうって、あったかい。", "雲よりも高く、気分は晴れ。", "小さな花を、毎日に。", "すっぱくても、あったかい。", "ふわふわ、やさしい手ざわり。", "きょうの一歩に、まる。", "ひと休みも、だいじな時間。", "ひとことずつ、澄んでいく。", "小さくても、つよいよ。", "やさしさを、ひとつ包んで。", "力を抜いたら、風にのろう。", "夜にもそっと、ひとこと。", "小さな光を見つけたよ。", "そのことば、遠くまできらり。", "雨あがりに会えて、うれしい。"]
+    static let newCompanionMarks = ["cup.and.saucer.fill", "heart.fill", "drop.fill", "circle.grid.cross.fill", "hexagon.fill", "wind", "moon.stars.fill", "lightbulb.fill", "sparkle", "rainbow"]
     static func index(_ id: String) -> Int { PositiveWidgetState.companionIDs.firstIndex(of: id) ?? 0 }
 }
 
@@ -41,6 +52,15 @@ struct Companion: View {
                 }
                 if index == 8 {
                     Image(systemName: "leaf.fill").font(.system(size: h * 0.18)).foregroundStyle(Color(red: 0.36, green: 0.62, blue: 0.28)).rotationEffect(.degrees(28)).offset(x: h * 0.2, y: -h * 0.33)
+                }
+                if index >= 10 {
+                    Image(systemName: Pop.newCompanionMarks[index - 10])
+                        .font(.system(size: h * 0.20, weight: .semibold))
+                        .foregroundStyle(index >= 18 ? Pop.yellow : .white, Pop.purple)
+                        .padding(h * 0.045)
+                        .background(Pop.ink.opacity(0.64), in: Circle())
+                        .rotationEffect(.degrees(index.isMultiple(of: 2) ? -13 : 13))
+                        .offset(x: h * 0.22, y: -h * 0.31)
                 }
                 if index == 9 {
                     HStack(spacing: h * 0.22) {

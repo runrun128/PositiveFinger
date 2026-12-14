@@ -321,7 +321,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         case let .selectCandidate(selection):
             variableStates.resultModel.setSelectionRequest(selection)
         case let .moveTab(type):
-            // タブ移動ではシフトを解除しない
+            self.shiftStateOff(variableStates: variableStates)
             self.dismissReportInterfacesIfNeeded(variableStates: variableStates)
             variableStates.setTab(type)
 

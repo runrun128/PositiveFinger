@@ -52,7 +52,8 @@ final class PositiveJudgeAdapter: PositiveExpressionAnalyzing {
                 matchedWords: judged.isPositive ? judged.positiveWords : [],
                 judgeLabel: judged.label,
                 judgeReasons: judged.reasons,
-                isSarcasm: judged.isSarcasm
+                isSarcasm: judged.isSarcasm,
+                catalogWords: judged.isPositive ? engine.collectionWords(in: judged) : []
             )
         }
     }

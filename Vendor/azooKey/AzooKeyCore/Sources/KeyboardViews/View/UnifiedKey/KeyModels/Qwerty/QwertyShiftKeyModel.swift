@@ -5,7 +5,10 @@ import SwiftUI
 struct QwertyShiftKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: UnifiedKeyModelProtocol {
     func pressActions(variableStates: VariableStates) -> [ActionType] {
         if variableStates.boolStates.isCapsLocked {
-            return [.setBoolState(VariableStates.BoolStates.isCapsLockedKey, .off)]
+            return [
+                .setBoolState(VariableStates.BoolStates.isCapsLockedKey, .off),
+                .setBoolState(VariableStates.BoolStates.isShiftedKey, .off)
+            ]
         } else if variableStates.boolStates.isShifted {
             return [.setBoolState(VariableStates.BoolStates.isShiftedKey, .off)]
         } else {
@@ -14,14 +17,20 @@ struct QwertyShiftKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>:
     }
 
     func longPressActions(variableStates _: VariableStates) -> LongpressActionType {
-        .init(start: [.setBoolState(VariableStates.BoolStates.isCapsLockedKey, .toggle)])
+        .init(start: [
+            .setBoolState(VariableStates.BoolStates.isCapsLockedKey, .toggle),
+            .setBoolState(VariableStates.BoolStates.isShiftedKey, .off)
+        ])
     }
 
     func doublePressActions(variableStates: VariableStates) -> [ActionType] {
         if variableStates.boolStates.isCapsLocked {
             return []
         } else {
-            return [.setBoolState(VariableStates.BoolStates.isCapsLockedKey, .on)]
+            return [
+                .setBoolState(VariableStates.BoolStates.isCapsLockedKey, .on),
+                .setBoolState(VariableStates.BoolStates.isShiftedKey, .off)
+            ]
         }
     }
 

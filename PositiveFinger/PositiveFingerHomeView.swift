@@ -21,6 +21,9 @@ struct PositiveFingerHomeView: View {
     @State private var error: String?
     @State private var reveal: String?
     @State private var drawing = false
+    @State private var showingCapsuleOdds = false
+    @State private var capsuleOdds: [PFCapsuleEntry] = []
+    @State private var capsuleOddsFailed = false
     @State private var playMode = 0
     @State private var signingUp = false
     @State private var nickname = ""
@@ -81,9 +84,10 @@ struct PositiveFingerHomeView: View {
         .onAppear { handleRoute() }
         .onChange(of: route.wrappedValue) { handleRoute() }
         .onChange(of: cloud.state?.profile.nickname_set) { handleRoute() }
-        .onChange(of: cloud.signedIn) { value in if !value { showingCloudAccount=false; showingRanking=false; showingNotifications=false; showingFriendRoom=false; friendInvite=nil; reveal=nil; nickname=""; password=""; tab=0 } }
+        .onChange(of: cloud.signedIn) { value in if !value { showingCloudAccount=false; showingRanking=false; showingNotifications=false; showingFriendRoom=false; friendInvite=nil; reveal=nil; nickname=""; password=""; capsuleOdds=[]; capsuleOddsFailed=false; showingCapsuleOdds=false; tab=0 } }
         .sheet(isPresented: $showingNotifications) { notifications }
         .sheet(isPresented: $showingRanking) { ranking }
+        .sheet(isPresented: $showingCapsuleOdds) { capsuleOddsTable }
         .sheet(isPresented: $showingFriendRoom, onDismiss: { friendInvite = nil }) {
             FriendRoomView(cloud: cloud, invite: $friendInvite)
         }
@@ -304,7 +308,7 @@ struct PositiveFingerHomeView: View {
         VStack(alignment: .leading, spacing: 22) {
             eyebrow("THE CAPSULE CLUB")
             Text("次は、だれに\n会えるかな？").font(.system(size: 32, weight: .black, design: .rounded))
-            HStack { Text("相棒カプセル").font(.headline); Spacer(); Text("全10種").font(.caption.bold()).padding(8).background(.white, in: Capsule()) }
+            HStack { Text("相棒カプセル").font(.headline); Spacer(); Text("全\(PositiveActivityStore.characters.count)種").font(.caption.bold()).padding(8).background(.white, in: Capsule()) }
             ZStack {
                 RoundedRectangle(cornerRadius: 36).fill(Pop.colors[1].opacity(0.28))
                 VStack(spacing: 0) {
@@ -334,12 +338,74 @@ struct PositiveFingerHomeView: View {
                 }
                     .padding(20).foregroundStyle(.white).popPanel(Pop.purple, radius: 20)
             }.buttonStyle(PositivePressStyle())
-                .disabled(drawing || cloud.busy || (!cloud.hasPendingDraw && snapshot.balance < 25))
+                .disabled(drawing || cloud.busy || (!cloud.hasPendingDraw && (snapshot.balance < 25 || capsuleOdds.isEmpty)))
                 .opacity(!cloud.hasPendingDraw && snapshot.balance < 25 ? 0.5 : 1)
             Text(snapshot.balance < 25 ? "あと \(25 - snapshot.balance) pt でまわせるよ。" : "いま \(snapshot.balance) pt ／ 1回 25 pt")
                 .font(.subheadline.bold()).frame(maxWidth: .infinity)
-            Text("全10種・各10%。重複あり。出会った相棒はずかんに残ります。ポイントの購入はありません。")
+            Button { showingCapsuleOdds = true } label: {
+                Label("レア度・提供割合を見る", systemImage: "list.bullet.rectangle")
+                    .font(.subheadline.bold())
+            }
+            if capsuleOddsFailed {
+                Text("提供割合を取得できませんでした。表から再読み込みできます。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Text("重複あり。出会った相棒はずかんに残ります。ポイントの購入はありません。")
                 .font(.caption).foregroundStyle(.secondary)
+        }
+        .task { if capsuleOdds.isEmpty { await loadCapsuleOdds() } }
+    }
+
+    private var capsuleOddsTable: some View {
+        NavigationStack {
+            List {
+                if capsuleOdds.isEmpty {
+                    if capsuleOddsFailed {
+                        Text("提供割合を読み込めませんでした。")
+                        Button("再読み込み") { Task { await loadCapsuleOdds() } }
+                    } else {
+                        ProgressView("提供割合を読み込み中")
+                    }
+                }
+                ForEach(PFCapsuleEntry.Rarity.allCases, id: \.self) { rarity in
+                    let entries = capsuleOdds.filter { $0.rarity == rarity }
+                    if !entries.isEmpty {
+                        Section {
+                            ForEach(entries) { entry in
+                                HStack(spacing: 12) {
+                                    let index = Pop.index(entry.item_id)
+                                    Companion(index: index).frame(width: 36, height: 42).accessibilityHidden(true)
+                                    Text(Pop.names[index])
+                                    Spacer()
+                                    Text(oddsLabel(entry.odds_bps)).monospacedDigit()
+                                }.accessibilityElement(children: .combine)
+                            }
+                        } header: {
+                            HStack {
+                                Text(rarity.title)
+                                Spacer()
+                                Text(oddsLabel(entries.reduce(0) { $0 + $1.odds_bps }))
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("レア度・提供割合")
+            .toolbar { Button("閉じる") { showingCapsuleOdds = false } }
+            .task { if capsuleOdds.isEmpty { await loadCapsuleOdds() } }
+        }
+    }
+
+    private func oddsLabel(_ basisPoints: Int) -> String {
+        (Double(basisPoints) / 10_000).formatted(.percent.precision(.fractionLength(0...2)))
+    }
+
+    private func loadCapsuleOdds() async {
+        do {
+            capsuleOdds = try await cloud.capsuleOdds()
+            capsuleOddsFailed = false
+        } catch {
+            if !Task.isCancelled { capsuleOddsFailed = true }
         }
     }
 
@@ -424,11 +490,13 @@ struct PositiveFingerHomeView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("ポジティブ\nことば図鑑").font(.system(size: 30, weight: .black, design: .rounded)).lineSpacing(2)
                 Spacer()
-                Text("\(PositiveWordBook.entries.count)語").font(.headline)
+                Text("\(snapshot.collectedWords.count)語").font(.headline)
                     .padding(.horizontal, 10).padding(.vertical, 5)
                     .background(Pop.yellow, in: Capsule())
             }
-            Text("読むだけで、すこし前向きになれることばを集めました。気になったことばを、今日の会話で使ってみてください。")
+            myWords
+
+            Text("気になったことばを、今日の会話で使ってみてください。")
                 .font(.subheadline).foregroundStyle(Pop.ink.opacity(0.65)).lineSpacing(3)
 
             VStack(alignment: .leading, spacing: 8) {
@@ -477,6 +545,39 @@ struct PositiveFingerHomeView: View {
                 }
             }
         }
+    }
+
+    private var myWords: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Toggle("使ったことばを集める", isOn: Binding(
+                get: { snapshot.collectsWords },
+                set: { enabled in
+                    do {
+                        try store.setWordCollection(enabled)
+                        refresh()
+                        if enabled { Task { await cloud.sync(); refresh() } }
+                    } catch { self.error = "図鑑の設定を保存できませんでした。" }
+                }
+            )).font(.subheadline.bold())
+            Text("オンにすると、キーボードで検出した辞書内のポジティブ語が自分の図鑑に増えます。単語だけをアカウントで同期します。")
+                .font(.caption).foregroundStyle(.secondary)
+            if let message = cloud.wordBookSyncMessage, snapshot.collectsWords {
+                Text(message).font(.caption).foregroundStyle(.secondary)
+            }
+            Text("集めたことば").font(.headline)
+            if snapshot.collectedWords.isEmpty {
+                Text("「ありがとう」などを入力して、最初のことばを集めよう。")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 95))], alignment: .leading, spacing: 8) {
+                    ForEach(snapshot.collectedWords.sorted { $0.localizedStandardCompare($1) == .orderedAscending }, id: \.self) { word in
+                        Text(word).font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity).padding(.vertical, 8)
+                            .background(Pop.colors[1].opacity(0.23), in: RoundedRectangle(cornerRadius: 10))
+                    }
+                }
+            }
+        }.padding(16).background(.white, in: RoundedRectangle(cornerRadius: 18))
     }
 
     private var todayWord: PositiveWordEntry {
@@ -910,7 +1011,7 @@ struct PositiveFingerHomeView: View {
                     .disabled(deletingAccount || snapshot.detectionCount == 0)
             }
             Section("アカウントとクラウド") {
-                Text("アカウント、ポイント、相棒、購入・獲得履歴、学習記録、ランキング掲載、ルームの参加情報を削除します。自分が作ったルームも削除されます。")
+                Text("アカウント、ポイント、相棒、購入・獲得履歴、学習記録、ことば図鑑、ランキング掲載、ルームの参加情報を削除します。自分が作ったルームも削除されます。")
                     .font(.caption).foregroundStyle(.secondary)
                 Button(deletingAccount ? "削除しています…" : "アカウントを削除", role: .destructive) {
                     confirmingAccountDeletion = true
@@ -1094,7 +1195,7 @@ struct PositiveFingerHomeView: View {
                 }.chartYScale(domain: 0...max(1, recentDays.map { snapshot.dailyCounts[PositiveActivityStore.dayKey($0), default: 0] }.max() ?? 0)).frame(height: 130)
             }
             Section("ポイントについて") {
-                Text("対象の表現を確定すると5 pt。1日100 ptまで。ガチャは25 pt、全10種が各10%で出ます。相棒の重複はずかんで確認できます。")
+                Text("対象の表現を確定すると5 pt。1日100 ptまで。ガチャは25 pt。ガチャ画面でレア度と提供割合を確認できます。相棒の重複はずかんで確認できます。")
                 Text("ポイントはPositiveFinger内専用です。ログイン時はアカウントで共有されます。換金・他社ポイントへの交換・購入には対応していません。")
             }.font(.caption)
             Section("プライバシー") {
@@ -1218,6 +1319,10 @@ struct PositiveFingerHomeView: View {
             Text("HELLO, NEW FRIEND!").font(.system(.caption, design: .monospaced).bold()).tracking(2)
             Companion(index: Pop.index(id)).frame(height: 150)
             Text("\(Pop.names[Pop.index(id)])がやってきた！").font(.title2.bold())
+            if let rarity = capsuleOdds.first(where: { $0.item_id == id })?.rarity {
+                Text(rarity.title).font(.subheadline.bold()).padding(.horizontal, 14)
+                    .padding(.vertical, 6).background(Pop.yellow, in: Capsule())
+            }
             Text("ずかんから相棒に選べるよ。").font(.caption)
             Button("相棒にする") {
                 Task {
@@ -1233,11 +1338,12 @@ struct PositiveFingerHomeView: View {
     }
 
     private func draw() {
-        guard cloud.signedIn, !drawing else { return }; drawing=true
+        guard cloud.signedIn, !drawing, cloud.hasPendingDraw || !capsuleOdds.isEmpty else { return }
+        drawing = true
         Task {
             defer { drawing=false }
             do {
-                guard let id = try await cloud.perform("gacha") else { return }
+                guard let id = try await cloud.drawCompanion() else { return }
                 reveal = id
                 Task { await cloud.sync(); refresh() }
             } catch { self.error = error.localizedDescription }

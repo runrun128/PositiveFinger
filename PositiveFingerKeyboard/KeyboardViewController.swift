@@ -81,58 +81,86 @@ final class KeyboardViewController: UIInputViewController {
             .ignoresSafeArea()
         }
 
+        @AppStorage("sound_enable_setting", store: KeyboardActionManager.kanaTapDefaults)
+        private var typingSound = true
+        @AppStorage("enable_key_haptics", store: KeyboardActionManager.kanaTapDefaults)
+        private var typingHaptics = true
+        @State private var lastShiftTap: TimeInterval = 0
+
         private var typingToolbar: some View {
-            HStack(spacing: 12) {
-                Menu {
-                    layoutButton("日本語・フリック", tab: .flick_japanese)
-                    layoutButton("日本語・ローマ字", tab: .qwerty_japanese)
-                    layoutButton("英語・QWERTY", tab: .qwerty_english)
-                    layoutButton("英語・フリック", tab: .flick_english)
-                } label: {
-                    Label("配列", systemImage: "keyboard").frame(minHeight: 40)
-                }
-                if keyStates.tabManager.existentialTab() == .flick_hira {
-                    Button(kanaTap ? "連打併用" : "フリックのみ") { kanaTap.toggle() }
-                        .frame(minHeight: 40)
-                        .accessibilityLabel("かな入力方式")
-                        .accessibilityValue(kanaTap ? "連打併用" : "フリックのみ")
-                        .accessibilityHint("ダブルタップで切り替え")
-                }
-                if keyStates.keyboardLanguage == .en_US {
-                    Button {
-                        keyStates.boolStates.isCapsLocked.toggle()
-                        keyStates.boolStates.isShifted = false
-                    } label: {
-                        Label(keyStates.boolStates.isCapsLocked ? "大文字" : "小文字",
-                              systemImage: keyStates.boolStates.isCapsLocked ? "capslock.fill" : "capslock")
-                            .frame(minHeight: 40)
-                    }
-                    .accessibilityHint("ダブルタップで切り替え")
-                }
+            HStack(spacing: 4) {
+                layoutButton("かな", tab: .user_japanese)
+                layoutButton("ABC", tab: .user_english)
                 Spacer(minLength: 0)
-                Button {
-                    KeyboardViewController.action.registerAction(.openApp("positivefinger://settings/keyboard"),
-                                                                 variableStates: keyStates)
-                } label: {
-                    Image(systemName: "gearshape").frame(minWidth: 36, minHeight: 40)
+                if keyStates.tabManager.existentialTab() == .flick_abc {
+                    Button(action: tapShift) {
+                        toolbarIcon(keyStates.boolStates.isCapsLocked ? "capslock.fill" :
+                                    keyStates.boolStates.isShifted ? "shift.fill" : "shift")
+                    }
+                    .accessibilityLabel("シフト")
+                    .accessibilityValue(keyStates.boolStates.isCapsLocked ? "大文字固定" :
+                                        keyStates.boolStates.isShifted ? "次の1文字を大文字" : "小文字")
                 }
-                .accessibilityLabel("PositiveFingerのキーボード設定を開く")
+                if !isShowingEmoji {
+                    Button { move(to: .emoji_tab) } label: { toolbarIcon("face.smiling") }
+                        .accessibilityLabel("絵文字を開く")
+                }
+                Menu {
+                    Button("日本語・フリック") { JapaneseKeyboardLayout.value = .flick; move(to: .flick_japanese) }
+                    Button("日本語・ローマ字") { JapaneseKeyboardLayout.value = .qwerty; move(to: .qwerty_japanese) }
+                    Button("英語・QWERTY") { EnglishKeyboardLayout.value = .qwerty; move(to: .qwerty_english) }
+                    Button("英語・フリック") { EnglishKeyboardLayout.value = .flick; move(to: .flick_english) }
+                    Divider()
+                    Toggle("かなの連打入力を併用", isOn: $kanaTap)
+                    Toggle("タイプ音", isOn: $typingSound)
+                    Toggle("キーの振動", isOn: $typingHaptics)
+                } label: { toolbarIcon("gearshape") }
+                .accessibilityLabel("キーボード設定")
             }
-            .font(.caption.bold())
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(PopKeyboard.ink)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 8)
             .frame(height: KeyboardViewController.toolbarHeight)
             .background(Color(white: 0.96))
         }
 
+        private var isShowingEmoji: Bool {
+            if case .special(.emoji) = keyStates.tabManager.existentialTab() { return true }
+            return false
+        }
+
+        private func toolbarIcon(_ symbol: String) -> some View {
+            Image(systemName: symbol)
+                .frame(width: 44, height: KeyboardViewController.toolbarHeight)
+                .contentShape(Rectangle())
+        }
+
         private func layoutButton(_ title: String, tab: TabData.SystemTab) -> some View {
-            Button(title) {
-                KeyboardViewController.action.registerAction(.moveTab(.system(tab)), variableStates: keyStates)
+            Button { move(to: tab) } label: {
+                Text(title).frame(minWidth: 44, minHeight: KeyboardViewController.toolbarHeight)
             }
         }
 
+        private func move(to tab: TabData.SystemTab) {
+            KeyboardViewController.action.registerAction(.moveTab(.system(tab)), variableStates: keyStates)
+        }
+
+        private func tapShift() {
+            let now = ProcessInfo.processInfo.systemUptime
+            if keyStates.boolStates.isCapsLocked {
+                keyStates.boolStates.isCapsLocked = false
+                keyStates.boolStates.isShifted = false
+            } else if keyStates.boolStates.isShifted, now - lastShiftTap < 0.35 {
+                keyStates.boolStates.isCapsLocked = true
+                keyStates.boolStates.isShifted = false
+            } else {
+                keyStates.boolStates.isShifted.toggle()
+            }
+            lastShiftTap = now
+        }
+
         private var keyboard: some View {
-            KeyboardView<AzooKeyKeyboardViewExtension>()
+            KeyboardView<AzooKeyKeyboardViewExtension>(usesPositiveFingerLayout: true)
                 .themeEnvironment(theme)
                 .environment(\.keyboardKeyCornerRadius, KeyboardThemeStore.cornerRadius())
                 .environment(\.userActionManager, KeyboardViewController.action)

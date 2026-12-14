@@ -1,6 +1,9 @@
 import CustardKit
 
 public extension Custard {
+    static let positiveFingerQwertyJapanese = DefaultQwertyCustards.positiveFingerLetters(isJapanese: true)
+    static let positiveFingerQwertyEnglish = DefaultQwertyCustards.positiveFingerLetters(isJapanese: false)
+
     static let qwertyJapanese = DefaultQwertyCustards.japanese
     static let qwertyEnglish = DefaultQwertyCustards.english(
         shiftKeyPlacement: .none
@@ -46,6 +49,21 @@ private enum DefaultQwertyCustards {
     private static let layout = CustardInterfaceLayout.gridFit(
         .init(rowCount: 10, columnCount: 4)
     )
+
+    static func positiveFingerLetters(isJapanese: Bool) -> Custard {
+        let bar = isJapanese ? inputKey("ー", variations: ["ー", "。", "、", "！", "？", "・"]) : nil
+        var keys = letterKeys(secondRowOffset: isJapanese ? 0 : 0.5, secondRowTrailingKey: bar)
+        keys[position(0, 2, width: 1.4)] = isJapanese ? .system(.qwertyLanguageSwitch) : .system(.qwertyShift)
+        addThirdRowLetters(to: &keys)
+        addLetterBottomRow(to: &keys)
+        return custard(
+            identifier: isJapanese ? "positivefinger_japanese_qwerty" : "positivefinger_english_qwerty",
+            displayName: isJapanese ? "日本語QWERTY" : "英語QWERTY",
+            language: isJapanese ? .ja_JP : .en_US,
+            inputStyle: isJapanese ? .roman2kana : .direct,
+            keys: keys
+        )
+    }
 
     static var japanese: Custard {
         var keys = letterKeys(
@@ -293,6 +311,7 @@ private enum DefaultQwertyCustards {
 
     private static func letterKeys(
         secondRowLeadingKey: CustardInterfaceKey? = nil,
+        secondRowOffset: Double? = nil,
         secondRowTrailingKey: CustardInterfaceKey? = nil
     ) -> [CustardKeyPositionSpecifier: CustardInterfaceKey] {
         var keys: [CustardKeyPositionSpecifier: CustardInterfaceKey] = [:]
@@ -302,7 +321,7 @@ private enum DefaultQwertyCustards {
         if let secondRowLeadingKey {
             keys[position(0, 1)] = secondRowLeadingKey
         }
-        let secondRowOffset = secondRowLeadingKey == nil ? 0.0 : 1.0
+        let secondRowOffset = secondRowOffset ?? (secondRowLeadingKey == nil ? 0.0 : 1.0)
         for (index, letter) in ["a", "s", "d", "f", "g", "h", "j", "k", "l"].enumerated() {
             keys[position(secondRowOffset + Double(index), 1)] = inputKey(letter)
         }
@@ -319,6 +338,14 @@ private enum DefaultQwertyCustards {
             keys[position(1.5 + Double(index), 2)] = inputKey(letter)
         }
         keys[position(8.6, 2, width: 1.4)] = deleteKey
+    }
+
+    private static func addLetterBottomRow(to keys: inout [CustardKeyPositionSpecifier: CustardInterfaceKey]) {
+        keys[position(0, 3, width: 1.35)] = tabKey(label: .text("123"), destination: .qwerty_numbers)
+        keys[position(1.35, 3, width: 1.2)] = .system(.changeKeyboard)
+        keys[position(2.55, 3, width: 1.2)] = tabKey(label: .systemImage("face.smiling"), destination: .emoji_tab)
+        keys[position(3.75, 3, width: 4)] = .system(.qwertySpace)
+        keys[position(7.75, 3, width: 2.25)] = .system(.enter)
     }
 
     private static func addBottomRow(

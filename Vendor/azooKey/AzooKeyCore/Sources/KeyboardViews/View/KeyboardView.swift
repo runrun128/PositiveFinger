@@ -21,8 +21,11 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
 
     private let defaultTab: KeyboardTab.ExistentialTab?
 
-    public init(defaultTab: KeyboardTab.ExistentialTab? = nil) {
+    private let usesPositiveFingerLayout: Bool
+
+    public init(defaultTab: KeyboardTab.ExistentialTab? = nil, usesPositiveFingerLayout: Bool = false) {
         self.defaultTab = defaultTab
+        self.usesPositiveFingerLayout = usesPositiveFingerLayout
     }
 
     private var backgroundColor: Color {
@@ -223,10 +226,10 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
         case .flick_numbersymbols:
             CustomKeyboardView<Extension>(custard: settingAppliedFlickCustard(.flickNumberSymbols))
         case .qwerty_hira:
-            CustomKeyboardView<Extension>(custard: .qwertyJapanese)
+            CustomKeyboardView<Extension>(custard: usesPositiveFingerLayout ? .positiveFingerQwertyJapanese : .qwertyJapanese)
         case .qwerty_abc:
             CustomKeyboardView<Extension>(
-                custard: standardEnglishQwertyCustard
+                custard: usesPositiveFingerLayout ? .positiveFingerQwertyEnglish : standardEnglishQwertyCustard
             )
         case .qwerty_numbers:
             CustomKeyboardView<Extension>(

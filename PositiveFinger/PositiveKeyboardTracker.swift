@@ -105,7 +105,8 @@ final class PositiveKeyboardTracker {
     func processCommittedText(_ text: String, now: Date = Date()) -> Bool {
         guard consentCheck() else { return false }
         guard !sensitiveInputCheck() else { return false }
-        guard analyzer.analyze(text).isPositive else { return false }
+        let analysis = analyzer.analyze(text)
+        guard analysis.isPositive else { return false }
         if let generation = try? store.snapshot(now: now).salt, generation != storeGeneration {
             recent.removeAll()
             lastFeedbackDate = .distantPast
@@ -118,7 +119,7 @@ final class PositiveKeyboardTracker {
         // to an isolated store that the main app could not read.
         let recorded: Bool?
         do {
-            recorded = try store.recordDetection(text: text, now: now)
+            recorded = try store.recordDetection(text: text, words: analysis.catalogWords ?? analysis.matchedWords, now: now)
             NotificationCenter.default.post(name: .positiveStorageAvailable, object: nil)
         }
         catch {

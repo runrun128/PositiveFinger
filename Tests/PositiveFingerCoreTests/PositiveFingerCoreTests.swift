@@ -2,6 +2,35 @@ import XCTest
 @testable import PositiveFingerCore
 
 final class PositiveFingerCoreTests: XCTestCase {
+    func testPersonalWordBookAddsDistinctDetectionsAndSurvivesSyncRetries() throws {
+        let dir = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = PositiveActivityStore(directory: dir)
+        try store.setCloudAccount("first")
+        let tracker = PositiveKeyboardTracker(store: store)
+        tracker.analyzer = PositiveEngine.shared
+        tracker.consentCheck = { true }
+        tracker.sensitiveInputCheck = { false }
+        let now = Date()
+        XCTAssertTrue(tracker.processCommittedText("ありがとう。", now: now))
+        XCTAssertTrue(try store.snapshot().collectedWords.isEmpty)
+        try store.setWordCollection(true)
+        XCTAssertFalse(tracker.processCommittedText("楽しくない。", now: now))
+        XCTAssertTrue(tracker.processCommittedText("今日はありがとう。", now: now))
+        XCTAssertTrue(tracker.processCommittedText("またありがとう。", now: now))
+        XCTAssertEqual(try store.snapshot().pendingWords, ["ありがとう"])
+        XCTAssertEqual(try store.snapshot().balance, 0)
+        let reloaded = PositiveActivityStore(directory: dir)
+        try reloaded.acknowledgeWords(["ありがとう"], received: ["ありがとう", "嬉しい"], userID: "first")
+        try reloaded.acknowledgeWords(["ありがとう"], received: ["ありがとう", "嬉しい"], userID: "first")
+        XCTAssertEqual(try reloaded.snapshot().collectedWords, ["ありがとう", "嬉しい"])
+        XCTAssertTrue(try reloaded.snapshot().pendingWords.isEmpty)
+        try reloaded.setCloudAccount("second")
+        try reloaded.acknowledgeWords([], received: ["嬉しい"], userID: "first")
+        XCTAssertTrue(try reloaded.snapshot().collectedWords.isEmpty)
+        XCTAssertFalse(try reloaded.snapshot().collectsWords)
+    }
+
     func testRewardCapDuplicateAndAtomicDraw() throws {
         let dir = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -543,7 +572,11 @@ final class PositiveFingerCoreTests: XCTestCase {
         XCTAssertEqual(state.favoriteCharacter, "sora")
         XCTAssertTrue(PositiveActivityStore.characters.contains("sora"))
         XCTAssertTrue(PositiveActivityStore.characters.contains("mochi"))
-        XCTAssertEqual(PositiveActivityStore.characters.count, 10)
+        XCTAssertEqual(PositiveActivityStore.characters.count, 20)
+        XCTAssertEqual(PositiveActivityStore.newCharacters.count, 10)
+        XCTAssertEqual(PositiveWidgetState.companionIDs.last, "niji")
+        try store.applyCloudState(balance: 0, inventory: ["niji": 1], character: "niji", favorite: "niji")
+        XCTAssertEqual(try store.snapshot().equippedCharacter, "niji")
         XCTAssertFalse(PositiveActivityStore.characters.contains("poji"))
         try store.setCloudAccount("account-b")
         try store.applyCloudState(balance: 0, inventory: [:], character: "sora", favorite: "sora")
