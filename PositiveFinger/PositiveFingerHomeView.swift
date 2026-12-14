@@ -206,12 +206,12 @@ struct PositiveFingerHomeView: View {
                 HStack {
                     Text("きょうの相棒").font(.caption.bold())
                     Spacer()
-                    Text("Lv.\(companionLevel)").font(.system(.caption, design: .monospaced).bold())
+                    Text(companionGrowthStage(snapshot.equipped).title).font(.system(.caption, design: .monospaced).bold())
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .background(.white.opacity(0.7), in: Capsule())
                     Text("NO. \(String(format: "%02d", Pop.index(snapshot.equipped) + 1))").font(.system(.caption, design: .monospaced).bold())
                 }
-                Companion(index: Pop.index(snapshot.equipped)).frame(height: 155).padding(.vertical, 8)
+                Companion(index: Pop.index(snapshot.equipped), growthStage: companionGrowthStage(snapshot.equipped)).frame(height: 155).padding(.vertical, 8)
                 Text(Pop.notes[Pop.index(snapshot.equipped)]).font(.subheadline.bold()).padding(.bottom, 10)
                 VStack(spacing: 6) {
                     GeometryReader { geo in
@@ -220,9 +220,15 @@ struct PositiveFingerHomeView: View {
                             Capsule().fill(Pop.purple.opacity(0.55)).frame(width: geo.size.width * companionProgress)
                         }
                     }.frame(height: 6)
-                    Text(companionLevel >= 99 ? "いちばんの相棒" : "ことばを届けると、すこしずつ育つよ")
+                    Text(companionGrowthCaption)
                         .font(.caption2).foregroundStyle(Pop.ink.opacity(0.55))
                         .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.bottom, 10)
+                NavigationLink {
+                    CompanionGrowthPreview(index: Pop.index(snapshot.equipped))
+                } label: {
+                    Label("成長した姿を見る", systemImage: "sparkles").font(.subheadline.bold())
                 }
                 .padding(.bottom, 16)
                 HStack(alignment: .firstTextBaseline) {
@@ -446,7 +452,7 @@ struct PositiveFingerHomeView: View {
                                 Spacer()
                                 if snapshot.equipped == id { Image(systemName: "checkmark.circle.fill") }
                             }.font(.caption2.bold())
-                            if unlocked { Companion(index: i).frame(height: 90) }
+                            if unlocked { Companion(index: i, growthStage: companionGrowthStage(id)).frame(height: 90) }
                             else { Image(systemName: "questionmark").font(.system(size: 36, weight: .black, design: .rounded)).frame(height: 90).opacity(0.3) }
                             Text(unlocked ? Pop.names[i] : "？？？").font(.headline)
                             Text(id == "momo" ? "はじめの相棒" : unlocked ? "\(snapshot.collection[id, default: 0])回出会った" : "カプセルで出会おう").font(.caption2)
@@ -1360,11 +1366,21 @@ struct PositiveFingerHomeView: View {
     private func judgeCounter(_ key: String) -> Int {
         UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.integer(forKey: key) ?? 0
     }
-    private var companionLevel: Int {
-        max(1, min(99, snapshot.detectionCount / 25 + 1))
+    private func companionGrowthStage(_ id: String) -> CompanionGrowthStage {
+        CompanionGrowthStage(uses: cloud.state?.companion_growth?[id] ?? 0)
     }
+
+    private var companionUses: Int {
+        cloud.state?.companion_growth?[snapshot.equipped] ?? 0
+    }
+
     private var companionProgress: Double {
-        companionLevel >= 99 ? 1 : Double(snapshot.detectionCount % 25) / 25
+        companionGrowthStage(snapshot.equipped).progress(uses: companionUses)
+    }
+
+    private var companionGrowthCaption: String {
+        guard let next = companionGrowthStage(snapshot.equipped).next else { return "成長の姿がすべてそろったよ" }
+        return "次の「\(next.title)」まで、ことばポイントの獲得あと\(next.minimum - companionUses)回"
     }
     private var roomBackground: Color {
         switch snapshot.equippedOutfit {

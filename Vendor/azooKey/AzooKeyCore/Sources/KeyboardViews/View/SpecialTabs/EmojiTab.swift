@@ -15,6 +15,9 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @EnvironmentObject private var variableStates: VariableStates
     @Environment(Extension.Theme.self) private var theme
 
+    private let dictionaryURL: URL?
+    private let insertsDirectly: Bool
+
     private struct EmojiData: Identifiable {
         init(emoji: String, base: String) {
             self.emoji = emoji
@@ -200,7 +203,11 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
 
     @State private var expandLevel: EmojiTabExpandModePreference.Level = .large
 
-    init() {}
+    init(dictionaryURL: URL? = nil, insertsDirectly: Bool = false) {
+        self.dictionaryURL = dictionaryURL
+        self.insertsDirectly = insertsDirectly
+    }
+
     // 正方形のキーにする
     private var keySize: CGFloat {
         scrollViewHeight / CGFloat(verticalCount)
@@ -210,10 +217,12 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         .init(emoji: replacements[emoji, default: emoji], base: emoji)
     }
 
-    private static func getEmojis(keyboardInternalSettingManager: KeyboardInternalSettingManager) -> [Genre: [EmojiData]] {
+    private static func getEmojis(dictionaryURL: URL?, keyboardInternalSettingManager: KeyboardInternalSettingManager) -> [Genre: [EmojiData]] {
         let fileURL: URL
         // 読み込むファイルはバージョンごとに変更する必要がある
-        if #available(iOS 26.4, *) {
+        if let dictionaryURL {
+            fileURL = dictionaryURL
+        } else if #available(iOS 26.4, *) {
             fileURL = Bundle.main.bundleURL.appendingPathComponent("emoji_genre_E17.0.txt", isDirectory: false)
         } else if #available(iOS 18.4, *) {
             fileURL = Bundle.main.bundleURL.appendingPathComponent("emoji_genre_E16.0.txt", isDirectory: false)
@@ -321,7 +330,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                 SimpleKeyView<Extension>(model: SimpleKeyModel<Extension>(keyLabelType: .image(selectedGenre.icon), unpressedKeyColorType: .selected, pressActions: []), width: keySize, height: keySize)
                                     .id(0)
                                 ForEach(models) { model in
-                                    SimpleKeyView<Extension>(model: EmojiKeyModel<Extension>(model.emoji, base: model.base), width: keySize, height: keySize)
+                                    SimpleKeyView<Extension>(model: EmojiKeyModel<Extension>(model.emoji, base: model.base, insertsDirectly: insertsDirectly), width: keySize, height: keySize)
                                 }
                             }
                         }
@@ -372,7 +381,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     /// Recently Usedなどは更新される
     /// - note: 更新頻度が高すぎると使い辛いので、あまり頻繁に呼ばない方がよい。表示を切り替えた場面などに限るとよい
     private func updateEmojiData() {
-        self.emojis = Self.getEmojis(keyboardInternalSettingManager: variableStates.keyboardInternalSettingManager)
+        self.emojis = Self.getEmojis(dictionaryURL: dictionaryURL, keyboardInternalSettingManager: variableStates.keyboardInternalSettingManager)
     }
 }
 
@@ -432,10 +441,13 @@ private struct GenreKeyModel<Extension: ApplicationSpecificKeyboardViewExtension
 }
 
 private struct EmojiKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: SimpleKeyModelProtocol {
-    init(_ emoji: String, base: String) {
+    init(_ emoji: String, base: String, insertsDirectly: Bool) {
         self.emoji = emoji
         self.base = base
+        self.insertsDirectly = insertsDirectly
     }
+
+    private let insertsDirectly: Bool
 
     private let emoji: String
     private let base: String
@@ -455,7 +467,7 @@ private struct EmojiKeyModel<Extension: ApplicationSpecificKeyboardViewExtension
         }
     }
     func pressActions(variableStates: VariableStates) -> [ActionType] {
-        [.input(emoji)]
+        [.input(emoji, simplyInsert: insertsDirectly)]
     }
     func longPressActions(variableStates: VariableStates) -> LongpressActionType {
         .none

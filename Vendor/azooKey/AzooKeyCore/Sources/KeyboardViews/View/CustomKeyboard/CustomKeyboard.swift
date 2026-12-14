@@ -58,6 +58,7 @@ public extension CustardInterface {
             )
         }
 
+        let usesUppercaseLabels = keyStyle == .pcStyle || keys.values.contains(.system(.flickShift))
         return self.keys.reduce(into: []) { models, value in
             guard case let .gridFit(data) = value.key else {
                 return
@@ -98,8 +99,18 @@ public extension CustardInterface {
                     QwertyLanguageSwitchKeyModel<Extension>(
                         languages: (.ja_JP, .en_US)
                     )
-                case .qwertyShift:
+                case .qwertyShift, .flickShift:
                     QwertyShiftKeyModel<Extension>()
+                case .positiveFingerSettings:
+                    UnifiedGeneralKeyModel<Extension>(
+                        labelType: .image("gearshape"),
+                        pressActions: [.setBoolState(VariableStates.BoolStates.positiveFingerSettingsKey, .on)],
+                        longPressActions: .none,
+                        flick: [:],
+                        linearVariations: [],
+                        showsTapBubble: false,
+                        colorRole: .special
+                    )
                 case .qwertyDynamicChange:
                     QwertyDynamicChangeKeyModel<Extension>()
                 case .qwertySpace:
@@ -163,7 +174,7 @@ public extension CustardInterface {
                     linearDirection: linearDirection,
                     showsTapBubble: needSuggest,
                     colorRole: colorRole,
-                    shouldUppercaseForEnglish: self.keyStyle == .pcStyle
+                    shouldUppercaseForEnglish: usesUppercaseLabels
                 )
                 models.append((pos, model))
             }
@@ -237,7 +248,13 @@ extension CustardInterfaceKey {
                     unpressedKeyColorType: .special,
                     pressActions: [.moveTab(.system(.user_english))]
                 )
-            case .qwertyShift:
+            case .positiveFingerSettings:
+                return SimpleKeyModel(
+                    keyLabelType: .image("gearshape"),
+                    unpressedKeyColorType: .special,
+                    pressActions: [.setBoolState(VariableStates.BoolStates.positiveFingerSettingsKey, .on)]
+                )
+            case .qwertyShift, .flickShift:
                 return SimpleKeyModel(
                     keyLabelType: .image("shift"),
                     unpressedKeyColorType: .special,

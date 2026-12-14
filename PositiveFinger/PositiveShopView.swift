@@ -226,12 +226,18 @@ struct PositiveShopView: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Label("ポイントのつかいみち", systemImage: "giftcard").font(.subheadline.bold())
-                Text("商品券・割引券・PayPayなどの電子マネーへの交換は、提携先との調整後に公開します。ベータ版ではアプリ内アイテムだけに使えます。")
-                    .font(.caption).foregroundStyle(.secondary).lineSpacing(3)
+            NavigationLink {
+                PositiveTicketDemoView(cloud: cloud)
+            } label: {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("チケット交換デモ", systemImage: "ticket").font(.subheadline.bold())
+                    Text("専用のデモポイントで、割引券や交換券の発行を体験できます。")
+                        .font(.caption).foregroundStyle(.secondary).lineSpacing(3)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16).popPanel(Pop.paper)
             }
-            .padding(16).popPanel(Pop.paper)
+
         }
         .task { if cloud.history.isEmpty { await cloud.loadHistory() } }
     }

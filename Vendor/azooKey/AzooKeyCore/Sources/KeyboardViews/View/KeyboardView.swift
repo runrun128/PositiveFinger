@@ -22,10 +22,16 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
     private let defaultTab: KeyboardTab.ExistentialTab?
 
     private let usesPositiveFingerLayout: Bool
+    private let emojiDictionaryURL: URL?
 
-    public init(defaultTab: KeyboardTab.ExistentialTab? = nil, usesPositiveFingerLayout: Bool = false) {
+    public init(
+        defaultTab: KeyboardTab.ExistentialTab? = nil,
+        usesPositiveFingerLayout: Bool = false,
+        emojiDictionaryURL: URL? = nil
+    ) {
         self.defaultTab = defaultTab
         self.usesPositiveFingerLayout = usesPositiveFingerLayout
+        self.emojiDictionaryURL = emojiDictionaryURL
     }
 
     private var backgroundColor: Color {
@@ -220,11 +226,11 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
     func keyboardView(tab: KeyboardTab.ExistentialTab) -> some View {
         switch tab {
         case .flick_hira:
-            CustomKeyboardView<Extension>(custard: settingAppliedFlickCustard(.flickJapanese))
+            CustomKeyboardView<Extension>(custard: settingAppliedFlickCustard(usesPositiveFingerLayout ? .positiveFingerFlickJapanese : .flickJapanese))
         case .flick_abc:
-            CustomKeyboardView<Extension>(custard: settingAppliedFlickCustard(.flickEnglish))
+            CustomKeyboardView<Extension>(custard: settingAppliedFlickCustard(usesPositiveFingerLayout ? .positiveFingerFlickEnglish : .flickEnglish))
         case .flick_numbersymbols:
-            CustomKeyboardView<Extension>(custard: settingAppliedFlickCustard(.flickNumberSymbols))
+            CustomKeyboardView<Extension>(custard: settingAppliedFlickCustard(usesPositiveFingerLayout ? .positiveFingerFlickNumbers : .flickNumberSymbols))
         case .qwerty_hira:
             CustomKeyboardView<Extension>(custard: usesPositiveFingerLayout ? .positiveFingerQwertyJapanese : .qwertyJapanese)
         case .qwerty_abc:
@@ -232,13 +238,12 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
                 custard: usesPositiveFingerLayout ? .positiveFingerQwertyEnglish : standardEnglishQwertyCustard
             )
         case .qwerty_numbers:
+            let customKeys = Extension.SettingProvider.numberTabCustomKeysSetting
             CustomKeyboardView<Extension>(
-                custard: .qwertyNumbers(
-                    customKeys: Extension.SettingProvider.numberTabCustomKeysSetting
-                )
+                custard: usesPositiveFingerLayout ? .positiveFingerQwertyNumbers(customKeys: customKeys) : .qwertyNumbers(customKeys: customKeys)
             )
         case .qwerty_symbols:
-            CustomKeyboardView<Extension>(custard: .qwertySymbols)
+            CustomKeyboardView<Extension>(custard: usesPositiveFingerLayout ? .positiveFingerQwertySymbols : .qwertySymbols)
         case let .custard(custard):
             CustomKeyboardView<Extension>(custard: custard)
         case let .special(tab):
@@ -246,7 +251,7 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
             case .clipboard_history_tab:
                 ClipboardHistoryTab<Extension>()
             case .emoji:
-                EmojiTab<Extension>()
+                EmojiTab<Extension>(dictionaryURL: emojiDictionaryURL, insertsDirectly: usesPositiveFingerLayout)
             }
         }
     }

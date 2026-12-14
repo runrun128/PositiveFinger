@@ -66,6 +66,7 @@ public final class VariableStates: ObservableObject {
 
         static let isCapsLockedKey = "isCapsLocked"
         public static let isShiftedKey = "isShifted"
+        public static let positiveFingerSettingsKey = "positiveFingerSettings"
         static let hasUpsideComponentKey = "is_screen_expanded"
         static let hasFullAccessKey = "has_full_access"
         // ビルトインのステートとカスタムのステートの両方を適切に扱いたい

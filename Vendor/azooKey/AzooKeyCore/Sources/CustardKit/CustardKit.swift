@@ -495,6 +495,8 @@ public enum CustardInterfaceSystemKey: Codable, Equatable, Hashable, Sendable {
     case flickAbcTab
     /// - flick number and symbols tab
     case flickStar123Tab
+    case flickShift
+    case positiveFingerSettings
 }
 
 public enum CustardInterfaceValidationError: Error, Equatable, Sendable {
@@ -540,7 +542,9 @@ public extension CustardInterfaceKey {
              .flickKutoten,
              .flickHiraTab,
              .flickAbcTab,
-             .flickStar123Tab:
+             .flickStar123Tab,
+             .flickShift,
+             .positiveFingerSettings:
             return false
         }
     }
@@ -565,6 +569,8 @@ public extension CustardInterfaceSystemKey {
         case flick_hira_tab
         case flick_abc_tab
         case flick_star123_tab
+        case flick_shift
+        case positive_finger_settings
     }
 
     private var valueType: ValueType {
@@ -582,6 +588,8 @@ public extension CustardInterfaceSystemKey {
         case .flickHiraTab: return .flick_hira_tab
         case .flickAbcTab: return .flick_abc_tab
         case .flickStar123Tab: return .flick_star123_tab
+        case .flickShift: return .flick_shift
+        case .positiveFingerSettings: return .positive_finger_settings
         }
     }
 
@@ -620,6 +628,10 @@ public extension CustardInterfaceSystemKey {
             self = .flickAbcTab
         case .flick_star123_tab:
             self = .flickStar123Tab
+        case .flick_shift:
+            self = .flickShift
+        case .positive_finger_settings:
+            self = .positiveFingerSettings
         }
     }
 }

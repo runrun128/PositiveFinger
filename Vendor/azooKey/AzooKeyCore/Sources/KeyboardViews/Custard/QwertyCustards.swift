@@ -3,6 +3,11 @@ import CustardKit
 public extension Custard {
     static let positiveFingerQwertyJapanese = DefaultQwertyCustards.positiveFingerLetters(isJapanese: true)
     static let positiveFingerQwertyEnglish = DefaultQwertyCustards.positiveFingerLetters(isJapanese: false)
+    static let positiveFingerQwertySymbols = DefaultQwertyCustards.positiveFingerSymbols(.qwertySymbols)
+
+    static func positiveFingerQwertyNumbers(customKeys: QwertyCustomKeysValue) -> Custard {
+        DefaultQwertyCustards.positiveFingerSymbols(.qwertyNumbers(customKeys: customKeys))
+    }
 
     static let qwertyJapanese = DefaultQwertyCustards.japanese
     static let qwertyEnglish = DefaultQwertyCustards.english(
@@ -53,9 +58,10 @@ private enum DefaultQwertyCustards {
     static func positiveFingerLetters(isJapanese: Bool) -> Custard {
         let bar = isJapanese ? inputKey("ー", variations: ["ー", "。", "、", "！", "？", "・"]) : nil
         var keys = letterKeys(secondRowOffset: isJapanese ? 0 : 0.5, secondRowTrailingKey: bar)
-        keys[position(0, 2, width: 1.4)] = isJapanese ? .system(.qwertyLanguageSwitch) : .system(.qwertyShift)
+        keys[position(0, 2, width: 1.4)] = isJapanese
+            ? inputKey("、", variations: ["、", "。", "！", "？"]) : .system(.qwertyShift)
         addThirdRowLetters(to: &keys)
-        addLetterBottomRow(to: &keys)
+        addPositiveFingerBottomRow(to: &keys, isTypingLetters: true)
         return custard(
             identifier: isJapanese ? "positivefinger_japanese_qwerty" : "positivefinger_english_qwerty",
             displayName: isJapanese ? "日本語QWERTY" : "英語QWERTY",
@@ -340,12 +346,31 @@ private enum DefaultQwertyCustards {
         keys[position(8.6, 2, width: 1.4)] = deleteKey
     }
 
-    private static func addLetterBottomRow(to keys: inout [CustardKeyPositionSpecifier: CustardInterfaceKey]) {
-        keys[position(0, 3, width: 1.35)] = tabKey(label: .text("123"), destination: .qwerty_numbers)
-        keys[position(1.35, 3, width: 1.2)] = .system(.changeKeyboard)
-        keys[position(2.55, 3, width: 1.2)] = tabKey(label: .systemImage("face.smiling"), destination: .emoji_tab)
-        keys[position(3.75, 3, width: 4)] = .system(.qwertySpace)
-        keys[position(7.75, 3, width: 2.25)] = .system(.enter)
+    static func positiveFingerSymbols(_ base: Custard) -> Custard {
+        var custard = base
+        var keys = custard.interface.keys.filter { position, _ in
+            guard case let .gridFit(grid) = position else { return true }
+            return grid.y != 3
+        }
+        addPositiveFingerBottomRow(to: &keys, isTypingLetters: false)
+        custard.interface.keys = keys
+        return custard
+    }
+
+    private static func addPositiveFingerBottomRow(
+        to keys: inout [CustardKeyPositionSpecifier: CustardInterfaceKey],
+        isTypingLetters: Bool
+    ) {
+        keys[position(0, 3, width: 1.15)] = isTypingLetters
+            ? tabKey(label: .text("123"), destination: .qwerty_numbers)
+            : tabKey(label: .text("かな"), destination: .user_japanese)
+        keys[position(1.15, 3, width: 1.1)] = .system(.changeKeyboard)
+        keys[position(2.25, 3, width: 1.1)] = tabKey(label: .systemImage("face.smiling"), destination: .emoji_tab)
+        keys[position(3.35, 3, width: 1.1)] = isTypingLetters
+            ? .system(.qwertyLanguageSwitch) : tabKey(label: .text("ABC"), destination: .user_english)
+        keys[position(4.45, 3, width: 2.5)] = .system(.qwertySpace)
+        keys[position(6.95, 3, width: 1.1)] = .system(.positiveFingerSettings)
+        keys[position(8.05, 3, width: 1.95)] = .system(.enter)
     }
 
     private static func addBottomRow(
