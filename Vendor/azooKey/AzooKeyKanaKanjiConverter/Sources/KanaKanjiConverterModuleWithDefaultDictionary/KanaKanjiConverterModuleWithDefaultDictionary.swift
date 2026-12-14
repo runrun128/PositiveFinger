@@ -22,6 +22,21 @@ public extension KanaKanjiConverter {
 }
 
 public extension TextReplacer {
+    static var defaultEmojiGenreDictionaryURL: URL {
+        let version: String
+        #if os(iOS)
+        if #available(iOS 26.4, *) { version = "17.0" }
+        else if #available(iOS 18.4, *) { version = "16.0" }
+        else if #available(iOS 17.4, *) { version = "15.1" }
+        else { version = "15.0" }
+        #else
+        version = "15.0"
+        #endif
+        return (Bundle.module.resourceURL ?? Bundle.module.bundleURL)
+            .appendingPathComponent("EmojiDictionary", isDirectory: true)
+            .appendingPathComponent("emoji_genre_E\(version).txt", isDirectory: false)
+    }
+
     static func withDefaultEmojiDictionary() -> Self {
         self.init {
             let directoryName = "EmojiDictionary"

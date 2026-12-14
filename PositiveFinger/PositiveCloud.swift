@@ -28,6 +28,7 @@ struct PFCloudState: Decodable {
     let profile: Profile; let wallet: Wallet; let inventory: [Item]
     let announcements: [Announcement]; let events: [Event]; let memberships: [Member]; let missions: [String]
     let catalog: [CatalogItem]?; let achievements: [Achievement]?
+    let companion_growth: [String:Int]?
 }
 
 struct PFHistoryEntry: Decodable, Identifiable {
@@ -403,6 +404,41 @@ struct PFCapsuleEntry: Decodable, Identifiable {
 
     func leaveFriendRoom(room: UUID) async throws {
         _ = try await request("/rest/v1/rpc/pf_leave_friend_room", body: ["p_room": room.uuidString])
+    }
+
+    func demoTicketBook() async throws -> PFDemoTicketBook {
+        guard let userID = session?.user.id else { throw CloudError.text("ログインしてください") }
+        let data = try await request("/rest/v1/rpc/pf_demo_ticket_book", expectedUserID: userID)
+        guard session?.user.id == userID else { throw CloudError.text("アカウントが切り替わりました。") }
+        return try JSONDecoder().decode(PFDemoTicketBook.self, from: data)
+    }
+
+    var pendingDemoOfferID: UUID? {
+        guard let id = session?.user.id,
+              let intent = UserDefaults.standard.dictionary(forKey: "pf.pending.demoTicket." + id)?["intent"] as? String
+        else { return nil }
+        return UUID(uuidString: intent)
+    }
+
+    func issueDemoTicket(offerID: UUID) async throws -> PFDemoTicket {
+        guard let userID = session?.user.id, !busy else { throw CloudError.text("ログインまたは処理状況を確認してください") }
+        busy = true
+        defer { busy = false }
+        let namespace = "demoTicket"
+        let id = try pendingRequestID(namespace: namespace, intent: offerID.uuidString)
+        do {
+            let data = try await request(
+                "/rest/v1/rpc/pf_issue_demo_ticket",
+                body: ["p_offer":offerID.uuidString, "p_request":id], expectedUserID: userID
+            )
+            guard session?.user.id == userID else { throw CloudError.text("アカウントが切り替わりました。") }
+            let ticket = try JSONDecoder().decode(PFDemoTicket.self, from: data)
+            clearPending(namespace: namespace)
+            return ticket
+        } catch let error as CloudError {
+            if error.isDefinitive, session?.user.id == userID { clearPending(namespace: namespace) }
+            throw error
+        }
     }
 
     func capsuleOdds() async throws -> [PFCapsuleEntry] {
