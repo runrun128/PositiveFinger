@@ -629,7 +629,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = PositiveFinger/PositiveFinger.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 9;
 				DEVELOPMENT_ASSET_PATHS = "\"PositiveFinger/Preview Content\"";
 				DEVELOPMENT_TEAM = R26U2927DN;
 				ENABLE_PREVIEWS = YES;
@@ -663,7 +663,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = PositiveFinger/PositiveFinger.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 9;
 				DEVELOPMENT_ASSET_PATHS = "\"PositiveFinger/Preview Content\"";
 				DEVELOPMENT_TEAM = R26U2927DN;
 				ENABLE_PREVIEWS = YES;
@@ -694,7 +694,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = PositiveFingerKeyboard/PositiveFingerKeyboard.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 9;
 				DEVELOPMENT_TEAM = R26U2927DN;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PositiveFingerKeyboard/Info.plist;
@@ -722,7 +722,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = PositiveFingerKeyboard/PositiveFingerKeyboard.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 9;
 				DEVELOPMENT_TEAM = R26U2927DN;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PositiveFingerKeyboard/Info.plist;
@@ -751,7 +751,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = PositiveFingerWidget/PositiveFingerWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 9;
 				DEVELOPMENT_TEAM = R26U2927DN;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PositiveFingerWidget/Info.plist;
@@ -773,7 +773,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = PositiveFingerWidget/PositiveFingerWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 9;
 				DEVELOPMENT_TEAM = R26U2927DN;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PositiveFingerWidget/Info.plist;

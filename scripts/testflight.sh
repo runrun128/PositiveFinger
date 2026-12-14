@@ -13,7 +13,13 @@ rm -rf "$ARCHIVE" "$OUT"
 xcodebuild archive -project PositiveFinger.xcodeproj -scheme PositiveFinger -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" CODE_SIGNING_ALLOWED=NO -quiet
 APP="$ARCHIVE/Products/Applications/PositiveFinger.app"
-codesign -f -s - --entitlements PositiveFingerKeyboard/PositiveFingerKeyboard.entitlements "$APP/PlugIns/PositiveFingerKeyboard.appex"
+# Every extension (keyboard, widget, ...) is signed with <Name>/<Name>.entitlements.
+for EXT in "$APP"/PlugIns/*.appex; do
+  NAME=$(basename "$EXT" .appex)
+  ENT="$NAME/$NAME.entitlements"
+  [ -f "$ENT" ] || { echo "Missing entitlements file: $ENT" >&2; exit 1; }
+  codesign -f -s - --entitlements "$ENT" "$EXT"
+done
 codesign -f -s - --entitlements PositiveFinger/PositiveFinger.entitlements "$APP"
 OPTS=$(mktemp -t exportopts).plist
 cat > "$OPTS" <<PLIST
