@@ -1,13 +1,16 @@
-# 起動アニメーション・アイコン
+# 起動アニメーション・アイコン・サウンド
 
-2026-10-26にユーザー制作の素材をiOS版へ組み込み。
+更新日 2026-12-15
 
-- アイコン元：Downloads/アプリアイコン.ai（PDF互換のIllustratorファイル）。アートボードを1024×1024の不透明PNGへ変換。通常のAppIconカタログと、実機向け簡易ビルド用の120/180px PNGを更新。
-- 起動動画元：Downloads/positivefinger/PositiveFinger_iOS_1.mp4（1080×1920、60fps、音声入り）。動きは冒頭約1.02秒、音は約1.17秒まで。その後の静止区間を除き、冒頭約1.8秒を再圧縮せず同梱。元ファイルは変更しない。
-- 同フォルダの起動音MP3は重ねて再生しない。動画に含まれる音を利用する。
-- iOSの静的Launch Screenは動画の先頭画像。アプリ起動後にAVPlayerLayerで一度だけ再生する。ログイン状態・通信完了を待たない。
-- resizeAspectFillで縦横比を維持し画面全体を覆う。セーフエリアを含めて表示し、画面比率の差は中央を基準に端を切り取る。動画自体の白背景は演出の一部。
-- コントロール・黒帯を出さず、再生後はログイン画面またはホームへ進む。バックグラウンド復帰では最初から再生しない。
-- 再生失敗・素材欠落時も先へ進む。停止した動画の待機上限は4秒。iOSの「視差効果を減らす」が有効な場合は静止ロゴを短く表示して進む。
+開発チーム制作のiOS用起動素材は2026-10-26に組み込んだ。制作工程では、Illustratorをロゴ・アイコン、After EffectsとPremiere Proをアニメーション・動画、Logic Proをサウンドに使用した。
 
-ビルド確認：iPhoneOS向け、既存のシミュレータ不要のビルド経路を使用。実機上の映像・音声確認は別途必要。
+| 素材 | リポジトリ内の場所 |
+| --- | --- |
+| アプリアイコン | [AppIcon.appiconset](../PositiveFinger/Assets.xcassets/AppIcon.appiconset) |
+| 起動動画と音 | [Startup.mp4](../PositiveFinger/Resources/Startup/Startup.mp4) |
+| 静止画 | [StartupPoster.png](../PositiveFinger/Resources/Startup/StartupPoster.png)・[StartupStill.png](../PositiveFinger/Resources/Startup/StartupStill.png) |
+| 表示・再生処理 | [PositiveFingerApp.swift](../PositiveFinger/PositiveFingerApp.swift) |
+
+1024pxのアイコン用データを書き出し、起動動画は元動画の冒頭約1.8秒を同梱した。音は動画に収録されたものを再生する。アプリ起動時にセーフエリアを含む画面いっぱいに表示し、画面比率の違いは中央から切り取って合わせる。再生終了、再生異常、または最長約4秒で次画面へ進む。「視差効果を減らす」がオンの場合は約0.35秒の静止ロゴを表示する。
+
+実機では、ロゴの切り取り、起動音とサイレントモード、再生後の画面遷移を確認する。制作に使った個別素材の条件は[第三者ライセンスと出典](../THIRD_PARTY_NOTICES.md)を参照。

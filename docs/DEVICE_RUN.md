@@ -1,46 +1,38 @@
-# シミュレータを追加せずiPhone 8へ入れる
+# iPhone実機とTestFlight
 
-> 注意: 以下はazooKey 2.2.3時代（Xcode 15.3 / iOS 16）の記録です。azooKey v3.1.1への移行後はXcode 26以降とiOS 17以降の端末が必要になります。
+更新日 2026-12-15
 
-2026-10-22、Xcode 15.3 / iPhone 8（iOS 16.7.8）で署名付きビルド、端末へのインストール、信頼設定後の実機起動に成功。App Launch計測がエラーなく完了したことを確認。
+## 実機で動作確認する
 
-## 分かった原因と対処
+1. Xcode 26以降を入れたMacで、このリポジトリの最新の配布対象コミットを取得する。`PositiveFinger.xcodeproj` を開いて `PositiveFinger` スキームを選び、パッケージの解決を待つ。
+2. 本体、`PositiveFingerKeyboard`、`PositiveFingerWidget` の Signing & Capabilities で配布元のTeamを選ぶ。3ターゲットでApp Group `group.jp.nichinan.PositiveFinger` を使う。
+3. iOS 17以降のiPhoneを接続し、Xcodeで端末を選んでRunする。ターミナルから実機向けにビルドする場合は `bash scripts/build-iphone.sh` を使う。複数の端末がつながっている場合は第1引数にUDIDを指定できる。既定の生成先は `.build/device-run/Build/Products/Debug-iphoneos/PositiveFinger.app`。
+4. iPhoneの設定で **Positive Finger** キーボードを追加し、アプリとのデータ共有を確認する場合はフルアクセスを許可する。
 
-端末自体は認識されていても、シミュレータ未導入の判定によって、実機も実行先から除外されていた。
+旧iPhone 8（iOS 16）での起動記録はazooKey 2.2.3時代のもの。現行の動作対象はiOS 17以降で、画像カタログを除外した旧手順は現行ビルドに適用しない。
 
-Xcode内の診断用設定 `-IDEPlatformCoordinatorIgnoreSimulatorStatus=YES` を、そのコマンドに限って指定すると実機を選べた。実機を選んだスキームビルドでは、Personal Teamの端末登録・開発用プロファイル生成も成功した。
+## 担当者のMacで配布する
 
-この設定はXcodeの内部設定であり、他のバージョンでの動作は保証しない。恒久設定やXcode本体の改変は行っていない。通常のGUIの実行ボタンには、このコマンドの指定は反映されない。
+配布担当者はGitHubから配布対象のコミットを取得し、配布用Teamで署名する。App Store Connectで新しいビルド番号を使う。現在のプロジェクト設定値はバージョン1.0、ビルド9。アップロード済みの番号はApp Store Connect側で確認する。
 
-画像カタログのコンパイルにもシミュレータが要求されるため、この経路では `EXCLUDED_SOURCE_FILE_NAMES=*.xcassets` を指定する。キーボードの明暗・高コントラストの色は、同じ色定義を使うコード側のフォールバックを追加した。既存のカタログは保持しており、通常ビルドではそちらを優先する。AppIconは現在未設定のため、この経路では仮のアイコンになる。
-
-## 次回のビルド
-
-端末をUSB接続してロックを解除し、リポジトリで実行する。
-
-```sh
-bash scripts/build-iphone.sh
-```
-
-複数端末が接続されている場合はUDIDを第1引数に指定する。スクリプトは既存の署名アカウントで必要な端末登録・プロファイル更新を行う。iOSランタイムのダウンロードや有料登録は行わない。Swift Packageの依存関係は `PF_PACKAGE_CACHE`（既定: `/private/tmp/pf-packages`）に取得し、初回は解決のためにネットワーク接続が必要になる。
-
-azooKey v3.1.1の採用後は、この手順にもXcode 26以降とiOS 17以降の端末が必要になる。上記のXcode 15.3向け回避策は現在のスクリプトからは削除している。
-
-生成先：`.build/device-run/Build/Products/Debug-iphoneos/PositiveFinger.app`
-
-## 転送と起動
-
-1. Xcode → Window → Devices and Simulators → 接続中のiPhoneを選ぶ。
-2. Installed Appsの＋から、生成した `PositiveFinger.app` を選択。
-3. 初回はiPhoneの設定 → 一般 → VPNとデバイス管理 → デベロッパAPPで、自分の開発用Apple IDを信頼する。
-4. iPhone上の「Positive Finger」を開く。
-
-既に転送済みのアプリをターミナルで起動確認する場合は、Xcode同梱の `xctrace` が使える。
+Xcodeの **Product → Archive → Distribute App → App Store Connect** からアップロードできる。リポジトリの[配布スクリプト](../scripts/testflight.sh)も使用できる。
 
 ```sh
-xcrun xctrace record --template 'App Launch' --device '<端末のUDID>' \
-  --time-limit 3s --output /tmp/positivefinger-launch.trace \
-  --launch -- jp.nichinan.PositiveFinger
+bash scripts/testflight.sh export  # build/export に書き出し
+bash scripts/testflight.sh upload  # App Store Connect にアップロード
 ```
 
-これは短時間の起動計測であり、アプリの転送は行わない。出力先は毎回新しいパスを指定する。Personal Teamの署名には有効期限があり、期限が切れたら再ビルド・再インストールする。
+スクリプトはプロジェクトで使う配布Teamを指定し、本体・拡張のentitlementsを使って再署名する。同名のアーカイブと選択したモードの出力ディレクトリは実行時に作り直される。
+
+アップロードして処理が完了したら、App Store ConnectのTestFlightでビルドをテスターのグループに追加する。外部グループへの初回配布にはTestFlightの審査がある。[AppleのTestFlight手順](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/)
+
+## 配布ビルドで確認すること
+
+- 新規登録、メール確認、ログイン、ログアウト、本人のアカウント削除
+- メモで分割確定、同文の再確定、かな連打、シフトと大文字、絵文字、歯車、機密欄での挙動
+- ことばポイント同期、図鑑の同期オン・オフ、ガチャと提供割合、相棒の成長、ウィジェット
+- 別アカウントから招待リンクで参加、期限切れ・再発行、日替わりミッションの達成・受取
+- ブラウザの教材ログイン、アプリでのチケット発行、運営スタジオでのコード検索
+- 起動ロゴと音、視差効果を減らす設定、ライト／ダーク表示
+
+配布前に[同梱素材のライセンス確認状況](../THIRD_PARTY_NOTICES.md)も参照する。

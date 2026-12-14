@@ -1,29 +1,27 @@
-# フレンドルーム・デイリーミッション・認証の反映
+# フレンドルーム・認証・Supabaseのリリース手順
 
-## 本番の反映状況（2026-12-13）
+更新日 2026-12-15
 
-- ガチャ10種化と招待・デイリーミッションのSQLを本番SQL Editorで適用済みです。フレンドルームとミッションの関数、およびガチャへの新キャラ追加を読み取りで確認しました。
-- `positivefinger://auth/callback` を追加し、Allow manual linking を有効にしました。Google・AppleはOAuth設定が未完了です。
-- 招待ページは `codex/manabi-pages` のコミット `9a52a49` で公開済みです。
+## 反映の記録
 
-## Supabase
+- 12月12日までに学習記録用SQLと教材の認証リダイレクトを本番に追加した。
+- 12月13日にフレンドルーム、日替わりミッション、旧クライアント向け10種ガチャ用のSQL、iOSへの認証リダイレクト、手動アカウント連携の設定を反映した。GitHub Pagesの招待ページも公開した。
+- 12月14日に20種ガチャ、ことば図鑑、管理操作、デモチケットと相棒の成長のマイグレーションを本番へ反映した。
 
-- ステージングで `supabase/migrations/202612130001_friend_rooms_daily_missions.sql` を適用後、2つのアカウントで作成・招待・退出を確認する。フレンドルームは参加者だけが閲覧でき、招待を再発行すると古いリンクは無効になる。
-- ガチャは既存の `pf_action` を使う。本番の `pg_get_functiondef('public.pf_action(text,uuid,text)'::regprocedure)` に相棒10種が含まれているか確認する。6種のままなら `202612110001_more_characters.sql` の適用状況を確認する。
-- Authentication → Sign In / Providers で、Google・AppleのOAuthクライアント情報を設定して有効にする。既存アカウントにログイン方法を追加する場合は同じ画面の **Allow manual linking** を有効にする。
-- Authentication → URL Configuration の Redirect URLs に `positivefinger://auth/callback` を追加する。既存の教材向けURLは保持する。Google・Apple側の戻り先にはプロバイダー画面に表示される Supabase の HTTPS コールバックを使う。
-- メール認証後に `localhost` へ遷移する場合は、URL Configuration の Site URL を確認する。メール確認後の案内が表示される公開ページを設定する。
-- アカウント削除は既存の `delete-account` Edge Function を使う。テスト用アカウントを作成し、削除後に再ログインできないことと、参加情報と所有ルーム、学習記録が削除されることを確認する。
+実機に届く画面と機能は、利用者がインストールしたiOSビルドに従う。Google・Appleの接続確認は[外部ログインの設定](SOCIAL_LOGIN_SETUP.md)を参照。
 
-## 招待ページとiPhone
+## 環境を準備する場合
 
-- `docs/friend-invite.html` を GitHub Pages の公開元ブランチ `codex/manabi-pages` のルートに置く。招待リンクとQRは `https://runrun128.github.io/PositiveFinger/friend-invite.html` を開く。
-- iPhoneでリンクから参加画面を開く。端末でアプリが開けない場合は、招待ページに表示されるコードをアプリの「招待から参加」に貼る。
-- XcodeでiOS本体とキーボード拡張をビルドし、メモで歯車、配列変更、かな連打、英字の大文字を確認する。連打併用時は同じかなキーを続けて押すと母音が順に変わり、短く間を空けると同じ文字を続けて入力できる。
-- 達成前・受け取り可能・受取済みの3状態と、同じアカウントでミッションが2件から増えないことを確認する。
+1. ステージングの[マイグレーション](../supabase/migrations)を時系列に確認する。本番SQL Editorですでに実行した番号は、CLIの適用履歴と照合する。
+2. 主要RPCの存在を確認する。招待は `pf_join_friend_room`、ミッションは `pf_daily_missions`、現在のガチャは `pf_draw_companion`、図鑑は `pf_sync_word_book`、チケットは `pf_issue_demo_ticket` を使用する。
+3. AuthenticationのRedirect URLsに `positivefinger://auth/callback` と[教材用URL](MANABI.md)を登録する。Site URLはメール確認後の案内先に設定する。
+4. [本人のアカウント削除](../supabase/functions/README.md)のEdge Functionと、使用する外部プロバイダーを確認する。
+5. 公開用ブランチとアプリのリンク先を確認する。招待ページのソースは [friend-invite.html](friend-invite.html)。
 
-## ホーム画面ウィジェット
+## 配布前の通し確認
 
-- Xcodeのターゲット `PositiveFingerWidget` で、本体・キーボードと同じ配信用Teamと、App Group `group.jp.nichinan.PositiveFinger` を使用します。初回の配信では、ウィジェットのBundle ID `jp.nichinan.PositiveFinger.PositiveFingerWidget` に対応する署名を確認してください。
-- iPhoneでインストール後に本体を一度開きます。ホーム画面を長押しして「ウィジェットを追加」から「ポジティブフィンガーの相棒」を選びます。
-- 小サイズは相棒と今日の検出回数、中サイズは「きょうの一語」も表示します。相棒を変更した後に表示が追従することと、ウィジェットをタップして「相棒ずかん」が開くことを確認します。表示更新のタイミングはiOSが調整します。
+- 2つのテストアカウントで招待を作成し、URL・QR・手動コードからの参加、再発行後の旧コード、退出を確認する。
+- ルーム外から参加者情報を取得できないこと、別アカウントから他人の図鑑やチケットを閲覧できないことを確認する。
+- 日替わりミッションの件数が2件で固定され、受取状態が再ログイン後も反映されることを確認する。
+- 本体・キーボード・ウィジェットの署名を配布用Teamと同じApp Groupにそろえる。iPhoneのウィジェット追加画面で「ポジティブフィンガーの相棒」が見つかり、相棒の変更に追従することを確認する。更新間隔はiOSが調整する。
+- 端末へのインストール、提出、テスターへの配布は[実機・配布ガイド](DEVICE_RUN.md)を参照する。

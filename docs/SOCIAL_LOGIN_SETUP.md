@@ -1,26 +1,19 @@
-# 外部ログインの接続設定
+# Apple・Googleログインとアカウント連携
 
-メールでの登録・ログインは利用できます。外部ログインはまだ各社のクライアント登録が未実施のため、未接続のボタンを利用者に表示しません。
+更新日 2026-12-15
 
-iOSには `ASWebAuthenticationSession` とPKCE（S256）でSupabase Authに接続する処理を実装しています。アクセストークンとリフレッシュトークンはKeychainで管理し、プロバイダーの秘密キーはアプリへ含めません。
+メールでの登録・ログインが基本。iOSには `ASWebAuthenticationSession` とPKCE（S256）を使うOAuthログイン・連携処理があり、セッションはKeychainで管理する。Google・AppleのボタンはSupabase側で有効な場合に表示する。iOSのリダイレクトURLと手動連携設定は本番で追加済み。Google・Appleはプロバイダー側の登録と実機での通し確認を済ませてから利用案内する。
 
-## 共通
-- Supabase Auth → URL Configuration → Redirect URLsに `positivefinger://auth/callback` を追加する。
-- 外部プロバイダーに登録するコールバックは `https://ctyzaihzltcncspujmnb.supabase.co/auth/v1/callback`。
-- 各社のクライアントID／秘密キーはSupabaseのプロバイダー設定に直接登録する。Gitやチャットへ貼り付けない。
-- 新規登録・既存ユーザーの再ログイン・キャンセル・有効期限切れ・アプリ復帰・メール方式と外部方式のアカウント重複を実機確認する。
+## 接続手順
 
-## Google
-Google CloudでOAuth同意画面とWebクライアントを作成し、上記Supabaseコールバックを登録。SupabaseのGoogleプロバイダーを有効化する。アプリはSupabaseの公開認証設定から有効なGoogleプロバイダーを確認した後、ボタンを表示します。
+1. Supabase AuthのRedirect URLsに `positivefinger://auth/callback` を登録する。教材の[既存の戻り先](MANABI.md)も含める。
+2. GoogleまたはApple側のOAuth設定に、Supabaseのプロバイダー画面が案内するHTTPSコールバックを登録する。クライアント情報と秘密キーはSupabaseのプロバイダー設定に入力する。
+3. **Google** はOAuth同意画面とWebクライアントを設定し、SupabaseのGoogleプロバイダーを有効にする。[Supabase公式](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+4. **Apple** はWeb向けのSign in with Apple用Services ID、ドメイン、戻り先、クライアントシークレットを設定し、SupabaseのAppleプロバイダーを有効にする。シークレットには更新期限がある。[Supabase公式](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple)
+5. 既存アカウントへの手動連携には **Allow manual linking** を使う。先に既存アカウントへログインし、そのアカウントから連携を開始する。[Supabase公式](https://supabase.com/docs/guides/auth/auth-identity-linking)
 
-## Apple
-Sign in with Apple用の開発者登録、Services ID、ドメイン／リダイレクトの登録、署名キー等の設定が必要です。現在のPersonal Teamだけで設定済みとは扱いません。SupabaseのAppleプロバイダーを有効化した後、アプリにボタンが表示されます。
+LINEは `custom:line` を使用する任意の接続。現行構成では無効。接続する場合は、LINE DevelopersとSupabaseのカスタムOAuth/OIDCでコールバック・必要なクレームを確認し、接続確認後にiOS側の `PFLineLoginEnabled` を有効にする。[Supabase公式](https://supabase.com/docs/guides/auth/custom-oauth-providers)
 
-## LINE
-SupabaseのカスタムOAuth/OIDCプロバイダーとして `custom:line` を設定する方式です。LINE DevelopersのLINE Loginチャンネル、コールバック、プロフィール／メール取得の権限・クレーム対応を確認してください。プロバイダー識別子を `custom:line` とし、接続確認後のみアプリのInfo.plistにBooleanの `PFLineLoginEnabled = YES` を追加します。現在は無効です。
+## 検証
 
-## 参考
-- https://supabase.com/docs/guides/auth/social-login/auth-google
-- https://supabase.com/docs/guides/auth/social-login/auth-apple
-- https://supabase.com/docs/guides/auth/custom-oauth-providers
-- https://supabase.com/docs/reference/swift/auth-signinwithoauth
+新規登録、再ログイン、認証キャンセル、アプリ復帰、同じアカウントの連携前後でのデータ継続、別アカウントへの誤連携がないことをテスト用アカウントで確認する。教材Webを使う場合はブラウザ側のログインも確認する。

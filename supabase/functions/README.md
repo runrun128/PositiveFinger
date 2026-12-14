@@ -1,18 +1,21 @@
 # Supabase Edge Functions
 
-## `delete-account`
+更新日 2026-12-15
 
-This function verifies the caller's access token, then uses the server-only
-`SUPABASE_SERVICE_ROLE_KEY` to delete that same Auth user. Do not put that key
-in the iOS app or in Git.
+## 本人によるアカウント削除
 
-Deploy after installing and logging in to the Supabase CLI:
+[`delete-account`](delete-account/index.ts) は、`POST` のアクセストークンをSupabase Authで検証し、認証された本人のアカウントを削除する。削除対象IDは検証したセッションから取得する。サービスロールキーはサーバーの環境変数で管理する。
+
+アプリの「マイページ → アカウントを削除」から呼び出される。Authユーザーを削除すると、外部キーのカスケード設定に従ってプロフィール、通常残高、ポイント台帳、所持品、参加情報、学習記録、ことば図鑑、デモ券などの本人に紐づくデータが削除される。管理者の削除・凍結・プレイデータリセットは [運営用RPC](../migrations/202612140003_admin_studio.sql) が担当する。
+
+## デプロイと確認
+
+対象のSupabaseプロジェクトにCLIをリンクした上で実行する。
 
 ```sh
 supabase functions deploy delete-account
 ```
 
-After deployment, sign in with a disposable test account and use **マイページ →
-アカウントを削除**. Confirm that the account can no longer sign in and that its
-`pf_profiles`, wallet, ledger, inventory, event membership and mission rows are
-gone through their foreign-key cascades.
+デプロイ後は専用テストアカウントで動作を確認する。削除後にログインできないことと、対象アカウントのプロフィール、フレンド所属・所有ルーム、学習記録、図鑑、チケットが残っていないことを確認する。[Supabase公式のデプロイ手順](https://supabase.com/docs/guides/functions/quickstart)
+
+[現行仕様](../../docs/SPEC.md)・[リリース手順](../../docs/FRIEND_ROOMS_AND_AUTH_RELEASE.md)

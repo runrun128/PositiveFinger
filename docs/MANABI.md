@@ -1,14 +1,19 @@
-# 情報モラル学習の公開
+# 情報モラル教材の仕様と公開
 
-アプリのホームから「低学年向け」と「高学年向け」をブラウザで開きます。教材を使うには、Webで初回にアプリと同じ方法でログインします。
+更新日 2026-12-15
 
-1. PositiveFinger リポジトリの GitHub Pages の公開元は `codex/manabi-pages` ブランチの `/(root)` です。公開用ブランチには `docs/manabi/`、`docs/privacy.html`、`docs/contact.html` に対応するファイルを配置します。`/manabi/` がコース一覧、`/privacy.html` がプライバシーポリシー、`/contact.html` がお問い合わせです。アプリ内のリンクは `https://runrun128.github.io/PositiveFinger/` を基準にしています。
-2. 本体と同じ Supabase プロジェクトに `supabase/migrations/202612120001_learning_progress.sql` を適用します。本番にはSQL Editorで適用済みのため、CLIで次回デプロイするときはこの番号を適用済みとして管理してください。
-3. Supabase Auth の Redirect URLs に次の2件を追加します。既存のアプリ用 `positivefinger://auth/callback` も一覧に残します。
-   - `https://runrun128.github.io/PositiveFinger/manabi/lower.html`
-   - `https://runrun128.github.io/PositiveFinger/manabi/upper.html`
-4. 公開URLで、アプリと同じアカウントを使って受講します。別ブラウザでも同じクリア記録が出ること、別アカウントでは表示されないこと、ログアウト後は教材を開けずログイン画面に戻ることを確認します。
+アプリから低学年・高学年向けの教材をブラウザで開ける。教材の利用には、ブラウザ側でもアプリと同じSupabaseアカウントにログインする。ブラウザは独自にセッションを持ち、接続済みの認証方法を表示する。
 
-クラウドに送る学習記録は、アカウントID、コース、課題ID、クリア・最高正答率に必要な数値です。教材内ポイント、ことばラボの入力文、回答の本文はクラウド同期の対象外です。学習用ポイントとアプリの残高は別々に管理します。
+- [教材一覧](https://runrun128.github.io/PositiveFinger/manabi/)・[低学年向け](https://runrun128.github.io/PositiveFinger/manabi/lower.html)・[高学年向け](https://runrun128.github.io/PositiveFinger/manabi/upper.html)
+- [プライバシーポリシー](https://runrun128.github.io/PositiveFinger/privacy.html)・[お問い合わせ](https://runrun128.github.io/PositiveFinger/contact.html)
 
-`lower.html` または `upper.html` のインライン JavaScript を変更するときは、同ファイルの Content Security Policy に記載した SHA-256 を更新してください。HTMLの `<script>` と `</script>` の間にある改行を含めて計算します。
+## 学習記録
+
+アカウントごとにコース、課題ID、クリア、最高正答率に必要な数値を `pf_learning_progress` に保存する。ログイン済みの本人が `pf_save_learning_progress` 経由で更新する。教材内ポイントはアプリのポイント残高と独立し、回答の本文やブラウザのことばラボの入力文は学習記録として同期しない。[学習記録の定義](../supabase/migrations/202612120001_learning_progress.sql)
+
+## 更新と確認
+
+1. GitHub Pagesの公開元は `codex/manabi-pages` ブランチのルート。アプリ側のソースは [manabi/](manabi/)、[privacy.html](privacy.html)、[contact.html](contact.html)。
+2. Supabaseの許可リダイレクトに、上に記載した低学年・高学年のURLをそれぞれ入れる。本番では学習記録のSQLとRedirect URLsは追加済み。
+3. `lower.html`・`upper.html` のインラインスクリプトを変更したときは、改行を含むスクリプト本体のSHA-256をContent Security Policyの指定に反映する。
+4. 同じアカウントで別ブラウザからクリア記録を取得できること、別アカウントやログアウト後には本人の記録が表示されないことを確認する。
