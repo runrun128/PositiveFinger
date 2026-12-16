@@ -472,6 +472,22 @@ final class PositiveFingerCoreTests: XCTestCase {
         XCTAssertTrue(sarcasm.reasonCategories.contains("marker"))
     }
 
+    func testRustRewardsAndCatalog() {
+        let adapter = PositiveJudgeAdapter()
+        adapter.modeProvider = { .rust }
+        XCTAssertTrue(adapter.analyze("不安じゃない").isPositive)
+        XCTAssertEqual(adapter.analyze("不安じゃない").catalogWords, [])
+        let thanks = adapter.analyze("ありがとう！")
+        XCTAssertTrue(thanks.isPositive)
+        XCTAssertTrue(thanks.catalogWords?.contains("ありがとう") == true)
+        XCTAssertTrue(adapter.analyze("疲れたけど楽しかった").isPositive)
+        for text in ["嬉しくない", "「最高」", "遅刻して「最高ですね」", "楽しかったけど疲れた", "今日は水曜日"] {
+            let result = adapter.analyze(text)
+            XCTAssertFalse(result.isPositive, text)
+            XCTAssertEqual(result.catalogWords, [], text)
+        }
+    }
+
     func testJudgeAdapterModesAndLongTextFallback() {
         let adapter = PositiveJudgeAdapter()
         adapter.legacyAnalyzer = PositiveEngine.shared

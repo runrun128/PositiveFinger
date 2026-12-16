@@ -1269,18 +1269,19 @@ struct PositiveFingerHomeView: View {
                         get: { PositiveJudgeMode.current.rawValue },
                         set: { UserDefaults(suiteName: PositiveActivityStore.appGroupID)?.set($0, forKey: PositiveJudgeMode.storageKey) }
                     )) {
+                        Text("Rust（共通エンジン）").tag("rust")
                         Text("legacy").tag("legacy")
                         Text("compare").tag("compare")
                         Text("v2").tag("v2")
                     }
-                    Text("compareはlegacyが前向きと判断した短い入力だけを新判定と照合し、ポイントはlegacyで付与します。v2は200文字まで新しい判定を使います。保存されるのは集計カウンタだけで、入力文は保存しません。")
+                    Text("Rustは引用・否定・逆接を考慮し、曖昧な場合は加点を保留します。compareはlegacyが前向きと判断した短い入力だけを新判定と照合し、ポイントはlegacyで付与します。v2は200文字まで新しい判定を使います。保存されるのは集計カウンタだけで、入力文は保存しません。")
                         .font(.caption).foregroundStyle(.secondary)
-                    LabeledContent("解析", value: "端末内・形態素解析（NLTagger）")
+                    LabeledContent("解析", value: "端末内・Rust / Swift")
                         .font(.caption)
-                    LabeledContent("比較した入力", value: "\(judgeCounter("pf_judge_samples")) 件").font(.caption)
+                    LabeledContent("Swift判定の集計", value: "\(judgeCounter("pf_judge_samples")) 件").font(.caption)
                     LabeledContent("legacyとの不一致", value: "\(judgeCounter("pf_judge_disagreements")) 件").font(.caption)
                     LabeledContent("皮肉の可能性", value: "\(judgeCounter("pf_judge_sarcasm")) 件").font(.caption)
-                    Text("否定・逆接・皮肉の手がかり・過去の出来事との類似度を端末内で見ています。カウンタはこの端末のApp Groupにだけ保存します。")
+                    Text("上記のカウンタはSwift版の集計です。カウンタはこの端末のApp Groupにだけ保存します。")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 Section("データリセット") {

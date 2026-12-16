@@ -72,6 +72,8 @@
 		AAFD26000000000000000006 /* PositiveFingerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFD26000000000000000013 /* PositiveFingerWidget.swift */; };
 		AAFD26000000000000000007 /* PositiveFingerWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AAFD26000000000000000016 /* PositiveFingerWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AAF410000000000000000001 /* PositiveTicketDemoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAF410000000000000000002 /* PositiveTicketDemoView.swift */; };
+		DFA010000000000000000002 /* PFRust.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = DFA010000000000000000001 /* PFRust.xcframework */; };
+		DFA010000000000000000003 /* PFRust.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = DFA010000000000000000001 /* PFRust.xcframework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -151,6 +153,7 @@
 		AAFD26000000000000000015 /* PositiveFingerWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PositiveFingerWidget.entitlements; sourceTree = "<group>"; };
 		AAFD26000000000000000016 /* PositiveFingerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PositiveFingerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AAF410000000000000000002 /* PositiveTicketDemoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositiveFinger/PositiveTicketDemoView.swift; sourceTree = SOURCE_ROOT; };
+		DFA010000000000000000001 /* PFRust.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Vendor/PFRust.xcframework; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -158,6 +161,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DFA010000000000000000002 /* PFRust.xcframework in Frameworks */,
 				B1B000000000000000000011 /* AzooKeyUtils in Frameworks */,
 				B1B000000000000000000012 /* KeyboardThemes in Frameworks */,
 			);
@@ -167,6 +171,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DFA010000000000000000003 /* PFRust.xcframework in Frameworks */,
 				788158F53FA14E54D8B0DE35 /* AzooKeyUtils in Frameworks */,
 				7FAD8C608BE49E96DD4600D5 /* KeyboardViews in Frameworks */,
 				43882A40177299FD1013857C /* SwiftUIUtils in Frameworks */,
@@ -192,6 +197,7 @@
 		E524E00D3086FC5700C523C9 = {
 			isa = PBXGroup;
 			children = (
+				DFA010000000000000000001 /* PFRust.xcframework */,
 				AAFD26000000000000000011 /* PositiveFingerCompanion.swift */,
 				AAFD26000000000000000012 /* PositiveWidgetState.swift */,
 				AAFD26000000000000000023 /* PositiveFingerWidget */,

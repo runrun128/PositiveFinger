@@ -1,4 +1,23 @@
 # PositiveFinger / ポジティブフィンガー
+## Rust開発版（feature/rust-engine）
+
+分岐元は `main` の `1f52e99`。本体とキーボード拡張は `Vendor/PFRust.xcframework` を静的リンクします。通常のXcodeビルドには同梱バイナリを使います。
+
+このブランチの既定はRustです。端末内で正規化した確定文を共通エンジンへ渡し、肯定判定のときだけポイントの候補にします。図鑑の候補はさらにSwiftの形態素解析と辞書で確認します。従来の200文字の切り替えはSwift v2用です。デバッグ画面でRust、v2、compare、legacyを選べます。モードの保存キーは開発版専用です。
+
+### Rustライブラリを更新する場合
+
+XcodeとRust stableを使用します。共通エンジンの場所は既定で `../PositiveFinger-engine` です。別の場所にある場合は環境変数 `PF_ENGINE_DIR` を絶対パスで指定します。
+
+```sh
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios aarch64-apple-darwin x86_64-apple-darwin
+bash scripts/build-rust-ios.sh
+swift test
+```
+
+ライブラリを更新したら、実機のメモで「ありがとう」「嬉しくない」「『最高』」を確定し、検出回数と図鑑の登録語を確認してください。
+
+## 共通の使い方
 
 > ことばが、ごほうびに。
 
