@@ -368,8 +368,8 @@ private enum DefaultQwertyCustards {
         keys[position(2.25, 3, width: 1.1)] = tabKey(label: .systemImage("face.smiling"), destination: .emoji_tab)
         keys[position(3.35, 3, width: 1.1)] = isTypingLetters
             ? .system(.qwertyLanguageSwitch) : tabKey(label: .text("ABC"), destination: .user_english)
-        keys[position(4.45, 3, width: 2.5)] = .system(.qwertySpace)
-        keys[position(6.95, 3, width: 1.1)] = .system(.positiveFingerSettings)
+        keys[position(4.45, 3, width: 1.1)] = .system(.positiveFingerSettings)
+        keys[position(5.55, 3, width: 2.5)] = .system(.qwertySpace)
         keys[position(8.05, 3, width: 1.95)] = .system(.enter)
     }
 

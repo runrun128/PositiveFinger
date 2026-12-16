@@ -23,9 +23,14 @@ extension Custard {
             keys[.gridFit(.init(x: 0, y: 1))] = positiveFingerTab(label: .text("ABC"), destination: .user_english)
         }
         keys[.gridFit(.init(x: 0, y: 2))] = positiveFingerTab(label: .systemImage("face.smiling"), destination: .emoji_tab)
-        keys.removeValue(forKey: .gridFit(.init(x: 4, y: 2, width: 1, height: 2)))
-        keys[.gridFit(.init(x: 4, y: 2))] = .system(.enter)
-        keys[.gridFit(.init(x: 4, y: 3))] = .system(.positiveFingerSettings)
+        // Keep the original two-row Enter key. Place all controls in the left column.
+        let controls = (0..<4).compactMap { row in
+            keys.removeValue(forKey: .gridFit(.init(x: 0, y: Double(row))))
+        }
+        let leftColumn = [CustardInterfaceKey.system(.positiveFingerSettings)] + controls
+        for (row, key) in leftColumn.enumerated() {
+            keys[.gridFit(.init(x: 0, y: Double(row) * 0.8, height: 0.8))] = key
+        }
         custard.interface.keys = keys
         return custard
     }

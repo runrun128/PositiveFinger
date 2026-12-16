@@ -19,6 +19,12 @@ final class PositiveFingerLayoutTests: XCTestCase {
                 guard case let .custom(custom) = key else { return false }
                 return custom.press_actions == [.moveTab(.system(.emoji_tab))]
             }, layout.identifier)
+            if layout.interface.keyStyle == .tenkeyStyle {
+                XCTAssertEqual(keys[.gridFit(.init(x: 4, y: 2, width: 1, height: 2))], .system(.enter))
+                XCTAssertEqual(keys[.gridFit(.init(x: 0, y: 0, height: 0.8))], .system(.positiveFingerSettings))
+            } else {
+                XCTAssertEqual(keys[.gridFit(.init(x: 5.55, y: 3, width: 2.5))], .system(.qwertySpace))
+            }
             checkGrid(layout)
         }
     }
