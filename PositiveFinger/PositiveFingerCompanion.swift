@@ -22,7 +22,7 @@ enum Pop {
         Color(red: 0.97, green: 0.73, blue: 0.82)]
     static let names = ["もも", "ソーダ", "レモン", "ミント", "ライラック", "ピーチ", "そら", "はな", "ゆず", "もち", "こむぎ", "あんこ", "しずく", "あずき", "みつば", "ふわ", "つきみ", "ほたる", "ほしの", "にじ"]
     static let notes = ["のんびり、きみのペースで。", "ちょっとひと息、しゅわっと。", "小さなできたを、ひとつずつ。", "いつものことばに、深呼吸。", "今日はどんなことばに会える？", "ありがとうって、あったかい。", "雲よりも高く、気分は晴れ。", "小さな花を、毎日に。", "すっぱくても、あったかい。", "ふわふわ、やさしい手ざわり。", "きょうの一歩に、まる。", "ひと休みも、だいじな時間。", "ひとことずつ、澄んでいく。", "小さくても、つよいよ。", "ちいさな葉っぱから、はじめよう。", "力を抜いたら、風にのろう。", "夜にもそっと、ひとこと。", "小さな光を見つけたよ。", "そのことば、遠くまできらり。", "雨あがりに会えて、うれしい。"]
-    static let newCompanionMarks = ["cup.and.saucer.fill", "heart.fill", "drop.fill", "circle.grid.cross.fill", "clover.fill", "wind", "moon.stars.fill", "lightbulb.fill", "sparkle", "rainbow"]
+    static let newCompanionMarks = ["cup.and.saucer.fill", "heart.fill", "drop.fill", "circle.grid.cross.fill", "suit.club.fill", "wind", "moon.stars.fill", "lightbulb.fill", "sparkle", "rainbow"]
     static func index(_ id: String) -> Int { PositiveWidgetState.companionIDs.firstIndex(of: id) ?? 0 }
 }
 
@@ -59,25 +59,226 @@ enum CompanionGrowthStage: Int, CaseIterable, Identifiable {
     }
 }
 
+private extension CompanionGrowthStage {
+    var story: String {
+        switch self {
+        case .seed: "今日からいっしょ。どんなことばに出会えるかな？"
+        case .budding: "きみのことばで、小さな芽が出たよ。"
+        case .blooming: "おそろいの花とリボン、似合うかな？"
+        case .bright: "ここまで育ててくれてありがとう。次はどこへ飛んでいこう？"
+        }
+    }
+}
+
+struct CompanionPortrait: View {
+    let index: Int
+    let stage: CompanionGrowthStage
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var celebration = 0
+
+    var body: some View {
+        Button {
+            celebration += 1
+        } label: {
+            ZStack {
+                Circle().fill(.white.opacity(0.5))
+                Circle().strokeBorder(.white.opacity(0.85), style: StrokeStyle(lineWidth: 2, dash: [4, 7]))
+                    .padding(6)
+                Companion(index: index, growthStage: stage)
+                    .padding(.vertical, 8)
+                    .id(stage)
+                    .transition(.scale(scale: 0.75).combined(with: .opacity))
+                    .phaseAnimator([0, 1, 2], trigger: celebration) { view, phase in
+                        view.scaleEffect(reduceMotion ? 1 : phase == 1 ? 0.94 : phase == 2 ? 1.06 : 1, anchor: .bottom)
+                            .offset(y: !reduceMotion && phase == 2 ? -14 : 0)
+                    } animation: { _ in .spring(duration: 0.26, bounce: 0.35) }
+                ForEach(0..<6, id: \.self) { i in
+                    Image(systemName: i.isMultiple(of: 2) ? "sparkle" : "heart.fill")
+                        .font(.system(size: CGFloat(13 + i % 3 * 4), weight: .bold))
+                        .foregroundStyle([Pop.purple, Pop.pink, Pop.yellow][i % 3])
+                        .phaseAnimator([false, true], trigger: celebration) { star, burst in
+                            star.scaleEffect(burst && !reduceMotion ? 1.6 : 1)
+                                .offset(y: burst && !reduceMotion ? -16 : 0)
+                        }
+                        .offset(x: (i < 3 ? -1 : 1) * CGFloat(i % 3 == 1 ? 112 : 92),
+                                y: CGFloat(i % 3 - 1) * 54)
+                }
+            }
+            .frame(maxWidth: 258).frame(height: 184)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Pop.names[index] + "、" + stage.title)
+        .accessibilityHint("タップすると相棒がよろこびます")
+        .sensoryFeedback(.success, trigger: celebration)
+        .onChange(of: stage) { _, _ in celebration += 1 }
+        .animation(reduceMotion ? nil : .spring(duration: 0.4), value: stage)
+    }
+}
+
 struct CompanionGrowthPreview: View {
     let index: Int
-    @State private var stage: CompanionGrowthStage = .seed
+    let uses: Int
+    @State private var selection: CompanionGrowthStage?
+
+    private var current: CompanionGrowthStage { CompanionGrowthStage(uses: uses) }
+    private var shown: CompanionGrowthStage { selection ?? current }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 18) {
-                Text(Pop.names[index]).font(.title.bold())
-                Companion(index: index, growthStage: stage).frame(height: 190)
-                Picker("成長の姿", selection: $stage) {
-                    ForEach(CompanionGrowthStage.allCases) { Text($0.title).tag($0) }
-                }.pickerStyle(.segmented)
-                Text(stage.minimum > 0 ? "その相棒と、ことばポイントを\(stage.minimum)回獲得すると解放" : "最初に出会ったときの姿")
-                    .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                Text("ここでは成長後の姿を試しに表示できます。成長記録は変わりません。")
-                    .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            VStack(spacing: 20) {
+                VStack(spacing: 12) {
+                    Text(Pop.names[index] + "の" + shown.title)
+                        .font(.system(.title2, design: .rounded, weight: .black))
+                    CompanionPortrait(index: index, stage: shown)
+                    Text(shown.story).font(.subheadline.bold()).multilineTextAlignment(.center)
+                        .padding(12).background(.white, in: RoundedRectangle(cornerRadius: 18))
+                    Text(status).font(.caption.bold())
+                }
+                .padding(.vertical, 18).padding(.horizontal, 8)
+                .frame(maxWidth: .infinity)
+                .background(LinearGradient(colors: [Pop.colors[index].opacity(0.38), Pop.yellow.opacity(0.22)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing),
+                            in: RoundedRectangle(cornerRadius: 26))
+                VStack(spacing: 12) {
+                    HStack {
+                        Text("成長アルバム").font(.headline)
+                        Spacer()
+                        Text("いっしょに獲得 \(uses)回").font(.caption.bold()).monospacedDigit()
+                    }
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 68), spacing: 6)], spacing: 10) {
+                        ForEach(CompanionGrowthStage.allCases) { step in
+                            stageButton(step)
+                        }
+                    }
+                    Text("姿をタップして見比べよう。相棒に選んでことばポイントを獲得すると育ちます。")
+                        .font(.footnote).foregroundStyle(Pop.ink.opacity(0.75))
+                }
+            }.padding(16)
+        }
+        .background(Pop.paper).foregroundStyle(Pop.ink).navigationTitle("相棒の成長")
+    }
+
+    private var status: String {
+        if shown.minimum > uses { return "おためし表示 ・ あと\(shown.minimum - uses)回で解放" }
+        if shown != current { return "解放済み ・ \(shown.minimum)回の姿" }
+        guard let next = current.next else { return "すべての姿がそろったよ！" }
+        return "「\(next.title)」まであと\(next.minimum - uses)回"
+    }
+
+    private func stageButton(_ step: CompanionGrowthStage) -> some View {
+        Button {
+            selection = step == current ? nil : step
+        } label: {
+            VStack(spacing: 5) {
+                Companion(index: index, growthStage: step).frame(height: 65)
+                Text(step.title).font(.caption.bold())
+                if step == current {
+                    Text("いま").font(.caption2.bold()).foregroundStyle(Pop.purple)
+                } else {
+                    Label("\(step.minimum)回", systemImage: step.minimum > uses ? "lock.fill" : "checkmark")
+                        .font(.caption2.bold())
+                }
+            }.padding(.vertical, 10).frame(maxWidth: .infinity)
+                .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(step == shown ? Pop.purple : .clear, lineWidth: 2))
+        }.buttonStyle(.plain)
+        .accessibilityAddTraits(step == shown ? .isSelected : [])
+    }
+}
+
+/// Accessories share a 200-unit coordinate system with the finger's body.
+private struct GrowthArt: View {
+    let stage: CompanionGrowthStage
+    let index: Int
+    let behind: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            context.translateBy(x: size.width / 2, y: size.height / 2)
+            context.scaleBy(x: size.width / 200, y: size.height / 200)
+            let accent = [Pop.purple, Pop.pink, Pop.colors[3], Pop.colors[1]][index % 4]
+            let gold = Color(red: 1, green: 0.73, blue: 0.13)
+            func paint(_ path: Path, _ color: Color, stroke: CGFloat = 3) {
+                context.fill(path, with: .color(color))
+                if stroke > 0 {
+                    context.stroke(path, with: .color(Pop.ink), style: StrokeStyle(lineWidth: stroke, lineJoin: .round))
+                }
             }
-            .padding(22).frame(maxWidth: .infinity)
-        }.background(Pop.paper).foregroundStyle(Pop.ink).navigationTitle("相棒の成長")
+            func dot(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ color: Color, stroke: CGFloat = 3) {
+                paint(Path(ellipseIn: CGRect(x: x-r, y: y-r, width: 2*r, height: 2*r)), color, stroke: stroke)
+            }
+            func mirrored(_ path: Path, _ color: Color) {
+                paint(path, color)
+                paint(path.applying(.init(scaleX: -1, y: 1)), color)
+            }
+            if behind {
+                guard stage == .bright else { return }
+                let wing = Path { p in
+                    p.move(to: CGPoint(x: 42, y: 12))
+                    p.addCurve(to: CGPoint(x: 102, y: -24), control1: CGPoint(x: 72, y: 12), control2: CGPoint(x: 88, y: -34))
+                    p.addQuadCurve(to: CGPoint(x: 94, y: 6), control: CGPoint(x: 113, y: -17))
+                    p.addQuadCurve(to: CGPoint(x: 82, y: 29), control: CGPoint(x: 113, y: 17))
+                    p.addQuadCurve(to: CGPoint(x: 44, y: 47), control: CGPoint(x: 88, y: 51))
+                    p.closeSubpath()
+                }
+                mirrored(wing, .white)
+                let feather = Path { p in
+                    p.move(to: CGPoint(x: 49, y: 23))
+                    p.addQuadCurve(to: CGPoint(x: 84, y: 9), control: CGPoint(x: 75, y: 21))
+                    p.addQuadCurve(to: CGPoint(x: 48, y: 39), control: CGPoint(x: 77, y: 35))
+                }
+                paint(feather, accent.opacity(0.25), stroke: 0)
+                paint(feather.applying(.init(scaleX: -1, y: 1)), accent.opacity(0.25), stroke: 0)
+                return
+            }
+            if stage == .bright {
+                let crown = Path { p in
+                    p.move(to: CGPoint(x: -33, y: -74))
+                    p.addLine(to: CGPoint(x: -41, y: -109))
+                    p.addLine(to: CGPoint(x: -16, y: -95))
+                    p.addLine(to: CGPoint(x: 0, y: -122))
+                    p.addLine(to: CGPoint(x: 16, y: -95))
+                    p.addLine(to: CGPoint(x: 41, y: -109))
+                    p.addLine(to: CGPoint(x: 33, y: -74))
+                    p.addQuadCurve(to: CGPoint(x: -33, y: -74), control: CGPoint(x: 0, y: -66))
+                    p.closeSubpath()
+                }
+                paint(crown, Pop.yellow)
+                for x in [-41, 0, 41] { dot(CGFloat(x), x == 0 ? -122 : -109, 5, gold) }
+                dot(0, -87, 8, accent)
+                dot(-2, -89, 2.5, .white, stroke: 0)
+            } else {
+                let leaf = Path { p in
+                    p.move(to: CGPoint(x: 0, y: -82))
+                    p.addQuadCurve(to: CGPoint(x: 39, y: -108), control: CGPoint(x: 0, y: -114))
+                    p.addQuadCurve(to: CGPoint(x: 0, y: -82), control: CGPoint(x: 38, y: -78))
+                    p.closeSubpath()
+                }
+                paint(leaf, Color(red: 0.49, green: 0.86, blue: 0.53))
+                paint(leaf.applying(.init(scaleX: -1, y: 1)), Pop.colors[3])
+                if stage == .blooming {
+                    let count = 5 + index % 3
+                    for i in 0..<count {
+                        let angle = 2 * CGFloat.pi * CGFloat(i) / CGFloat(count)
+                        dot(15 * sin(angle), -99 - 15 * cos(angle), 11, accent, stroke: 2.5)
+                    }
+                    dot(0, -99, 11, Pop.yellow)
+                }
+            }
+            if stage == .blooming || stage == .bright {
+                let bow = Path { p in
+                    p.move(to: CGPoint(x: 0, y: 55))
+                    p.addCurve(to: CGPoint(x: 37, y: 48), control1: CGPoint(x: 17, y: 46), control2: CGPoint(x: 32, y: 36))
+                    p.addQuadCurve(to: CGPoint(x: 33, y: 77), control: CGPoint(x: 43, y: 68))
+                    p.addQuadCurve(to: CGPoint(x: 0, y: 66), control: CGPoint(x: 23, y: 80))
+                    p.closeSubpath()
+                }
+                mirrored(bow, stage == .bright ? gold : accent)
+                dot(0, 60, 11, stage == .bright ? accent : Pop.yellow)
+                dot(-3, 57, 3, .white, stroke: 0)
+            }
+        }.allowsHitTesting(false)
     }
 }
 
@@ -87,11 +288,16 @@ struct Companion: View {
     var growthStage: CompanionGrowthStage = .seed
     var body: some View {
         GeometryReader { geo in
-            let h = min(geo.size.height, geo.size.width * 1.05)
+            let h = growthStage == .seed
+                ? min(geo.size.height, geo.size.width * 1.05)
+                : min(geo.size.height * 0.87, geo.size.width * 0.87)
             ZStack {
                 Ellipse().fill(Pop.ink.opacity(0.12)).frame(width: h * 0.75, height: h * 0.09).offset(y: h * 0.43)
+                if growthStage == .bright {
+                    GrowthArt(stage: growthStage, index: index, behind: true).frame(width: h, height: h)
+                }
                 Capsule().fill(Pop.colors[index]).frame(width: h * 0.57, height: h * 0.86)
-                    .overlay(Capsule().stroke(Pop.ink, lineWidth: 2.5))
+                    .overlay(Capsule().stroke(Pop.ink, lineWidth: max(1, h * 0.017)))
                 Capsule().fill(.white.opacity(0.45)).frame(width: h * 0.23, height: h * 0.18).offset(y: -h * 0.23)
                 HStack(spacing: h * 0.16) {
                     ForEach(0..<2) { _ in Capsule().fill(Pop.ink).frame(width: h * 0.035, height: h * 0.07) }
@@ -123,44 +329,18 @@ struct Companion: View {
                         ForEach(0..<2) { _ in Ellipse().fill(Pop.pink.opacity(0.5)).frame(width: h * 0.1, height: h * 0.06) }
                     }.offset(y: h * 0.19)
                 }
-                growthDetails(size: h)
-            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                if growthStage != .seed {
+                    GrowthArt(stage: growthStage, index: index, behind: false).frame(width: h, height: h)
+                }
+            }.offset(y: growthStage == .seed ? 0 : h * 0.075)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }.accessibilityElement(children: .ignore)
             .accessibilityLabel("相棒の" + Pop.names[index])
             .accessibilityValue(growthStage.title)
     }
 
-    @ViewBuilder
-    private func growthDetails(size: CGFloat) -> some View {
-        if growthStage != .seed {
-            Image(systemName: growthStage == .budding ? "leaf.fill" : "camera.macro")
-                .font(.system(size: size * 0.18, weight: .semibold))
-                .foregroundStyle(growthStage == .budding ? Pop.colors[3] : Pop.pink)
-                .padding(size * 0.04)
-                .background(.white, in: Circle())
-                .rotationEffect(.degrees(-20))
-                .offset(x: -size * 0.27, y: -size * 0.29)
-        }
-        if growthStage.rawValue >= CompanionGrowthStage.blooming.rawValue {
-            Capsule().fill(Pop.purple.opacity(0.82))
-                .frame(width: size * 0.49, height: size * 0.10)
-                .rotationEffect(.degrees(-7)).offset(y: size * 0.31)
-            Circle().fill(Pop.yellow)
-                .frame(width: size * 0.08, height: size * 0.08)
-                .offset(x: size * 0.14, y: size * 0.29)
-        }
-        if growthStage == .bright {
-            Image(systemName: "sparkles")
-                .font(.system(size: size * 0.20, weight: .bold))
-                .foregroundStyle(Pop.yellow)
-                .offset(x: size * 0.39, y: -size * 0.14)
-            Image(systemName: "sparkle")
-                .font(.system(size: size * 0.13, weight: .bold))
-                .foregroundStyle(Pop.purple)
-                .offset(x: -size * 0.39, y: size * 0.08)
-        }
-    }
 }
+
 struct PositiveWordEntry: Identifiable {
     let id: String
     let word: String

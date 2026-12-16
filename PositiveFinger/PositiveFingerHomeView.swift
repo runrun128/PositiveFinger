@@ -204,31 +204,39 @@ struct PositiveFingerHomeView: View {
             }
             VStack(spacing: 0) {
                 HStack {
-                    Text("きょうの相棒").font(.caption.bold())
+                    Text(Pop.names[Pop.index(snapshot.equipped)]).font(.headline.bold())
                     Spacer()
                     Text(companionGrowthStage(snapshot.equipped).title).font(.system(.caption, design: .monospaced).bold())
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .background(.white.opacity(0.7), in: Capsule())
                     Text("NO. \(String(format: "%02d", Pop.index(snapshot.equipped) + 1))").font(.system(.caption, design: .monospaced).bold())
                 }
-                Companion(index: Pop.index(snapshot.equipped), growthStage: companionGrowthStage(snapshot.equipped)).frame(height: 155).padding(.vertical, 8)
+                CompanionPortrait(index: Pop.index(snapshot.equipped), stage: companionGrowthStage(snapshot.equipped))
+                    .id(snapshot.equipped).padding(.vertical, 12)
                 Text(Pop.notes[Pop.index(snapshot.equipped)]).font(.subheadline.bold()).padding(.bottom, 10)
                 VStack(spacing: 6) {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(.white.opacity(0.55))
-                            Capsule().fill(Pop.purple.opacity(0.55)).frame(width: geo.size.width * companionProgress)
+                            Capsule().fill(Pop.purple).frame(width: geo.size.width * companionProgress)
+                                .animation(reduceMotion ? nil : .easeOut(duration: 0.45), value: companionProgress)
                         }
                     }.frame(height: 6)
                     Text(companionGrowthCaption)
-                        .font(.caption2).foregroundStyle(Pop.ink.opacity(0.55))
+                        .font(.caption.bold()).foregroundStyle(Pop.ink.opacity(0.8))
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.bottom, 10)
                 NavigationLink {
-                    CompanionGrowthPreview(index: Pop.index(snapshot.equipped))
+                    CompanionGrowthPreview(index: Pop.index(snapshot.equipped), uses: companionUses)
                 } label: {
-                    Label("成長した姿を見る", systemImage: "sparkles").font(.subheadline.bold())
+                    HStack {
+                        Label("成長アルバム", systemImage: "sparkles")
+                        Spacer()
+                        Text("\(companionUses)回").monospacedDigit()
+                        Image(systemName: "chevron.right").font(.caption.bold())
+                    }.font(.subheadline.bold()).padding(12)
+                        .background(.white.opacity(0.8), in: RoundedRectangle(cornerRadius: 15))
                 }
                 .padding(.bottom, 16)
                 HStack(alignment: .firstTextBaseline) {
@@ -455,6 +463,11 @@ struct PositiveFingerHomeView: View {
                             if unlocked { Companion(index: i, growthStage: companionGrowthStage(id)).frame(height: 90) }
                             else { Image(systemName: "questionmark").font(.system(size: 36, weight: .black, design: .rounded)).frame(height: 90).opacity(0.3) }
                             Text(unlocked ? Pop.names[i] : "？？？").font(.headline)
+                            if unlocked {
+                                Text(companionGrowthStage(id).title).font(.caption.bold())
+                                    .padding(.horizontal, 9).padding(.vertical, 3)
+                                    .background(.white.opacity(0.8), in: Capsule())
+                            }
                             Text(id == "momo" ? "はじめの相棒" : unlocked ? "\(snapshot.collection[id, default: 0])回出会った" : "カプセルで出会おう").font(.caption2)
                         }.padding(14).frame(maxWidth: .infinity).popPanel(unlocked ? Pop.colors[i].opacity(0.24) : .white, radius: 22)
                     }.buttonStyle(PositivePressStyle()).disabled(!unlocked || choosingCompanion || cloud.busy)
@@ -994,7 +1007,7 @@ struct PositiveFingerHomeView: View {
     }
     private var myPage: some View {
         Form {
-            Section { HStack { Companion(index:Pop.index(snapshot.equipped)).frame(width:70,height:80); VStack(alignment:.leading,spacing:6) { Text(cloud.state?.profile.display_name ?? "").font(.title3.bold()); Text("会員ID：" + String((cloud.state?.profile.id ?? "").suffix(8))).font(.caption).textSelection(.enabled) } } }
+            Section { HStack { Companion(index:Pop.index(snapshot.equipped), growthStage: companionGrowthStage(snapshot.equipped)).frame(width:70,height:80); VStack(alignment:.leading,spacing:6) { Text(cloud.state?.profile.display_name ?? "").font(.title3.bold()); Text("会員ID：" + String((cloud.state?.profile.id ?? "").suffix(8))).font(.caption).textSelection(.enabled) } } }
             Section("ニックネーム") { TextField("2〜16文字",text:$nickname); Text("本名でなくても大丈夫。同じ名前の人がいる場合があります。").font(.caption) }
             Section("ランキング") {
                 Toggle("ランキングに参加する",isOn:$rankingOptIn)
