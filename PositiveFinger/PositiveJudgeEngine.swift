@@ -109,7 +109,7 @@ final class PositiveJudgeEngine {
             let cleaned = word.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "　", with: "")
             guard !cleaned.isEmpty else { continue }
             if let value = Double(sign) {
-                guard abs(value) >= 0.5 else { continue }
+                guard Swift.abs(value) >= 0.5 else { continue }
                 result[cleaned] = value > 0 ? 1 : -1
             } else if sign.hasPrefix("ポジ") || sign.lowercased().hasPrefix("p") {
                 result[cleaned] = 1
